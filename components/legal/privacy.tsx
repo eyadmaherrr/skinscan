@@ -1,6 +1,7 @@
 import type { Locale } from '@/lib/i18n';
 import { ENGINE_NAME } from '@/lib/brand';
 import { publicConfig } from '@/lib/public-config';
+import CookieSettingsButton from '../CookieSettingsButton';
 import type { LegalContent } from './LegalPage';
 
 const site = publicConfig.clinicUrl;
@@ -14,7 +15,7 @@ const en: LegalContent = {
   badge: 'Privacy Policy',
   title: 'Privacy & Data Protection',
   subtitle: 'How Dr. Maher Mahmoud Clinics handles your photo and your personal information when you use SkinScan.',
-  updated: 'Last updated: November 2026',
+  updated: 'Last updated: December 2026',
   sections: [
     {
       title: 'Your photo is not kept',
@@ -95,13 +96,27 @@ const en: LegalContent = {
           clinic website and shared with skinscan.drmahermahmoud.com.
         </>,
         <>
-          <strong>No tracking:</strong> SkinScan uses no advertising, analytics or tracking cookies.
+          <strong>Analytics, only if you accept:</strong> if you choose “Accept all” in the cookie banner, PostHog (servers
+          in the EU) records how SkinScan is used: the pages you visit, when a scan starts and finishes, how many of the
+          six results could not be measured, why a photo was refused (for example “too dark”), errors, and whether a
+          product was found. It sets its own cookie and browser storage to recognise a returning browser. It never
+          receives your photo, your scores or explanations, barcodes, product names, your name or your email. With
+          “Essential only” it stays off.
         </>,
         <>
-          <strong>Browser storage:</strong> your browser remembers that you have seen the cookie notice. Photos are never
-          saved in your browser’s storage.
+          <strong>Page counts without cookies:</strong> Vercel Web Analytics counts visits to each page without cookies.
+          It keeps the page address (without anything after “?”), the referring site, the country, browser and device
+          type, and cannot recognise you on another day or site.
+        </>,
+        <>
+          <strong>No advertising:</strong> SkinScan uses no advertising cookies or pixels.
+        </>,
+        <>
+          <strong>Browser storage:</strong> your browser remembers your cookie choice. Photos are never saved in your
+          browser’s storage.
         </>,
       ],
+      outro: <CookieSettingsButton label="Cookie settings" />,
     },
     {
       title: '5. Your rights',
@@ -134,7 +149,7 @@ const ar: LegalContent = {
   badge: 'سياسة الخصوصية',
   title: 'الخصوصية وحماية البيانات',
   subtitle: 'كيف تتعامل عيادات د. ماهر محمود مع صورتك وبياناتك الشخصية عند استخدام SkinScan.',
-  updated: 'آخر تحديث: نوفمبر 2026',
+  updated: 'آخر تحديث: ديسمبر 2026',
   sections: [
     {
       title: 'لا نحتفظ بصورتك',
@@ -212,13 +227,26 @@ const ar: LegalContent = {
           ويُشارَك مع skinscan.drmahermahmoud.com.
         </>,
         <>
-          <strong>بدون تتبّع:</strong> لا يستخدم SkinScan ملفات تعريف ارتباط للإعلانات أو التحليلات أو التتبّع.
+          <strong>التحليلات بموافقتك فقط:</strong> إذا اخترت «قبول الكل» في إشعار ملفات تعريف الارتباط، يسجّل PostHog (خوادمه
+          في الاتحاد الأوروبي) طريقة استخدام SkinScan: الصفحات التي تزورها، ووقت بدء الفحص وانتهائه، وعدد النتائج الست التي
+          تعذّر قياسها، وسبب رفض الصورة (مثل «مظلمة جدًا»)، والأخطاء، وما إذا عُثر على المنتج. ويضع ملف تعريف ارتباط وتخزينًا
+          في المتصفح للتعرّف على المتصفح عند العودة. ولا تصله أبدًا صورتك ولا درجاتك أو شروحها ولا الباركود ولا أسماء
+          المنتجات ولا اسمك ولا بريدك الإلكتروني. ومع اختيار «الضرورية فقط» يبقى متوقفًا.
         </>,
         <>
-          <strong>تخزين المتصفح:</strong> يتذكر متصفحك أنك اطّلعت على إشعار ملفات تعريف الارتباط. ولا تُحفظ الصور أبدًا
-          في تخزين المتصفح.
+          <strong>عدّ الزيارات بدون ملفات تعريف ارتباط:</strong> تعدّ Vercel Web Analytics زيارات كل صفحة بدون ملفات تعريف
+          ارتباط، وتحتفظ بعنوان الصفحة (بدون ما بعد «?»)، والموقع الذي جئت منه، والدولة، ونوع المتصفح والجهاز، ولا يمكنها
+          التعرّف عليك في يوم آخر أو على موقع آخر.
+        </>,
+        <>
+          <strong>بدون إعلانات:</strong> لا يستخدم SkinScan ملفات تعريف ارتباط أو أدوات تتبّع إعلانية.
+        </>,
+        <>
+          <strong>تخزين المتصفح:</strong> يتذكر متصفحك اختيارك بشأن ملفات تعريف الارتباط. ولا تُحفظ الصور أبدًا في تخزين
+          المتصفح.
         </>,
       ],
+      outro: <CookieSettingsButton label="إعدادات ملفات تعريف الارتباط" />,
     },
     {
       title: '5. حقوقك',

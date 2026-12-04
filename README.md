@@ -89,6 +89,8 @@ Copy `.env.example` to `.env.local`. All are optional.
 | `NEXT_PUBLIC_API_BASE_URL` | *(same origin)* | Only if the API is hosted elsewhere |
 | `NEXT_PUBLIC_BOOKING_URL` | `https://www.drmahermahmoud.com/book` | "Book a Consultation" (Arabic pages use `/ar/book`) |
 | `NEXT_PUBLIC_CLINIC_URL` | `https://www.drmahermahmoud.com` | Clinic website: sign-in, account, footer link |
+| `NEXT_PUBLIC_POSTHOG_KEY` | *(empty: PostHog off)* | PostHog project key (`phc_…`, same project as drmahermahmoud.com). Runs only after the visitor accepts analytics, on the live site (docs/PRIVACY.md). Built into the page: redeploy after changing it |
+| `NEXT_PUBLIC_POSTHOG_HOST` | `https://eu.i.posthog.com` | PostHog region; the CSP follows it |
 | `SKINSCAN_REQUIRE_AUTH` | `true` | Scans require a signed-in clinic patient (`false` for local development) |
 | `CLINIC_URL` | `NEXT_PUBLIC_CLINIC_URL` | Clinic website the server checks sessions with |
 | `SKIN_SCAN_MODEL_DIR` | `./models` | Model folder |

@@ -73,8 +73,24 @@ expire after the rate-limit window.
 
 ## Third parties and analytics
 
-- No analytics, advertising pixels, tag managers or session recorders are
-  included.
+- **Vercel Web Analytics** (`components/ProductAnalytics.tsx`): cookieless,
+  anonymous page counts on our own domain (`/_vercel/insights`). Page
+  addresses are sent without query strings or fragments
+  (`lib/vercel-analytics.ts`). No consent needed; described on the privacy
+  page.
+- **PostHog** (`lib/posthog.ts`, same EU project as drmahermahmoud.com):
+  loaded only after "Accept all" in the cookie banner, only in a production
+  build on the live site, only when `NEXT_PUBLIC_POSTHOG_KEY` is set. No click
+  autocapture, heatmaps or session recording (they would capture the photo
+  and the scores). Events are reason codes and counts only — `scan_started`,
+  `scan_completed` (number of withheld results, seconds), `retake_requested`
+  (quality issue codes), `scan_failed` (error code), `blocked`,
+  `report_downloaded`, `booking_clicked`, `product_checked` (found / not
+  found / invalid / error), `product_searched` (number of matches), and
+  uncaught errors. "Essential only" opts out and resets. Consent is kept in
+  local storage (`skinscan_analytics_consent`); "Cookie settings" on the
+  privacy page reopens the banner.
+- No advertising pixels, tag managers or session recorders are included.
 - Fonts are self-hosted at build time (`next/font`), so the visitor's browser
   makes no requests to Google.
 - The only external links are to drmahermahmoud.com (booking/clinic pages),
@@ -84,7 +100,7 @@ expire after the rate-limit window.
 - The product check's server asks Open Beauty Facts for a barcode number
   (see above); nothing else is sent to it.
 
-If analytics are added later they **must not** receive images, image URLs,
+Analytics **must not** receive images, image URLs,
 scores linked to identities, names, emails, phone numbers or any medical
 information. Only aggregate, anonymous events (e.g. "scan_completed",
 "retake_requested: too_dark") are acceptable.
@@ -119,6 +135,7 @@ on screen; the photo is drawn into it locally and is not uploaded again.
 ## Cookies
 
 The only cookie is the clinic sign-in (`patient_session`, set by
-drmahermahmoud.com for the whole domain). There are no analytics,
-advertising or tracking cookies; the browser remembers in local storage that
-the cookie notice was seen.
+drmahermahmoud.com for the whole domain). PostHog's cookie
+(`ph_<key>_posthog`) and local storage exist only after the visitor accepts
+analytics. There are no advertising cookies; the browser remembers the
+cookie choice in local storage.

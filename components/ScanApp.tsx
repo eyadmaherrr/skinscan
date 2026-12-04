@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { prepareImage, type PreparedImage } from '@/lib/client/prepare-image';
 import { requestScan } from '@/lib/client/scan-api';
+import { trackEvent } from '@/lib/posthog';
 import { useAuth } from '@/lib/client/use-auth';
 import type { ScanFailure, ScanSuccess } from '@/lib/skin-analysis/types';
 import Analyzing from './Analyzing';
@@ -62,6 +63,7 @@ export default function ScanApp() {
   /** Every way into the scan goes through here: signed-out patients are asked to sign in first. */
   const requireSignIn = useCallback(() => {
     if (allowed) return false;
+    trackEvent('blocked', { reason: 'signed_out', where: 'scan' });
     openSignIn(true);
     return true;
   }, [allowed, openSignIn]);
@@ -136,17 +138,31 @@ export default function ScanApp() {
     async (photo: PreparedImage) => {
       if (requireSignIn()) return;
       setStep({ name: 'analyzing', photo });
+      trackEvent('scan_started');
+      const started = Date.now();
       const [response] = await Promise.all([
         requestScan(photo.blob, locale),
         // Keep the progress view on screen briefly so the transition is not jarring.
         new Promise((resolve) => setTimeout(resolve, 1200)),
       ]);
-      if (response.success) setStep({ name: 'results', photo, result: response });
-      else if (response.error.code === 'unauthenticated') {
+      // Analytics get counts and reason codes only, never scores (lib/posthog.ts).
+      if (response.success) {
+        trackEvent('scan_completed', {
+          withheld: Object.values(response.analysis).filter((m) => m.score === null).length,
+          seconds: Math.round((Date.now() - started) / 1000),
+        });
+        setStep({ name: 'results', photo, result: response });
+      } else if (response.error.code === 'unauthenticated') {
         // The session ended meanwhile: sign in again, then the photo step opens.
+        trackEvent('blocked', { reason: 'signed_out', where: 'scan' });
         setStep({ name: 'landing' });
         openSignIn(true);
-      } else setStep({ name: 'retake', photo, failure: response });
+      } else {
+        if (response.error.code === 'image_quality') {
+          trackEvent('retake_requested', { reasons: (response.imageQuality?.issues ?? []).map((i) => i.code).join(',') || 'unknown' });
+        } else trackEvent('scan_failed', { reason: response.error.code });
+        setStep({ name: 'retake', photo, failure: response });
+      }
     },
     [requireSignIn, openSignIn, locale],
   );

@@ -30,6 +30,7 @@ import PhotoOverlay from './PhotoOverlay';
 import { ENGINE_NAME } from '@/lib/brand';
 import type { PreparedImage } from '@/lib/client/prepare-image';
 import { bookingLink } from '@/lib/client/use-auth';
+import { trackEvent } from '@/lib/posthog';
 import { format } from '@/lib/messages';
 import { METRIC_KEYS, type ConfidenceLabel, type MetricKey, type ScanSuccess, type ScoreBand } from '@/lib/skin-analysis/types';
 
@@ -215,6 +216,7 @@ export default function Results({ result, photo, onScanAgain }: Props) {
       // Loaded on demand: the report code is only needed when someone asks for it.
       const { downloadReport } = await import('@/lib/client/report');
       await downloadReport(result, photo, locale);
+      trackEvent('report_downloaded');
       setReport('idle');
     } catch {
       setReport('failed');
@@ -418,7 +420,13 @@ export default function Results({ result, photo, onScanAgain }: Props) {
 
       {/* R6: one primary action; the others sit with it. G9: progress and failure next to the button. */}
       <div className="actions center resultsActions">
-        <a className="btn btn-primary" href={bookingLink(locale)} target="_blank" rel="noopener noreferrer">
+        <a
+          className="btn btn-primary"
+          href={bookingLink(locale)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackEvent('booking_clicked', { where: 'results' })}
+        >
           <CalendarCheck size={18} aria-hidden /> {t.results.book}
         </a>
         <button type="button" className="btn btn-ghost" onClick={download} disabled={report === 'busy'}>

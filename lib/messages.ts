@@ -411,8 +411,9 @@ const en = {
   cookies: {
     label: 'Cookie notice',
     title: 'Your privacy & cookies',
-    text: 'SkinScan uses one essential cookie: your clinic sign-in. We use no advertising, analytics or tracking cookies.',
-    ok: 'OK',
+    text: 'SkinScan uses one essential cookie: your clinic sign-in. With your permission, we also use PostHog analytics to see how the scan is used and where it goes wrong. It never receives your photo, your results or your name.',
+    accept: 'Accept all',
+    essentialOnly: 'Essential only',
   },
   footer: {
     name: 'Dr. Maher Mahmoud',
@@ -1003,8 +1004,9 @@ const ar: Messages = {
   cookies: {
     label: 'إشعار ملفات تعريف الارتباط',
     title: 'خصوصيتك وملفات تعريف الارتباط',
-    text: 'يستخدم SkinScan ملف تعريف ارتباط أساسيًا واحدًا: تسجيل دخولك في العيادة. لا نستخدم ملفات تعريف ارتباط للإعلانات أو التحليلات أو التتبع.',
-    ok: 'حسنًا',
+    text: 'يستخدم SkinScan ملف تعريف ارتباط أساسيًا واحدًا: تسجيل دخولك في العيادة. وبعد موافقتك، نستخدم أيضًا تحليلات PostHog لمعرفة طريقة استخدام الفحص وأين تحدث المشكلات. لا تصلها صورتك ولا نتائجك ولا اسمك أبدًا.',
+    accept: 'قبول الكل',
+    essentialOnly: 'الضرورية فقط',
   },
   footer: {
     name: 'د. ماهر محمود',

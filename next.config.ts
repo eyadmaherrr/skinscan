@@ -11,15 +11,22 @@ const originOf = (url: string | undefined) => {
 const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_BASE_URL);
 // The assistant asks the clinic website's /api/assistant (its FAQ).
 const clinicOrigin = originOf(process.env.NEXT_PUBLIC_CLINIC_URL || 'https://www.drmahermahmoud.com');
+// PostHog (lib/posthog.ts), loaded only after analytics consent: the event API
+// and its assets host (lazy-loaded extensions such as exception capture).
+const posthogApi = originOf(process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com');
+const posthogHosts = [posthogApi, posthogApi.replace(/:\/\/(eu|us)\.i\.posthog\.com$/, '://$1-assets.i.posthog.com')]
+  .filter((h, i, all) => h && all.indexOf(h) === i)
+  .join(' ');
+// Vercel Web Analytics is served from this origin (/_vercel/insights), so 'self' covers it.
 
 const csp = [
   "default-src 'self'",
   // wasm-unsafe-eval: the barcode reader (ZXing WebAssembly, served from /vendor) on browsers without BarcodeDetector.
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${posthogHosts}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}${clinicOrigin ? ` ${clinicOrigin}` : ''}`,
+  `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}${clinicOrigin ? ` ${clinicOrigin}` : ''} ${posthogHosts}`,
   "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

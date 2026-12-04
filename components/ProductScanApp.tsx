@@ -9,6 +9,7 @@ import ProductResult, { EdaLink } from './ProductResult';
 import SiteFooter from './SiteFooter';
 import { requestProduct, searchProducts, type ProductQuery } from '@/lib/client/product-api';
 import { useAuth } from '@/lib/client/use-auth';
+import { trackEvent } from '@/lib/posthog';
 import { normalizeBarcode } from '@/lib/products/barcode';
 import type { ProductInfo, ProductSearchHit, ProductSource } from '@/lib/products/types';
 import { bookingLink } from '@/lib/public-config';
@@ -99,13 +100,20 @@ export default function ProductScanApp() {
   const lookUp = useCallback(
     async (query: ProductQuery) => {
       if ('code' in query && !normalizeBarcode(query.code, query.format)) {
+        trackEvent('product_checked', { result: 'invalid', via: 'barcode' });
         setStep({ ...START, error: t.invalid });
         return;
       }
       if (needsSignIn({ kind: 'lookup', query })) return;
       setStep((current) => ({ ...START, busy: true, search: current.name === 'start' ? current.search : undefined }));
       const response = await requestProduct(query, locale);
-      if (!response.success) return handleFailure(response.error.code, response.error.message, { kind: 'lookup', query });
+      // Outcome only: never the barcode or the product (lib/posthog.ts).
+      const via = 'code' in query ? 'barcode' : 'list';
+      if (!response.success) {
+        if (response.error.code !== 'unauthenticated') trackEvent('product_checked', { result: 'error', via });
+        return handleFailure(response.error.code, response.error.message, { kind: 'lookup', query });
+      }
+      trackEvent('product_checked', { result: response.found ? 'found' : 'not_found', via });
       if (response.found) setStep({ name: 'found', product: response.product, sources: response.sources });
       else setStep({ name: 'notFound', code: response.code });
     },
@@ -118,6 +126,7 @@ export default function ProductScanApp() {
       setStep({ ...START, busy: true });
       const response = await searchProducts(q, locale);
       if (!response.success) return handleFailure(response.error.code, response.error.message, { kind: 'search', q });
+      trackEvent('product_searched', { results: response.results.length });
       setStep({ ...START, search: { q, results: response.results, more: response.more } });
       window.setTimeout(() => resultsRef.current?.focus(), 0);
     },

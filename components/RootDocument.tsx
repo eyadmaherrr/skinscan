@@ -5,6 +5,7 @@ import AuthModal from './AuthModal';
 import CookieBanner from './CookieBanner';
 import GlassLight from './GlassLight';
 import { LocaleProvider } from './LocaleProvider';
+import ProductAnalytics from './ProductAnalytics';
 import { AuthProvider } from '@/lib/client/use-auth';
 import { localeDir, type Locale } from '@/lib/i18n';
 import '@/app/globals.css';
@@ -45,6 +46,8 @@ export default function RootDocument({ locale, children }: { locale: Locale; chi
             <AuthModal />
             <CookieBanner />
             <GlassLight />
+            {/* Vercel Web Analytics (cookieless) and PostHog (after consent). */}
+            <ProductAnalytics />
           </AuthProvider>
         </LocaleProvider>
       </body>
