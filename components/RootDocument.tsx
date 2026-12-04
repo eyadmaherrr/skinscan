@@ -3,11 +3,14 @@ import { Cairo, Inter, Montserrat } from 'next/font/google';
 import AssistantWidget from './AssistantWidget';
 import AuthModal from './AuthModal';
 import CookieBanner from './CookieBanner';
+import GlassLight from './GlassLight';
 import { LocaleProvider } from './LocaleProvider';
 import { AuthProvider } from '@/lib/client/use-auth';
 import { localeDir, type Locale } from '@/lib/i18n';
 import '@/app/globals.css';
 import '@/app/theme.css';
+// The drmahermahmoud.com Liquid Glass layer: last, it re-points the tokens above.
+import '@/app/liquid-glass.css';
 
 // Self-hosted at build time by next/font: no request to Google from the visitor's browser.
 // The same faces as drmahermahmoud.com: Inter for text, Montserrat for
@@ -41,6 +44,7 @@ export default function RootDocument({ locale, children }: { locale: Locale; chi
             <AssistantWidget />
             <AuthModal />
             <CookieBanner />
+            <GlassLight />
           </AuthProvider>
         </LocaleProvider>
       </body>

@@ -1,7 +1,8 @@
 # UX rules
 
 How SkinScan screens must behave. They sit on top of the Dr. Maher design
-system (colours, type, components: `app/globals.css`, `app/theme.css`) and
+system (colours, type, components: `app/globals.css`, `app/theme.css`, and the
+Liquid Glass layer `app/liquid-glass.css`, loaded last) and
 the product's safety rules (no diagnosis, no fabricated numbers, withhold
 what is unreliable: docs/SCORING.md). Each rule names the guideline it comes
 from (WCAG 2.2, Apple HIG, Material Design, via the `ui-ux-pro-max`

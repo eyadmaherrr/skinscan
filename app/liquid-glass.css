@@ -1,0 +1,1456 @@
+/* ============================================================
+   SKINSCAN — LIQUID GLASS
+   The drmahermahmoud.com design layer (its app/liquid-glass.css,
+   2026-11-22), ported to SkinScan. Imported last in
+   components/RootDocument.tsx, after globals.css → theme.css: it
+   re-points the older tokens at the system below and restyles the
+   shared components by role, so the scan, results, product check,
+   content and legal pages follow without touching their own rules.
+   The home screen (components/Landing.tsx) is at the end ("HOME").
+
+   Brand: #004080 is the primary (actions, active states, links), navy
+   #0b2d4d stays the text colour, #176b9c / #2d9cdb are the light and
+   highlight blues. Fonts are unchanged (Montserrat, Inter, Cairo).
+
+   Materials:
+   - Chrome glass  — floating bars, menus, sheets, dialogs, the cookie
+     notice. Real backdrop blur.
+   - Content glass — cards (.glass). Translucent with a specular rim,
+     no blur: the light field behind is soft, so a blur would show
+     nothing and repaint on every scroll frame.
+   - Recessed glass — text fields and the top bar's link track.
+   - Tinted glass — primary buttons and the current item.
+
+   Build gotcha (Next 16 / Lightning CSS): write only the standard
+   `backdrop-filter`, with a literal value. A rule with both it and the
+   -webkit- twin keeps only the -webkit- form (Chrome ignores it), and a
+   var() value is dropped. The build adds the Safari prefix itself.
+   ============================================================ */
+
+/* ============================================================
+   TOKENS
+   ============================================================ */
+:root {
+  /* Brand */
+  --lg-brand: #004080;
+  --lg-brand-press: #00356b;
+  --lg-brand-mid: #176b9c;
+  --lg-brand-light: #2d9cdb;
+  --lg-brand-sky: #5cb6ea;
+  --lg-navy: #0b2d4d;
+  --lg-canvas: #eef4fa;
+
+  /* Glass fills */
+  --lg-fill-chrome: rgba(255, 255, 255, 0.58);
+  --lg-fill-chrome-strong: rgba(255, 255, 255, 0.74);
+  --lg-fill-sheet: rgba(248, 251, 254, 0.8);
+  --lg-fill-card: linear-gradient(168deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.64) 100%);
+  --lg-fill-card-solid: rgba(255, 255, 255, 0.94);
+  --lg-fill-recessed: rgba(0, 48, 96, 0.045);
+  --lg-fill-control: rgba(255, 255, 255, 0.66);
+
+  /* Edges and light */
+  --lg-edge: rgba(0, 64, 128, 0.1);
+  --lg-edge-strong: rgba(0, 64, 128, 0.18);
+  --lg-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  --lg-rim-chrome: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 64, 128, 0.05);
+  --lg-rim-tint: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(0, 20, 50, 0.22);
+  --lg-sheen: radial-gradient(130% 70% at 0% 0%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 46%);
+
+  /* Elevation */
+  --lg-elev-0: 0 1px 2px rgba(0, 40, 80, 0.05);
+  --lg-elev-1: 0 1px 2px rgba(0, 40, 80, 0.05), 0 10px 28px -14px rgba(0, 40, 80, 0.2);
+  --lg-elev-2: 0 2px 6px rgba(0, 40, 80, 0.06), 0 20px 44px -20px rgba(0, 40, 80, 0.3);
+  --lg-elev-3: 0 4px 14px rgba(0, 40, 80, 0.08), 0 34px 70px -26px rgba(0, 40, 80, 0.42);
+  --lg-elev-brand: 0 10px 24px -10px rgba(0, 64, 128, 0.55);
+
+  /* Shape */
+  --lg-r-sm: 14px;
+  --lg-r-md: 20px;
+  --lg-r-lg: 28px;
+  --lg-r-xl: 36px;
+  --lg-r-pill: 999px;
+
+  /* Focus */
+  --lg-ring: 0 0 0 4px rgba(0, 64, 128, 0.14);
+
+  /* Motion — springs as linear() curves */
+  --lg-spring: linear(0, 0.05, 0.159, 0.288, 0.415, 0.53, 0.628, 0.71, 0.776, 0.828, 0.87, 0.901, 0.926, 0.945,
+      0.959, 0.969, 0.977, 0.983, 0.988, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+  --lg-spring-dur: 560ms;
+  --lg-spring-snappy: linear(0, 0.069, 0.21, 0.366, 0.508, 0.628, 0.724, 0.799, 0.854, 0.896, 0.926, 0.948,
+      0.963, 0.974, 0.982, 0.988, 0.991, 0.994, 0.996, 0.997, 1);
+  --lg-spring-snappy-dur: 380ms;
+  --lg-spring-bounce: linear(0, 0.026, 0.092, 0.183, 0.287, 0.395, 0.5, 0.598, 0.686, 0.763, 0.828, 0.883, 0.926,
+      0.96, 0.986, 1.005, 1.017, 1.026, 1.03, 1.031, 1.031, 1.029, 1.026, 1.023, 1.02, 1.017, 1.013, 1.011, 1.008,
+      1.006, 1.004, 1.003, 1);
+  --lg-spring-bounce-dur: 470ms;
+  --lg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-press: 110ms;
+
+  /* SkinScan's own tokens, re-pointed at the system above */
+  --bg: var(--lg-canvas);
+  --bg-2: #e6eff7;
+  --accent: var(--lg-brand);
+  --accent-hi: var(--lg-brand-light);
+  --accent-soft: rgba(0, 64, 128, 0.07);
+  --accent-line: rgba(0, 64, 128, 0.24);
+  --accent-glow: rgba(0, 64, 128, 0.3);
+  --accent-deep: var(--lg-brand-press);
+  --accent-press: #002b57;
+  --hover-tint: rgba(0, 64, 128, 0.06);
+  --press-tint: rgba(0, 64, 128, 0.1);
+  --line: rgba(0, 64, 128, 0.08);
+  --line-2: rgba(0, 64, 128, 0.14);
+  --text-gradient: linear-gradient(135deg, var(--lg-brand), var(--lg-brand-light) 55%, var(--lg-brand-sky));
+
+  --glass: var(--lg-sheen), var(--lg-fill-card);
+  --glass-solid: var(--lg-fill-sheet);
+  --glass-edge: var(--lg-edge);
+  --glass-hi: var(--lg-rim);
+  --depth: var(--lg-elev-1);
+  --shadow-primary: var(--lg-rim-tint), var(--lg-elev-brand);
+  --shadow-primary-hover: var(--lg-rim-tint), 0 16px 30px -12px rgba(0, 64, 128, 0.62);
+  --shadow-ghost: var(--lg-rim), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-0);
+  --focus-glow: var(--lg-ring);
+
+  --r: 26px;
+  --ease: var(--lg-ease-out);
+}
+
+/* ============================================================
+   CANVAS — a still field of brand light the glass sits on
+   ============================================================ */
+html {
+  background: var(--lg-canvas);
+}
+
+body::after {
+  background-color: var(--lg-canvas);
+  background-image:
+    radial-gradient(980px 660px at 2% -12%, rgba(45, 156, 219, 0.38), transparent 60%),
+    radial-gradient(880px 700px at 104% -2%, rgba(0, 64, 128, 0.22), transparent 60%),
+    radial-gradient(760px 620px at -6% 74%, rgba(92, 182, 234, 0.26), transparent 62%),
+    radial-gradient(960px 760px at 88% 106%, rgba(23, 107, 156, 0.26), transparent 60%),
+    radial-gradient(720px 520px at 52% 48%, rgba(255, 255, 255, 0.55), transparent 70%),
+    linear-gradient(180deg, #f1f6fb 0%, #e4edf6 100%);
+}
+
+/* Light from above instead of the engineering grid. */
+body::before {
+  background-image: radial-gradient(1200px 520px at 50% -180px, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 70%);
+  background-size: auto;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+::selection {
+  background: rgba(0, 64, 128, 0.85);
+  color: #ffffff;
+}
+
+/* ============================================================
+   MATERIALS
+   ============================================================ */
+
+/* Content glass. --glass is declared again here so the pointer light
+   (components/GlassLight.tsx sets --lg-mx / --lg-my on the card under
+   the pointer) resolves per card. */
+.glass {
+  --glass: radial-gradient(
+      320px circle at var(--lg-mx, -999px) var(--lg-my, -999px),
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    var(--lg-sheen), var(--lg-fill-card);
+  transition:
+    transform 0.45s var(--lg-ease-out),
+    box-shadow 0.45s var(--lg-ease-out),
+    border-color 0.3s ease;
+}
+
+/* Chrome glass: everything that floats over the page. */
+.topnav .nav-bar,
+.dock,
+.nav-sheet,
+.acct-menu,
+.modal,
+.metricInfoCard,
+.cookie-content {
+  background: var(--lg-fill-chrome);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: var(--lg-rim-chrome), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-2);
+  backdrop-filter: blur(24px) saturate(185%);
+}
+
+/* Bigger surfaces read as thicker glass. */
+.nav-sheet,
+.modal,
+.metricInfoCard,
+.cookie-content {
+  background: var(--lg-fill-sheet);
+  box-shadow: var(--lg-rim-chrome), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-3);
+  backdrop-filter: blur(36px) saturate(190%);
+}
+
+/* Controls and pills scroll with the content: they never blur. */
+.btn,
+.eyebrow,
+.icon-btn {
+  backdrop-filter: none;
+}
+
+/* ============================================================
+   NAVIGATION — floating capsule (components/BrandHeader.tsx)
+   ============================================================ */
+.topnav {
+  top: 12px;
+}
+
+.topnav .nav-bar {
+  border-radius: var(--lg-r-pill);
+  padding: 8px 10px;
+  transition:
+    background-color 0.35s var(--lg-ease-out),
+    box-shadow 0.35s var(--lg-ease-out);
+}
+
+html[dir='rtl'] .topnav .nav-bar {
+  padding: 8px 10px;
+}
+
+.topnav-scrolled .nav-bar {
+  background: var(--lg-fill-chrome-strong);
+  box-shadow: var(--lg-rim-chrome), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-3);
+}
+
+/* Scroll edge: content dissolves under the bar instead of a hard line. */
+.topnav::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 auto;
+  z-index: -2;
+  height: 118px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(238, 244, 250, 0.92) 0%, rgba(238, 244, 250, 0.6) 45%, rgba(238, 244, 250, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.topnav-scrolled::before {
+  opacity: 1;
+}
+
+.topnav .brand-lockup {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 4px 12px -4px rgba(0, 40, 80, 0.35);
+}
+
+.brandmark b {
+  color: var(--lg-navy);
+}
+
+/* Links: a recessed track; the current page is a raised glass droplet. */
+.nav-links {
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--lg-r-pill);
+  background: var(--lg-fill-recessed);
+  box-shadow: inset 0 1px 2px rgba(0, 30, 60, 0.07), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.nav-links a {
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--lg-r-pill);
+  color: var(--body);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.25s var(--lg-ease-out),
+    color 0.2s ease,
+    transform var(--lg-press) ease-out;
+}
+
+.nav-links a:hover {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--lg-navy);
+}
+
+.nav-links a:active {
+  transform: scale(0.96);
+}
+
+.nav-links a.active {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.82) 100%);
+  color: var(--lg-brand);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(0, 40, 80, 0.1),
+    0 6px 16px -8px rgba(0, 64, 128, 0.35);
+}
+
+.nav-links a svg {
+  opacity: 0.85;
+}
+
+/* Small controls in the bar: glass capsules. */
+.lang-toggle,
+.acct-signin,
+.acct-trigger,
+.nav-burger,
+.icon-btn,
+.nav-sheet .sheet-lang {
+  border-radius: var(--lg-r-pill);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: var(--lg-fill-control);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-0);
+  color: var(--lg-navy);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease,
+    transform var(--lg-press) ease-out;
+}
+
+.lang-toggle:hover,
+.acct-signin:hover,
+.acct-trigger:hover,
+.nav-burger:hover,
+.icon-btn:hover,
+.nav-sheet .sheet-lang:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.95);
+  color: var(--lg-brand);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--accent-line), var(--lg-elev-1);
+}
+
+.lang-toggle:active,
+.acct-signin:active,
+.acct-trigger:active,
+.nav-burger:active,
+.icon-btn:active,
+.nav-sheet .sheet-lang:active {
+  transform: scale(0.95);
+}
+
+/* "Sign in" is the bar's call to action: tinted glass, as on the clinic site. */
+.acct-signin {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, var(--lg-brand-mid) 0%, var(--lg-brand) 70%);
+  color: #ffffff;
+  box-shadow: var(--lg-rim-tint), var(--lg-elev-brand);
+}
+
+.acct-signin:hover {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, #1b78ae 0%, var(--lg-brand) 70%);
+  color: #ffffff;
+  box-shadow: var(--lg-rim-tint), 0 14px 28px -12px rgba(0, 64, 128, 0.65);
+}
+
+.acct-avatar {
+  background: linear-gradient(135deg, var(--lg-brand-light), var(--lg-brand));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.acct-skeleton {
+  border-radius: var(--lg-r-pill);
+  background: linear-gradient(100deg, rgba(0, 48, 96, 0.04) 20%, rgba(255, 255, 255, 0.75) 40%, rgba(0, 48, 96, 0.04) 60%) 0 0 /
+    220% 100%;
+  animation: lg-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Account menu: grows out of its button. It lives inside the bar, whose
+   own blur makes it a backdrop root — so it is drawn near-solid. */
+.acct-menu {
+  background: rgba(250, 252, 254, 0.96);
+  backdrop-filter: none;
+  padding: 8px;
+  border-radius: 24px;
+  transform-origin: top right;
+  animation: lg-materialize var(--lg-spring-snappy-dur) var(--lg-spring-snappy) both;
+}
+
+html[dir='rtl'] .acct-menu {
+  transform-origin: top left;
+}
+
+.acct-menu a,
+.acct-menu button {
+  border-radius: var(--lg-r-sm);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.acct-menu a:hover,
+.acct-menu button:hover {
+  background: rgba(0, 64, 128, 0.07);
+  color: var(--lg-brand);
+}
+
+.acct-menu svg {
+  color: var(--lg-brand);
+}
+
+/* Phone menu: a sheet that drops from the bar. */
+.nav-sheet {
+  border-radius: 30px;
+  padding: 10px;
+  transform-origin: top center;
+  animation: lg-sheet-down var(--lg-spring-bounce-dur) var(--lg-spring-bounce) both;
+}
+
+.nav-sheet a {
+  border-radius: 18px;
+  transition: background-color 0.15s ease, transform var(--lg-press) ease-out;
+}
+
+.nav-sheet a:hover {
+  background: rgba(0, 64, 128, 0.06);
+}
+
+.nav-sheet a:active {
+  transform: scale(0.98);
+}
+
+.nav-sheet .sheet-book {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, var(--lg-brand-mid) 0%, var(--lg-brand) 70%);
+  box-shadow: var(--lg-rim-tint), var(--lg-elev-brand);
+}
+
+.nav-scrim {
+  background: rgba(8, 30, 55, 0.22);
+  backdrop-filter: blur(6px) saturate(120%);
+  animation: lg-fade 0.25s ease both;
+}
+
+/* ============================================================
+   TAB BAR (phones) — floating capsule; the current tab is a droplet
+   ============================================================ */
+.dock {
+  inset-inline: 14px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  padding: 6px;
+  border-radius: var(--lg-r-pill);
+  backdrop-filter: blur(24px) saturate(185%);
+}
+
+.dock a,
+.dock button {
+  gap: 3px;
+  padding: 7px 2px 6px;
+  border-radius: var(--lg-r-pill);
+  color: var(--body);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s var(--lg-ease-out),
+    color 0.25s ease,
+    transform var(--lg-press) ease-out;
+}
+
+.dock a:active,
+.dock button:active {
+  transform: scale(0.92);
+}
+
+.dock a.active {
+  color: var(--lg-brand);
+  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.8) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(0, 40, 80, 0.1),
+    0 8px 18px -8px rgba(0, 64, 128, 0.4);
+}
+
+.dock a.active::after {
+  content: none;
+}
+
+/* ============================================================
+   BUTTONS — capsules. Solid: tinted brand glass. Ghost: clear glass.
+   ============================================================ */
+.btn {
+  border-radius: var(--lg-r-pill);
+  letter-spacing: -0.005em;
+  transition:
+    transform var(--lg-press) ease-out,
+    box-shadow 0.25s var(--lg-ease-out),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    filter 0.2s ease;
+}
+
+.btn-primary {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, var(--lg-brand-mid) 0%, var(--lg-brand) 68%);
+  color: #ffffff;
+  box-shadow: var(--lg-rim-tint), var(--lg-elev-brand);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, #1b78ae 0%, var(--lg-brand) 68%);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: var(--lg-rim-tint), 0 16px 30px -12px rgba(0, 64, 128, 0.62);
+}
+
+.btn-primary:active:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, #135f8c 0%, var(--lg-brand-press) 68%);
+  transform: scale(0.97);
+  box-shadow: inset 0 2px 6px rgba(0, 20, 45, 0.3), 0 4px 10px -6px rgba(0, 64, 128, 0.5);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: var(--lg-fill-control);
+  color: var(--lg-navy);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-0);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--lg-brand);
+  transform: translateY(-1px);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--accent-line), var(--lg-elev-1);
+}
+
+.btn-ghost:active:not(:disabled) {
+  background: rgba(240, 246, 251, 0.95);
+  transform: scale(0.97);
+  box-shadow: inset 0 1px 3px rgba(0, 30, 60, 0.12), 0 0 0 0.5px var(--accent-line);
+}
+
+.btn-danger {
+  border: 1px solid rgba(217, 45, 32, 0.22);
+  background: rgba(255, 244, 243, 0.78);
+  box-shadow: var(--lg-rim), var(--lg-elev-0);
+}
+
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  filter: saturate(0.6);
+}
+
+.btn:focus-visible,
+.lang-toggle:focus-visible,
+.acct-signin:focus-visible,
+.acct-trigger:focus-visible,
+.icon-btn:focus-visible,
+.nav-links a:focus-visible,
+.dock a:focus-visible {
+  outline: 2px solid var(--lg-brand-light);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   FIELDS — recessed glass that lifts into a bright lens on focus
+   ============================================================ */
+.barcodeField input {
+  border: 1px solid var(--lg-edge-strong);
+  background-color: var(--lg-fill-recessed);
+  box-shadow: inset 0 1px 2px rgba(0, 30, 60, 0.07), inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.25s var(--lg-ease-out);
+}
+
+.barcodeField input:focus,
+.barcodeField input:focus-visible {
+  outline: 0;
+  border-color: rgba(0, 64, 128, 0.5);
+  background-color: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--lg-ring), 0 6px 16px -10px rgba(0, 64, 128, 0.35);
+}
+
+::placeholder {
+  color: #8593a3;
+  opacity: 1;
+}
+
+/* ============================================================
+   PILLS AND TAGS
+   ============================================================ */
+.eyebrow {
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--lg-brand);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--accent-line), 0 4px 12px -8px rgba(0, 64, 128, 0.35);
+}
+
+/* A pulse that marks the service as live. */
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lg-brand-light);
+}
+
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--lg-brand-light);
+  animation: lg-ping 2s var(--lg-ease-out) infinite;
+}
+
+/* Floating tags over the hero art: real glass. */
+.art-tag {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--lg-r-pill);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: var(--lg-rim-chrome), 0 0 0 0.5px var(--lg-edge-strong), var(--lg-elev-2);
+  backdrop-filter: blur(12px) saturate(170%);
+  color: var(--lg-navy);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+html[dir='rtl'] .art-tag {
+  font-size: 13.5px;
+}
+
+.art-tag svg {
+  color: var(--lg-brand);
+}
+
+/* ============================================================
+   CARDS — interactive states
+   ============================================================ */
+:is(a.glass, button.glass):hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--accent-line), var(--lg-elev-2);
+}
+
+:is(a.glass, button.glass):active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: var(--lg-press);
+}
+
+/* Reading surfaces (the report, product result) stay near-solid for legibility. */
+.glass.panel,
+.glass.productCard,
+.glass.disclaimer,
+.glass.howItWorks {
+  --glass: var(--lg-sheen), linear-gradient(var(--lg-fill-card-solid), var(--lg-fill-card-solid));
+}
+
+/* ============================================================
+   DIALOGS — dim to focus, materialize the sheet
+   ============================================================ */
+.modal-backdrop {
+  background: rgba(8, 30, 55, 0.26);
+  backdrop-filter: blur(10px) saturate(125%);
+  animation: lg-fade 0.28s ease both;
+}
+
+.modal,
+.metricInfoCard {
+  border-radius: 34px;
+  animation: lg-materialize var(--lg-spring-bounce-dur) var(--lg-spring-bounce) both;
+}
+
+/* ============================================================
+   COOKIE NOTICE — a floating glass notice
+   ============================================================ */
+.cookie-content {
+  border-radius: 28px;
+}
+
+/* ============================================================
+   FOOTER — the navy panel as dark glass
+   ============================================================ */
+.sf-panel {
+  border-radius: var(--lg-r-xl);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 34px 70px -38px rgba(0, 40, 80, 0.7);
+}
+
+.sf-cta {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  border-radius: 28px;
+}
+
+.sf-btn {
+  border-radius: var(--lg-r-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition:
+    transform var(--lg-press) ease-out,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease;
+}
+
+.sf-btn:active {
+  transform: scale(0.97);
+}
+
+.sf-btn-primary {
+  background: linear-gradient(180deg, #ffffff 0%, #e8f2fa 100%);
+  color: var(--lg-brand);
+  box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* ============================================================
+   PAGE ENTRANCE — each screen's content rises into place
+   ============================================================ */
+main {
+  animation:
+    lg-page-fade 260ms ease-out backwards,
+    lg-page-in var(--lg-spring-dur) var(--lg-spring) backwards;
+}
+
+/* ============================================================
+   HOME (components/Landing.tsx) — the clinic home page's layout:
+   hero, quick actions, facts strip, numbered sections.
+   ============================================================ */
+.page-landing {
+  padding-top: 8px;
+}
+
+.home :where(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.home-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 48px;
+  align-items: center;
+  padding-top: clamp(16px, 4vw, 48px);
+}
+
+.hero-copy {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+}
+
+.hero-copy .eyebrow {
+  margin-bottom: 0;
+}
+
+.home-hero h1 {
+  font-size: clamp(40px, 5.3vw, 72px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+html[dir='rtl'] .home-hero h1 {
+  font-size: clamp(38px, 5.6vw, 72px);
+  letter-spacing: 0;
+}
+
+.lede {
+  max-width: 560px;
+  color: var(--body);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.65;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero-fine {
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.trust {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 22px 30px;
+  margin: 4px 0 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.trust li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.trust svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--lg-brand);
+}
+
+.trust b {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.trust small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* The scan illustration in the clinic's portrait ring. */
+.hero-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+
+.scan-ring {
+  position: relative;
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 6px;
+  background: conic-gradient(
+    from 210deg,
+    var(--lg-brand),
+    rgba(45, 156, 219, 0.05) 35%,
+    var(--lg-brand-light) 62%,
+    rgba(45, 156, 219, 0.05) 85%,
+    var(--lg-brand)
+  );
+  box-shadow:
+    0 0 90px -10px var(--accent-glow),
+    var(--lg-elev-2);
+}
+
+.scan-disc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  padding: 8%;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(45, 156, 219, 0.2), transparent 65%),
+    linear-gradient(180deg, #f4f9fd, #e7f0f8);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+.scan-disc .faceIllustration {
+  width: 100%;
+  height: 100%;
+}
+
+.art-tag-top {
+  top: 18px;
+  inset-inline-start: 0;
+}
+
+.art-tag-bottom {
+  bottom: 22px;
+  inset-inline-end: 0;
+}
+
+/* Quick actions: one glass bar of four. */
+.quickbar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px;
+  border-radius: 28px;
+}
+
+.quickbar a,
+.quickbar button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  transition:
+    background-color 0.25s var(--lg-ease-out),
+    box-shadow 0.25s var(--lg-ease-out),
+    transform var(--lg-press) ease-out;
+}
+
+.quickbar a:hover,
+.quickbar button:hover {
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--lg-edge);
+}
+
+.quickbar a:active,
+.quickbar button:active {
+  transform: scale(0.98);
+}
+
+.quickbar a:focus-visible,
+.quickbar button:focus-visible {
+  outline: 2px solid var(--lg-brand-light);
+  outline-offset: 2px;
+}
+
+.qk-icon,
+.svc-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, #ffffff, rgba(232, 242, 250, 0.9));
+  color: var(--lg-brand);
+  box-shadow: var(--lg-rim), 0 0 0 0.5px var(--accent-line), 0 6px 14px -8px rgba(0, 64, 128, 0.4);
+}
+
+.qk-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.qk-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.quickbar b {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.quickbar small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.qk-arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+
+html[dir='rtl'] .qk-arrow {
+  transform: scaleX(-1);
+}
+
+.quickbar a:hover .qk-arrow,
+.quickbar button:hover .qk-arrow {
+  color: var(--lg-brand);
+}
+
+/* Facts strip */
+.why-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-top: 40px;
+  padding-block: 22px;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+html[dir='rtl'] .why-strip {
+  letter-spacing: 0;
+  font-size: 14px;
+}
+
+.why-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.why-strip i {
+  color: var(--lg-brand-light);
+  font-style: normal;
+}
+
+/* Numbered sections */
+.block {
+  padding-top: clamp(56px, 7vw, 96px);
+}
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 40px;
+  margin-bottom: 40px;
+}
+
+.section-heading > div {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+
+.section-heading .eyebrow {
+  margin-bottom: 0;
+}
+
+.section-heading h2 {
+  font-size: clamp(32px, 4.6vw, 56px);
+  font-weight: 800;
+}
+
+.section-heading p {
+  max-width: 420px;
+  color: var(--body);
+}
+
+.svc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.svc-grid > li {
+  display: flex;
+}
+
+.svc-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border-radius: var(--r);
+  color: var(--text);
+}
+
+.svc-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.svc-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+
+.svc-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.svc-no {
+  color: rgba(0, 64, 128, 0.22);
+  font: 800 28px var(--font-display);
+}
+
+.svc-card h3 {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.svc-text {
+  color: var(--body);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  color: var(--lg-brand);
+  font-size: 14px;
+  font-weight: 700;
+  transition: gap 0.25s var(--lg-ease-out);
+}
+
+.measure-card:hover .text-link {
+  gap: 12px;
+}
+
+.measure-card:focus-visible {
+  outline: 2px solid var(--lg-brand-light);
+  outline-offset: 3px;
+}
+
+/* Closing card */
+.closing-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px 32px;
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: var(--lg-r-xl);
+  --glass: radial-gradient(circle at 100% 0%, rgba(45, 156, 219, 0.14), transparent 55%), var(--lg-sheen),
+    var(--lg-fill-card);
+}
+
+.closing-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+}
+
+.closing-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.closing-copy {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.closing-copy .eyebrow {
+  margin-bottom: 0;
+}
+
+.closing-copy h2 {
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 800;
+}
+
+.closing-copy p {
+  max-width: 560px;
+  color: var(--body);
+}
+
+.closing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .quickbar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .svc-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .closing-card {
+    grid-template-columns: auto 1fr;
+  }
+
+  .closing-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* Phones: copy first, a smaller ring, no floating tags, quick actions
+   as a 2 × 2 grid of tiles. */
+@media (max-width: 900px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-top: 8px;
+  }
+
+  .hero-art {
+    padding: 0;
+  }
+
+  .scan-ring {
+    width: min(64vw, 260px);
+  }
+
+  .art-tag {
+    display: none;
+  }
+
+  .trust {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .trust li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .trust small {
+    display: none;
+  }
+
+  .quickbar {
+    gap: 8px;
+    margin-top: 0;
+  }
+
+  .quickbar a,
+  .quickbar button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .quickbar small,
+  .qk-arrow {
+    display: none;
+  }
+
+  .why-strip {
+    display: none;
+  }
+
+  .block {
+    padding-top: 48px;
+  }
+
+  .section-heading {
+    margin-bottom: 22px;
+  }
+
+  .closing-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .svc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-buttons .btn,
+  .closing-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
+@keyframes lg-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A glass surface arriving: scale and blur settle together. */
+@keyframes lg-materialize {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(6px);
+  }
+  60% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes lg-sheet-down {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+}
+
+@keyframes lg-shimmer {
+  from {
+    background-position: 110% 0;
+  }
+  to {
+    background-position: -110% 0;
+  }
+}
+
+@keyframes lg-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes lg-page-in {
+  from {
+    transform: translateY(12px);
+  }
+}
+
+@keyframes lg-page-fade {
+  from {
+    opacity: 0.01;
+  }
+}
+
+/* ============================================================
+   ACCESSIBILITY
+   ============================================================ */
+
+/* Reduced motion: no slides, springs, lifts or pulses — cross-fades only. */
+@media (prefers-reduced-motion: reduce) {
+  .acct-menu,
+  .nav-sheet,
+  .modal,
+  .metricInfoCard {
+    animation: lg-fade 0.18s ease both;
+  }
+
+  main {
+    animation: lg-page-fade 200ms ease-out backwards;
+  }
+
+  .live-dot::after,
+  .acct-skeleton {
+    animation: none;
+  }
+
+  .glass,
+  .btn,
+  .nav-links a,
+  .dock a,
+  .quickbar a,
+  .quickbar button {
+    transition-property: background-color, border-color, box-shadow, color, opacity;
+  }
+
+  :is(a.glass, button.glass):hover,
+  :is(a.glass, button.glass):active,
+  .btn:hover,
+  .btn:active,
+  .nav-links a:active,
+  .dock a:active,
+  .quickbar a:active,
+  .quickbar button:active {
+    transform: none !important;
+  }
+}
+
+/* Reduced transparency: frosted becomes solid. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --lg-fill-chrome: rgba(255, 255, 255, 0.97);
+    --lg-fill-chrome-strong: #ffffff;
+    --lg-fill-sheet: #ffffff;
+    --lg-fill-card: linear-gradient(#ffffff, #ffffff);
+    --lg-fill-control: #ffffff;
+  }
+
+  .topnav .nav-bar,
+  .dock,
+  .nav-sheet,
+  .modal,
+  .metricInfoCard,
+  .cookie-content,
+  .art-tag,
+  .modal-backdrop,
+  .nav-scrim {
+    backdrop-filter: none;
+  }
+
+  .art-tag {
+    background: #ffffff;
+  }
+}
+
+/* More contrast: near-solid surfaces with defined edges. */
+@media (prefers-contrast: more) {
+  :root {
+    --lg-fill-chrome: #ffffff;
+    --lg-fill-chrome-strong: #ffffff;
+    --lg-fill-sheet: #ffffff;
+    --lg-fill-card: linear-gradient(#ffffff, #ffffff);
+    --lg-fill-control: #ffffff;
+    --lg-edge: rgba(0, 40, 80, 0.45);
+    --lg-edge-strong: rgba(0, 40, 80, 0.6);
+    --muted: #475467;
+    --body: #1d2939;
+  }
+
+  .glass,
+  .topnav .nav-bar,
+  .dock,
+  .btn-ghost,
+  .lang-toggle,
+  .acct-trigger,
+  .icon-btn {
+    border-color: rgba(0, 40, 80, 0.45);
+  }
+}
+
+@media (forced-colors: active) {
+  .topnav::before {
+    display: none;
+  }
+
+  .nav-links a.active,
+  .dock a.active {
+    outline: 2px solid CanvasText;
+  }
+}

@@ -1161,51 +1161,6 @@ html[dir='rtl'] .sf-col h3 {
 }
 
 /* ============================================================
-   HOME (components/Landing.tsx)
-   ============================================================ */
-.heroText h1 {
-  font-family: var(--font-display);
-  font-weight: 900;
-  letter-spacing: -0.045em;
-}
-
-.heroText h1 > span:not(.heroByline) {
-  background: linear-gradient(135deg, var(--accent), var(--accent-hi) 55%, #5cb6ea);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-.heroByline {
-  font-family: var(--font-display);
-}
-
-.lead {
-  color: var(--body);
-}
-
-.trustRow {
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-hi), var(--depth);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.trustRow svg {
-  color: var(--accent);
-}
-
-.heroLearnLink:hover {
-  color: var(--accent);
-}
-
-.heroCard {
-  border-radius: 32px;
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-hi), var(--depth), 0 0 60px -20px var(--accent-glow);
-}
-
-/* ============================================================
    SIGN-IN (components/AuthModal.tsx) — the Dr. Maher network sign-in
    ============================================================ */
 .modal-backdrop {
