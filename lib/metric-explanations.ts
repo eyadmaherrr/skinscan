@@ -37,17 +37,17 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
   pigmentation: {
     key: 'pigmentation',
     title: 'Uneven Pigmentation',
-    tag: 'Melanin & Tone Contrast',
+    tag: 'Melanin Contrast',
     whatItMeasures:
-      'Measures localized darkening, sunspots, freckles, and uneven pigment distribution standing out against your surrounding skin across the forehead, cheeks, and chin.',
+      'Measures localized areas that are darker and browner than your own surrounding skin — sun spots, freckles, darker patches — across the forehead, nose, cheeks and chin.',
     howItIsCalculated:
-      'Each skin pixel (smoothed at 0.4 mm) is compared against its surrounding 8 mm neighborhood in CIELAB color space using the ratio ρ = C* / (L* + 16). This distinguishes genuine melanin pigmentation from lighting shadows. A Hessian eigenvalue filter discards thin creases, wrinkles, and folds. The raw measurement is the pigment-equivalent darkening ΔL* across the most affected 15% of skin, calibrated onto a 0–100 scale.',
+      'The photo is white-balanced from the whites of the eyes and the light reflected by the skin surface (shine) is removed. Each pixel is then converted to optical density and separated into three maps: melanin (brown pigment), hemoglobin (blood) and shading (light and relief), using the skin-colour model of Tsumura et al. Melanin is compared with the same person’s skin within about 5 mm; what stands out beyond a detection floor — three times the camera noise, or 2.5 times the face’s own natural variation, whichever is larger — is averaged over the measured skin and calibrated onto 0–100. Fold and wrinkle shadows are left out.',
     calculationSteps: [
-      'Isolates forehead, cheeks, and chin while strictly excluding eyes, eyebrows, lips, and hair.',
-      'Computes the local chroma-to-lightness ratio ρ = C* / (L* + 16) relative to surrounding tissue (8 mm Gaussian kernel).',
-      'Filters out linear creases and natural skin folds using Hessian matrix eigenvalue ratios.',
-      'Measures pigment-equivalent darkening ΔL* across the most affected 15% of skin.',
-      'Interpolates linearly between calibration anchors (0, 0.8, 1.6, 2.6, 4.0 ΔL*) onto the 0–100 score.',
+      'White-balances the photo from the eye whites and removes surface reflection (dichromatic reflection model).',
+      'Separates every skin pixel into melanin, hemoglobin and shading densities (Tsumura skin-colour unmixing), so shadows are not read as pigment.',
+      'Compares melanin with the surrounding skin (about 5 mm), leaving out fold and wrinkle shadows.',
+      'Keeps only what exceeds the detection floor (3× camera noise, or 2.5× the face’s own variation).',
+      'Averages over forehead, nose, cheeks and chin and maps the anchors (0, 0.6, 1.6, 3.2, 5.5) onto 0–100.',
     ],
     scaleMeaning: {
       title: 'Score Scale (0–100)',
@@ -58,12 +58,12 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (Pronounced): Dense or prominent localized dark patches standing out distinctly.',
     },
     technicalSpecs: {
-      regions: 'Forehead, Cheeks, Chin',
-      algorithm: 'CIELAB Local Neighborhood Shading-Invariant Ratio + Hessian Filter',
-      normalization: 'Measured relative to the person’s own surrounding skin (shading-invariant)',
+      regions: 'Forehead, Nose, Cheeks, Chin',
+      algorithm: 'Melanin / hemoglobin / shading unmixing + local excess over the person’s own skin',
+      normalization: 'Relative to the person’s own surrounding skin; white balance from the eye whites',
     },
     clinicalNote:
-      'Informational optical analysis from one photo. Not a medical diagnosis and does not differentiate between melasma, solar lentigines, or post-inflammatory marks.',
+      'Informational optical analysis from one photo. Not a medical diagnosis and does not differentiate between melasma, solar lentigines, or post-inflammatory marks. Broad, faint patches may not stand out in a single photo.',
   },
 
   redness: {
@@ -71,15 +71,15 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     title: 'Visible Redness',
     tag: 'Erythema & Vascular Tone',
     whatItMeasures:
-      'Measures superficial vascular tone, capillary flushing, irritation, and visible redness standing out against your individual facial baseline.',
+      'Measures areas that are redder than your own surrounding skin — flushing, irritation, visible redness — across the forehead, nose, cheeks and chin.',
     howItIsCalculated:
-      'Evaluates the colorimetric CIELAB a* coordinate (erythema correlate). To eliminate lighting gradients and shadow variations, it computes the shading-invariant ratio a* / (L* + 16). The 20th percentile over the face establishes your individual baseline. Excess redness above this baseline (minus a 2-unit tolerance ≈ 1 Just-Noticeable Difference) is averaged over the 20% most affected skin area.',
+      'Uses the hemoglobin map from the same colour separation as pigmentation (white balance from the eye whites, surface reflection removed, shading separated out). Each area is compared with the person’s own skin within about 10 mm, so overall skin tone and the colour of the light do not count; only redness that stands out beyond a detection floor (three times the camera noise, or 2.5 times the face’s own variation) is averaged and calibrated onto 0–100.',
     calculationSteps: [
-      'Analyzes skin across the forehead, nose, cheeks, and chin.',
-      'Normalizes for shadow gradients using the shading-invariant ratio a* / (L* + 16).',
-      'Determines your personal resting baseline color at the 20th percentile of facial skin.',
-      'Calculates excess a* beyond baseline with a 2-unit tolerance (≈ 1 Just-Noticeable Difference).',
-      'Averages excess redness across the top 20% most affected skin and maps anchors (0, 2.5, 5.5, 9, 14 a*) to 0–100.',
+      'White-balances the photo from the eye whites and removes surface reflection.',
+      'Separates hemoglobin (blood colour) from melanin and shading in every skin pixel.',
+      'Compares hemoglobin with the surrounding skin (about 10 mm), leaving fold shadows and the reddest areas themselves out of the comparison.',
+      'Keeps only what exceeds the detection floor.',
+      'Averages over the measured skin and maps the anchors (0, 1.5, 4, 8, 14) onto 0–100.',
     ],
     scaleMeaning: {
       title: 'Score Scale (0–100)',
@@ -91,11 +91,11 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     },
     technicalSpecs: {
       regions: 'Forehead, Nose, Cheeks, Chin',
-      algorithm: 'CIELAB a* Ratio vs Individual Resting Baseline (Top 20% Area)',
-      normalization: 'Invariant to shading and illumination intensity changes',
+      algorithm: 'Hemoglobin map (Tsumura unmixing) against the person’s own skin within 10 mm',
+      normalization: 'Relative to the person’s own surrounding skin; independent of overall skin tone',
     },
     clinicalNote:
-      'Informational appearance estimate. Not a clinical diagnosis of rosacea, contact dermatitis, or vascular lesions.',
+      'Informational appearance estimate. Not a diagnosis of rosacea, dermatitis or vascular conditions. Even redness over the whole face (for example after exercise) is not measured, because redness is compared with your own surrounding skin.',
   },
 
   texture: {
@@ -103,15 +103,15 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     title: 'Skin Texture',
     tag: 'Micro-Relief & Roughness',
     whatItMeasures:
-      'Measures micro-relief irregularity, fine surface roughness, cellular grain, and tactile bumps across the facial skin.',
+      'Measures micro-relief irregularity, fine surface roughness, cellular grain, and small bumps across the facial skin.',
     howItIsCalculated:
-      'Applies a physical Difference-of-Gaussians (DoG) band-pass filter sensitive to 0.2–1.0 mm spatial wavelengths on log-luminance. The face is scaled to true physical millimeters using the inter-ocular distance (IOD = 63 mm). The camera sensor noise contribution (estimated via Immerkær high-pass noise filtering) is subtracted so low-light noise is not mistaken for skin roughness. Robust IQR amplitude contrast is calibrated onto 0–100.',
+      'Uses the shading map — brightness changes caused by the skin’s relief, with colour removed — so freckles or redness are not counted as roughness. The face is scaled to millimetres from the distance between the irises (63 mm on average). A band-pass filter keeps relief between about 0.15 and 0.9 mm; its strength (root mean square, the strongest 1% left out) is measured after subtracting the camera’s own noise, estimated from the photo (Immerkær method). Spots are left out. Texture is measured only when the face is large enough in the photo (at least 2.2 pixels per millimetre).',
     calculationSteps: [
-      'Scales the face to true physical millimeters using adult mean inter-ocular distance (IOD = 63 mm).',
-      'Applies Difference-of-Gaussians bandpass filter tuned to 0.2–1.0 mm physical micro-relief.',
-      'Estimates camera sensor noise via Immerkær high-pass operator and subtracts the noise contribution.',
-      'Computes robust interquartile amplitude spread (IQR / 1.349) of log-luminance contrast.',
-      'Calibrates raw contrast percentage (anchors: 0.5%, 2.2%, 3.6%, 5.2%, 7.5%) onto 0–100.',
+      'Scales the face to millimetres from the iris distance (mean 63 mm).',
+      'Takes the shading map, which carries relief but not colour.',
+      'Band-pass filters it to fine relief of about 0.15–0.9 mm, leaving out spots and region edges.',
+      'Subtracts the camera-noise contribution estimated from the photo (Immerkær).',
+      'Maps the anchors (2, 4, 6.5, 9.5, 14) onto 0–100.',
     ],
     scaleMeaning: {
       title: 'Score Scale (0–100)',
@@ -123,11 +123,11 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     },
     technicalSpecs: {
       regions: 'Forehead, Nose, Cheeks, Chin',
-      algorithm: 'Multi-Scale Difference of Gaussians (0.2–1.0 mm) on Log-Luminance',
-      normalization: 'Sensor noise subtraction + physical millimetric facial scaling',
+      algorithm: 'Band-pass (0.15–0.9 mm) RMS of the shading map, noise-corrected',
+      normalization: 'Physical millimetre scale + camera-noise subtraction',
     },
     clinicalNote:
-      'Measures visible optical micro-relief. Photographic focus, camera resolution, smoothing filters, and foundation makeup influence optical texture.',
+      'Measures visible optical micro-relief. Focus, camera resolution, smoothing filters and foundation make-up all change how texture looks in a photo.',
   },
 
   blemishes: {
@@ -135,15 +135,15 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     title: 'Visible Spots & Blemishes',
     tag: 'Focal Mark Detection',
     whatItMeasures:
-      'Measures focal marks, darker spots, and red-toned blemishes that stand out distinctly against surrounding skin.',
+      'Measures small, distinct marks — red-toned or darker spots — that stand out against the surrounding skin.',
     howItIsCalculated:
-      'Multi-scale Difference-of-Gaussians blob detection (σ = 0.6, 1.0, 1.5 mm) on lightness L* (darker spots, ≥ 4 ΔL*) and erythema a* (redder spots, ≥ 3 Δa*), with non-maximum suppression. Each candidate must be surrounded by healthy skin. Spot counts are normalized per 10 cm² of facial skin and contrast-weighted onto a 0–100 score.',
+      'Looks for small round marks on the hemoglobin map (red-toned) and the melanin map (darker) at four sizes, about 2 to 5.6 mm across (scale-space blob detection, Lindeberg). A mark counts when it is clearly stronger than the camera noise and than the skin’s own fine texture, and differs from the skin around it by at least 5 (red) or 6 (dark) density units. Overlapping detections are merged and the strongest is kept. The contrast-weighted count per 10 cm² of skin is calibrated onto 0–100.',
     calculationSteps: [
-      'Scans facial skin with multi-scale blob filters (σ = 0.6, 1.0, 1.5 mm).',
-      'Identifies dark focal spots (≥ 4 ΔL*) and red focal spots (≥ 3 Δa*).',
-      'Applies non-maximum suppression to eliminate overlapping duplicate detections.',
-      'Normalizes spot count by physical skin area (contrast-weighted spots per 10 cm²).',
-      'Calibrates density anchors (0, 0.6, 2.0, 4.5, 9.0 spots / 10 cm²) onto 0–100.',
+      'Scans the forehead, nose, cheeks, chin and jaw on the hemoglobin and melanin maps.',
+      'Finds round marks about 2–5.6 mm across with a multi-scale Difference-of-Gaussians filter.',
+      'Keeps marks that clear the camera noise, the skin’s own texture and a minimum contrast.',
+      'Merges overlapping detections and weights each mark by its contrast.',
+      'Counts per 10 cm² of skin and maps the anchors (0, 0.5, 1.5, 3.5, 7) onto 0–100.',
     ],
     scaleMeaning: {
       title: 'Score Scale (0–100)',
@@ -154,28 +154,28 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (Pronounced): High density of prominent spots or active visible marks.',
     },
     technicalSpecs: {
-      regions: 'Forehead, Nose, Cheeks, Chin',
-      algorithm: 'Multi-Scale DoG Blob Detection + Non-Maximum Suppression',
-      normalization: 'Scaled by physical skin surface area (spots per 10 cm²)',
+      regions: 'Forehead, Nose, Cheeks, Chin, Jaw',
+      algorithm: 'Scale-space DoG blob detection on the hemoglobin and melanin maps',
+      normalization: 'Scaled by physical skin area (marks per 10 cm²)',
     },
     clinicalNote:
-      'Detects optical focal contrast. It cannot differentiate between active acne papules, comedones, benign nevi (moles), freckles, or post-acne pigmentation.',
+      'Detects optical focal contrast. It cannot tell active acne, comedones, moles, freckles or post-acne marks apart.',
   },
 
   shine: {
     key: 'shine',
     title: 'Surface Shine',
-    tag: 'Specular Reflection & Oiliness',
+    tag: 'Surface Reflection',
     whatItMeasures:
-      'Measures specular light reflection across the skin surface, indicating surface oiliness, sebum sheen, or cosmetic gloss.',
+      'Measures light reflected by the skin’s surface — the visible sheen of oil, sweat or cosmetic gloss.',
     howItIsCalculated:
-      'Identifies specular highlight pixels that reflect direct light significantly brighter than surrounding diffuse skin (> 12% of scene illumination, estimated from the white sclera of the eyes to remain skin-tone neutral). Pixels must be desaturated or clipped to white. Weighted 60% T-zone (forehead and nose) and 40% cheeks, calibrated onto 0–100.',
+      'Light reflected by the skin’s surface adds the same amount to every colour channel, which makes skin look whiter (dichromatic reflection model, Shafer). After white balance from the eye whites, the engine estimates for every pixel how much of its light is surface reflection, compared with the least shiny skin nearby. A pixel counts as shine when it is visibly brighter than the skin around it (by more than 12%) and visibly whiter; its strength rises from 10% to 30% reflection. The strength-weighted share of skin is combined as 60% T-zone (forehead, nose, chin) and 40% cheeks and calibrated onto 0–100.',
     calculationSteps: [
-      'Estimates ambient scene illumination from the eye sclera whites (tone-independent reference).',
-      'Computes diffuse background skin reflectance excluding candidate highlights.',
-      'Identifies highlight pixels exceeding diffuse baseline by > 12% of scene light with low chroma or white clipping.',
-      'Computes specular area percentage for T-zone (forehead + nose) and cheeks.',
-      'Weights regions (60% T-zone, 40% cheeks) and calibrates anchors (0%, 1.5%, 3.5%, 6%, 10%) onto 0–100.',
+      'White-balances the photo from the eye whites.',
+      'Estimates surface reflection per pixel from how much whiter it is than nearby non-shiny skin.',
+      'Counts pixels more than 12% brighter than their surroundings with visible reflection; strength rises from 10% to 30% reflection.',
+      'Weights the T-zone (forehead, nose, chin) 60% and the cheeks 40%.',
+      'Maps the anchors (0, 8, 20, 35, 55) onto 0–100.',
     ],
     scaleMeaning: {
       title: 'Score Scale (0–100)',
@@ -186,12 +186,12 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (Pronounced): Strong specular glare and prominent surface oiliness.',
     },
     technicalSpecs: {
-      regions: 'Forehead, Nose, Cheeks (Weighted 60% T-zone / 40% cheeks)',
-      algorithm: 'Specular Highlight Detection via Sclera Illuminance Normalization',
-      normalization: 'Normalized to ambient scene lighting via eye-white calibration',
+      regions: 'Forehead, Nose, Chin (T-zone, 60%), Cheeks (40%)',
+      algorithm: 'Per-pixel surface-reflection estimate (dichromatic reflection model)',
+      normalization: 'White balance from the eye whites; relative to nearby skin',
     },
     clinicalNote:
-      'Reflects physical light reflection in this photo. Lighting angle, direct camera flash, recent face washing, moisturizers, and sweat affect surface shine.',
+      'Reflects the light in this photo. Lighting angle, camera flash, recent face washing, moisturiser and sweat all change surface shine.',
   },
 
   underEye: {
@@ -199,15 +199,15 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     title: 'Under-Eye Darkness',
     tag: 'Periorbital Contrast',
     whatItMeasures:
-      'Measures darkness and contrast in the infraorbital crescent beneath the lower eyelids compared to the adjacent upper cheek on each side.',
+      'Measures how much darker the skin just below the lower eyelids is than the upper cheek beneath it, on each side.',
     howItIsCalculated:
-      'Computes the colorimetric median lightness L* of the anatomical under-eye crescent minus the median L* of the adjacent upper cheek band on each side (the standard methodology used in dark-circle dermatology studies). Bilateral differentials are averaged and calibrated onto a 0–100 scale.',
+      'On each side, the under-eye band — from just below the lower lid to about a quarter of the eye distance below it — is compared with the top of the cheek just underneath. The difference is the median brightness of the band against the cheek, as an optical density (22 units ≈ 20% darker). Both sides are averaged. The same colour separation then indicates what mainly made the area darker — pigment, blood or shadow — or a mix.',
     calculationSteps: [
-      'Isolates anatomical infraorbital crescent polygons beneath both lower eyelids.',
-      'Isolates adjacent upper cheek reference bands on each side.',
-      'Calculates colorimetric median lightness L* for each under-eye and upper cheek region.',
-      'Computes per-side differential: ΔL* = L*(upper cheek) - L*(under-eye).',
-      'Averages both sides and calibrates anchors (0, 2.5, 5.0, 8.5, 13.0 ΔL*) onto 0–100.',
+      'Places the under-eye band 0.06–0.26 of the eye distance below the lower lid, on each side.',
+      'Takes the top of the cheek just below it as the reference.',
+      'Compares their median brightness (optical density), side by side.',
+      'Averages both sides and splits the difference into pigment, blood and shadow contributions.',
+      'Maps the anchors (0, 10, 22, 35, 52) onto 0–100.',
     ],
     scaleMeaning: {
       title: 'Score Scale (0–100)',
@@ -218,12 +218,12 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (Pronounced): Deep, prominent periorbital discoloration or shadow hollows.',
     },
     technicalSpecs: {
-      regions: 'Left & Right Under-Eye Crescents vs Adjacent Upper Cheeks',
-      algorithm: 'Bilateral Median CIELAB ΔL* Differential',
-      normalization: 'Measured relative to the person’s own adjacent upper cheek tone',
+      regions: 'Left & right under-eye bands vs. the upper cheek',
+      algorithm: 'Bilateral median brightness difference + melanin / hemoglobin / shading attribution',
+      normalization: 'Relative to the person’s own upper cheek',
     },
     clinicalNote:
-      'Overhead light cast downward creates shadows in the tear trough hollows. Not a diagnostic distinction between melanin pigment, vascular pooling, or structural anatomy.',
+      'Light from above casts shadows in the tear-trough hollow. The pigment / blood / shadow attribution is an optical estimate from one photo, not a diagnosis.',
   },
 
   overallConfidence: {
@@ -231,15 +231,15 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     title: 'Overall Analysis Confidence',
     tag: 'Quality & Reliability Rating',
     whatItMeasures:
-      'Indicates the statistical reliability of the scan based on photo sharpness, resolution, lighting balance, head pose, and facial skin visibility.',
+      'Indicates how reliably this photo could be measured, from its resolution, sharpness, lighting, head pose and how much skin is visible.',
     howItIsCalculated:
-      'Evaluates 8 core image quality factors (sharpness, exposure, lighting symmetry, head angle, resolution, sensor noise, expression, natural detail). Each metric’s individual reliability is combined with quality gating and facial skin coverage. The overall confidence is the composite score across all evaluated characteristics.',
+      'Each result’s confidence starts from how reliable that measure is and is lowered by the conditions of this photo: resolution (pixels per millimetre of skin), how much of the skin could be measured, sharpness (read from the eyes), camera noise, clipped highlights, uneven light, colour cast, JPEG compression, head turn and smile — and, for under-eye darkness, how open the eyes are. A result below 40% is withheld instead of guessed. Overall confidence is the average over the six results.',
     calculationSteps: [
-      'Evaluates 8 image quality factors: sharpness, exposure, lighting symmetry, pose, resolution, detail, noise, expression.',
-      'Enforces facial geometry gates: IOD ≥ 60 px, resolution ≥ 2.5 px/mm, yaw/pitch/roll < 15°.',
-      'Calculates individual metric confidence = Reliability × Quality Factors × Usable Skin Coverage.',
-      'Computes the overall score as the composite mean across all metrics.',
-      'Labels confidence as High (≥ 75%), Moderate (55–74%), Low (40–54%), or Insufficient (< 40%).',
+      'Rejects photos that cannot be measured, with retake advice: no face or several faces, face too small (eyes under 80 pixels apart) or cut off, head turned (over 20°) or tilted (over 25°), glasses or sunglasses, too dark or too bright, black-and-white, blurry, strongly one-sided light, a beauty filter or heavy editing, or covered skin.',
+      'Measures resolution, sharpness, noise, clipping, lighting balance, colour cast, compression, head pose and expression.',
+      'Confidence of each result = its base reliability × one factor per condition × usable skin coverage.',
+      'Withholds any result below 40% instead of guessing.',
+      'Labels: High (≥ 75%), Moderate (55–74%), Low (40–54%), Insufficient (< 40%).',
     ],
     scaleMeaning: {
       title: 'Confidence Levels',
@@ -250,12 +250,12 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: 'High (≥ 75%): Clear frontal photo with optimal lighting and sharp detail.',
     },
     technicalSpecs: {
-      regions: 'Full Facial Canvas & Anatomical Masks',
-      algorithm: 'Multi-Factor Image Quality Gating + Composite Metric Reliability',
-      normalization: 'Normalized 0–100% confidence rating',
+      regions: 'Whole face and its measured regions',
+      algorithm: 'Quality gate + per-result confidence from photo conditions',
+      normalization: '0–100% confidence',
     },
     clinicalNote:
-      'High confidence indicates optimal photo conditions for computer vision measurement. It does not indicate clinical certainty or rule out medical conditions.',
+      'High confidence means the photo suited the measurements. It does not mean clinical certainty and does not rule out any condition.',
   },
 
   pores: {
@@ -368,7 +368,7 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       'Scans all anatomical facial regions for focal spots with red or dark contrast.',
       'Counts inflammatory-looking red spots and darker marks per region.',
       'Maps spot counts to Hayashi severity bands (Level 0: Minimal, Level 1: Mild, Level 2: Moderate, Level 3: Severe).',
-      'Assesses agreement between count-based grading and neural image classification.',
+      'Caps the confidence of the estimate (at most 60%), because a spot count from one photo is approximate.',
     ],
     scaleMeaning: {
       title: 'Severity Levels',
@@ -379,7 +379,7 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: 'Level 3 (Severe): Over 50 inflammatory-looking spots.',
     },
     technicalSpecs: {
-      regions: 'Forehead, Nose, Cheeks, Chin',
+      regions: 'Forehead, Nose, Cheeks, Chin, Jaw',
       algorithm: 'Hayashi Count-Band Grader + Multi-Scale Spot Detection',
       normalization: 'Physical facial area normalization',
     },
@@ -396,7 +396,7 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     howItIsCalculated:
       'Uses a Vision Transformer (ViT-B/16) fine-tuned on the balanced FairFace dataset (CC BY 4.0), which classifies faces into 9 age ranges based on visual human guess patterns across balanced ethnic groups. Shows a likely range with associated model probability.',
     calculationSteps: [
-      'Aligns face chip to 224×224 normalized RGB tensor using MediaPipe facial contours.',
+      'Cuts a square face crop centred just below the eyes, levelled on the eye line, and resizes it to 224×224.',
       'Executes FairFace Vision Transformer classifier to produce logits over 9 age spans.',
       'Applies softmax to obtain probability distribution across age ranges.',
       'Selects most probable age span (or adjacent spans when probability is split).',
@@ -412,7 +412,7 @@ const EXPLANATIONS_EN: Record<ExplainingMetricKey, MetricExplanation> = {
     technicalSpecs: {
       regions: 'Full Face Chip (224×224)',
       algorithm: 'FairFace ViT-B/16 Age Classification',
-      normalization: 'Trained on 10,000 multi-ethnic balanced portraits',
+      normalization: 'Trained on FairFace, balanced across seven ethnic groups',
     },
     clinicalNote:
       'An AI estimate of how old the face appears in this photo — not your real chronological age and not a biological health measurement.',
@@ -423,17 +423,17 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
   pigmentation: {
     key: 'pigmentation',
     title: 'عدم تجانس التصبغ',
-    tag: 'الميلانين وتباين اللون',
+    tag: 'تباين الميلانين',
     whatItMeasures:
-      'يقيس التغميق الموضعي، وبقع الشمس، والنمش، وتراكم الميلانين البارز مقارنة بالجلد المحيط في الجبهة والوجنتين والذقن.',
+      'يقيس المناطق الموضعية الأغمق والأكثر بُنّية من بشرتك المحيطة بها — مثل بقع الشمس والنمش والبقع الداكنة — في الجبهة والأنف والوجنتين والذقن.',
     howItIsCalculated:
-      'تتم مقارنة كل بكسل مع محيطه البالغ 8 مم في فضاء الألوان CIELAB باستخدام النسبة ρ = C* / (L* + 16). يفصل هذا المعيار تصبغ الميلانين الحقيقي عن ظلال الإضاءة. يستبعد مرشح مصفوفة هيسيان (Hessian) التجاعيد والخطوط الرفيعة. القياس الأولي هو التغميق المكافئ للتصبغ ΔL* في أكثر 15% من الجلد تأثراً، ويُعاير على مقياس من 0 إلى 100.',
+      'تُضبط ألوان الصورة اعتمادًا على بياض العينين، ويُزال الضوء المنعكس عن سطح الجلد (اللمعان). ثم يُحوَّل كل بكسل إلى كثافة ضوئية ويُفصل إلى ثلاث خرائط: الميلانين (الصبغة البنية)، والهيموغلوبين (لون الدم)، والتظليل (الضوء وتضاريس الوجه)، وفق نموذج لون الجلد لـ Tsumura وزملائه. يُقارَن الميلانين ببشرة الشخص نفسه في محيط 5 مم تقريبًا، ويُحسب متوسط ما يتجاوز حد الكشف — ثلاثة أضعاف ضوضاء الكاميرا أو 2.5 ضعف التفاوت الطبيعي في الوجه نفسه، أيهما أكبر — ثم يُعاير على مقياس 0–100. وتُستبعد ظلال الطيات والتجاعيد.',
     calculationSteps: [
-      'عزل مناطق الجبهة والوجنتين والذقن مع استبعاد العينين والحاجبين والشفاه والشعر تماماً.',
-      'حساب نسبة التشبع إلى السطوع الموضعية ρ = C* / (L* + 16) مقارنة بالأنسجة المحيطة (نواة غاوسية 8 مم).',
-      'فلترة طيات الجلد والتجاعيد التعبيرية الرفيعة باستخدام نسب القيم الذاتية لمصفوفة هيسيان.',
-      'قياس التغميق المكافئ للميلانين ΔL* في أكثر 15% من مساحة الجلد تأثراً.',
-      'معايرة النقاط المرجعية (0، 0.8، 1.6، 2.6، 4.0 ΔL*) خطياً على مقياس من 0 إلى 100.',
+      'ضبط توازن الألوان من بياض العينين وإزالة انعكاس سطح الجلد (نموذج الانعكاس ثنائي اللون).',
+      'فصل كل بكسل من الجلد إلى كثافات الميلانين والهيموغلوبين والتظليل (نموذج Tsumura)، حتى لا تُقرأ الظلال على أنها تصبغ.',
+      'مقارنة الميلانين بالجلد المحيط (نحو 5 مم) مع استبعاد ظلال الطيات والتجاعيد.',
+      'الإبقاء فقط على ما يتجاوز حد الكشف (3 أضعاف ضوضاء الكاميرا أو 2.5 ضعف تفاوت الوجه نفسه).',
+      'حساب المتوسط على الجبهة والأنف والوجنتين والذقن، وتدريج النقاط المرجعية (0، 0.6، 1.6، 3.2، 5.5) على مقياس 0–100.',
     ],
     scaleMeaning: {
       title: 'مقياس الدرجات (0–100)',
@@ -444,12 +444,12 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (واضح): بقع داكنة بارزة أو تفاوت لوني كثيف ومكثف.',
     },
     technicalSpecs: {
-      regions: 'الجبهة، الوجنتان، الذقن',
-      algorithm: 'نسبة CIELAB الموضعية المستقلة عن الظلال + مرشح هيسيان',
-      normalization: 'مُقاس مقارنة بالجلد المحيط للمريض نفسه لتفادي أخطاء الإضاءة',
+      regions: 'الجبهة، الأنف، الوجنتان، الذقن',
+      algorithm: 'فصل الميلانين والهيموغلوبين والتظليل + الفائض الموضعي مقارنة ببشرة الشخص نفسه',
+      normalization: 'مقارنة بالجلد المحيط للشخص نفسه؛ توازن الألوان من بياض العينين',
     },
     clinicalNote:
-      'تحليل بصري معلوماتي من صورة واحدة. ليس تشخيصاً طبياً ولا يفرق بين الكلف، أو النمش الشمسي، أو تصبغات ما بعد الالتهاب.',
+      'تحليل بصري معلوماتي من صورة واحدة. ليس تشخيصًا طبيًا ولا يفرق بين الكلف أو النمش الشمسي أو تصبغات ما بعد الالتهاب. قد لا تبرز البقع الواسعة الباهتة في صورة واحدة.',
   },
 
   redness: {
@@ -457,15 +457,15 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
     title: 'الاحمرار المرئي',
     tag: 'الحمامى والشعيرات السطحية',
     whatItMeasures:
-      'يقيس الاحمرار السطحي، وتوهج الشعيرات الدموية، والتهيج الوعائي البارز مقارنة باللون الأساسي المستقر لبشرتك.',
+      'يقيس المناطق الأكثر احمرارًا من بشرتك المحيطة بها — مثل التورد والتهيج والاحمرار الظاهر — في الجبهة والأنف والوجنتين والذقن.',
     howItIsCalculated:
-      'يقيم القناة اللونية CIELAB a* (المعبرة عن الاحمرار). ولإلغاء تأثيرات الظلال وزوايا الإضاءة، يعتمد النسبة المستقلة عن الإضاءة a* / (L* + 16). يُحدد خط الأساس الشخصي عند الشريحة المئوية العشرين للبشرة. يتم حساب الاحمرار الزائد فوق هذا الأساس في أكثر 20% من مساحة الجلد تأثراً.',
+      'يستخدم خريطة الهيموغلوبين الناتجة عن فصل الألوان نفسه المستخدم في التصبغ (ضبط الألوان من بياض العينين، وإزالة انعكاس السطح، وفصل التظليل). تُقارَن كل منطقة ببشرة الشخص نفسه في محيط 10 مم تقريبًا، فلا يؤثر لون البشرة العام ولا لون الإضاءة؛ ويُحسب متوسط الاحمرار الذي يتجاوز حد الكشف فقط (3 أضعاف ضوضاء الكاميرا أو 2.5 ضعف تفاوت الوجه نفسه) ثم يُعاير على مقياس 0–100.',
     calculationSteps: [
-      'تحليل جلد الجبهة والأنف والوجنتين والذقن.',
-      'تعديل تدرجات الظلال باستخدام النسبة المستقلة عن الإضاءة a* / (L* + 16).',
-      'تحديد خط الأساس الطبيعي للبشرة عند الشريحة المئوية 20 من الوجه.',
-      'حساب فائض a* فوق خط الأساس مع هامش تسامح قدره وحدتان (≈ 1 فارق ملحوظ).',
-      'حساب متوسط الفائض في أكثر 20% من الجلد تأثراً وتدريج النقاط (0، 2.5، 5.5، 9، 14) إلى مقياس 0–100.',
+      'ضبط توازن الألوان من بياض العينين وإزالة انعكاس سطح الجلد.',
+      'فصل الهيموغلوبين (لون الدم) عن الميلانين والتظليل في كل بكسل من الجلد.',
+      'مقارنة الهيموغلوبين بالجلد المحيط (نحو 10 مم)، مع استبعاد ظلال الطيات والمناطق الأشد احمرارًا نفسها من المقارنة.',
+      'الإبقاء فقط على ما يتجاوز حد الكشف.',
+      'حساب المتوسط على الجلد المقاس وتدريج النقاط المرجعية (0، 1.5، 4، 8، 14) على مقياس 0–100.',
     ],
     scaleMeaning: {
       title: 'مقياس الدرجات (0–100)',
@@ -477,27 +477,27 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
     },
     technicalSpecs: {
       regions: 'الجبهة، الأنف، الوجنتان، الذقن',
-      algorithm: 'فائض CIELAB a* مقارنة بخط الأساس الهادئ (أعلى 20% مساحة)',
-      normalization: 'مستقل تماماً عن تدرجات الظلال وشدة الإضاءة الخارجية',
+      algorithm: 'خريطة الهيموغلوبين (نموذج Tsumura) مقارنة ببشرة الشخص نفسه في محيط 10 مم',
+      normalization: 'مقارنة بالجلد المحيط للشخص نفسه؛ مستقل عن لون البشرة العام',
     },
     clinicalNote:
-      'تقدير بصري معلوماتي. ليس تشخيصاً طبياً للوردية، أو التهاب الجلد، أو الآفات الوعائية.',
+      'تقدير معلوماتي للمظهر. ليس تشخيصًا للوردية أو التهاب الجلد أو الحالات الوعائية. لا يُقاس الاحمرار المتساوي على الوجه كله (كما بعد التمرين)، لأن الاحمرار يُقارَن ببشرتك المحيطة.',
   },
 
   texture: {
     key: 'texture',
     title: 'ملمس البشرة',
-    tag: 'الملمس الدقيق والخشونة',
+    tag: 'التضاريس الدقيقة والخشونة',
     whatItMeasures:
-      'يقيس تفاوت الملمس الدقيق، والخشونة السطحية، والنتوءات الصغيرة، وتعرجات المسام الدقيقة على سطح البشرة.',
+      'يقيس عدم انتظام التضاريس الدقيقة، وخشونة السطح، وحبيبات الجلد، والنتوءات الصغيرة في بشرة الوجه.',
     howItIsCalculated:
-      'يطبق مرشح فرق الدوال الغاوسية (DoG) الفيزيائي الحساس للأطوال الموجية الدقيقة بين 0.2 و 1.0 مم على لوغاريتم السطوع. يتم ضبط مقياس الوجه بالمليمترات الحقيقية عبر المسافة بين الحدقتين (IOD = 63 مم). يُطرح إسهام ضوضاء حساس الكاميرا (المقدر عبر مرشح Immerkær) لمنع الخلط بين ضوضاء الإضاءة الخافتة وخشونة الجلد.',
+      'يستخدم خريطة التظليل — تغيرات السطوع الناتجة عن تضاريس الجلد بعد إزالة اللون — حتى لا يُحسب النمش أو الاحمرار خشونةً. يُحوَّل قياس الوجه إلى المليمترات من المسافة بين القزحيتين (63 مم في المتوسط). يحتفظ مرشح تمرير النطاق بالتضاريس بين 0.15 و0.9 مم تقريبًا، وتُقاس قوتها (جذر متوسط المربعات مع استبعاد أقوى 1%) بعد طرح ضوضاء الكاميرا المقدرة من الصورة نفسها (طريقة Immerkær). تُستبعد البقع، ولا يُقاس الملمس إلا إذا كان الوجه كبيرًا بما يكفي في الصورة (2.2 بكسل لكل مليمتر على الأقل).',
     calculationSteps: [
-      'تعديل مقياس الوجه بالمليمترات الحقيقية وفق المسافة بين العينين (متوسط البالغين 63 مم).',
-      'تطبيق مرشح فرق الدوال الغاوسية الحساس للملمس المجهري الفيزيائي بين 0.2 و 1.0 مم.',
-      'تقدير ضوضاء حساس الكاميرا عبر مرشح الترددات العالية وطرحها بدقة لمنع تشويش النتيجة.',
-      'حساب سعة التباين الموثوقة (IQR / 1.349) على لوغاريتم السطوع.',
-      'معايرة نسب التباين الأصلية (0.5%، 2.2%، 3.6%، 5.2%، 7.5%) على مقياس من 0 إلى 100.',
+      'تحويل قياس الوجه إلى المليمترات من المسافة بين القزحيتين (متوسط 63 مم).',
+      'أخذ خريطة التظليل التي تحمل التضاريس دون اللون.',
+      'ترشيحها لإبقاء التضاريس الدقيقة بين 0.15 و0.9 مم تقريبًا، مع استبعاد البقع وحواف المناطق.',
+      'طرح أثر ضوضاء الكاميرا المقدرة من الصورة (طريقة Immerkær).',
+      'تدريج النقاط المرجعية (2، 4، 6.5، 9.5، 14) على مقياس 0–100.',
     ],
     scaleMeaning: {
       title: 'مقياس الدرجات (0–100)',
@@ -509,27 +509,27 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
     },
     technicalSpecs: {
       regions: 'الجبهة، الأنف، الوجنتان، الذقن',
-      algorithm: 'مرشح فرق الدوال الغاوسية متعدد النطاقات (0.2–1.0 مم) على لوغاريتم السطوع',
-      normalization: 'طرح ضوضاء حساس الكاميرا + القياس بالمليمتر الفيزيائي الدقيق',
+      algorithm: 'جذر متوسط مربعات خريطة التظليل بعد ترشيح النطاق (0.15–0.9 مم) وتصحيح الضوضاء',
+      normalization: 'مقياس مليمتري فعلي + طرح ضوضاء الكاميرا',
     },
     clinicalNote:
-      'يقيس الملمس البصري الظاهر في الصورة. يؤثر تركيز العدسة، ودقة الكاميرا، وفلاتر التنعيم، ومستحضرات التجميل على النتيجة.',
+      'يقيس التضاريس الدقيقة الظاهرة في الصورة. يتأثر مظهر الملمس بالتركيز ودقة الكاميرا وفلاتر التنعيم وكريم الأساس.',
   },
 
   blemishes: {
     key: 'blemishes',
     title: 'البقع والشوائب المرئية',
-    tag: 'كشف الآفات والبقع البؤرية',
+    tag: 'رصد العلامات الموضعية',
     whatItMeasures:
-      'يقيس البقع البؤرية المنعزلة، والعلامات الداكنة، والشوائب ذات النبرة الحمراء البارزة مقارنة بالجلد المحيط بها.',
+      'يقيس العلامات الصغيرة الواضحة — البقع المائلة للاحمرار أو الأغمق — البارزة مقارنة بالجلد المحيط بها.',
     howItIsCalculated:
-      'يستخدم خوارزمية كشف النقط متعددة المقاييس (DoG Blobs بـ σ = 0.6، 1.0، 1.5 مم) على السطوع L* (البقع الداكنة، ≥ 4 ΔL*) والاحمرار a* (البقع الحمراء، ≥ 3 Δa*) مع كبت التكرارات غير القصوى. تشترط الخوارزمية إحاطة البقعة بجلد سليم، وتُحسب كثافة البقع المرجحة لكل 10 سم² من الجلد.',
+      'يبحث عن العلامات الصغيرة المستديرة في خريطة الهيموغلوبين (المائلة للاحمرار) وخريطة الميلانين (الأغمق) بأربعة أحجام، من نحو 2 إلى 5.6 مم (كشف النقط متعدد المقاييس، Lindeberg). تُحتسب العلامة إذا كانت أقوى بوضوح من ضوضاء الكاميرا ومن ملمس الجلد الدقيق نفسه، واختلفت عن الجلد المحيط بها بخمس وحدات كثافة على الأقل (للحمراء) أو ست (للداكنة). تُدمج الاكتشافات المتداخلة ويُحتفظ بالأقوى، ثم يُعاير العدد الموزون بالتباين لكل 10 سم² من الجلد على مقياس 0–100.',
     calculationSteps: [
-      'مسح جلد الوجه بمرشحات الكشف البؤري متعددة المقاييس (σ = 0.6، 1.0، 1.5 مم).',
-      'تحديد البقع الداكنة (فارق ≥ 4 ΔL*) والبقع الحمراء (فارق ≥ 3 Δa*).',
-      'كبت التكرارات المتجاورة لمنع الحساب المزدوج للبقعة الواحدة.',
-      'حساب كثافة البقع وفق المساحة الفيزيائية للجلد (عدد البقع المرجحة لكل 10 سم²).',
-      'معايرة نقاط الكثافة (0، 0.6، 2.0، 4.5، 9.0 بقعة / 10 سم²) إلى مقياس من 0 إلى 100.',
+      'فحص الجبهة والأنف والوجنتين والذقن والفك في خريطتي الهيموغلوبين والميلانين.',
+      'رصد العلامات المستديرة بقطر 2–5.6 مم تقريبًا بمرشح الفرق بين غاوسيان متعدد المقاييس.',
+      'الإبقاء على العلامات التي تتجاوز ضوضاء الكاميرا وملمس الجلد وحدًا أدنى من التباين.',
+      'دمج الاكتشافات المتداخلة ووزن كل علامة بتباينها.',
+      'العدّ لكل 10 سم² من الجلد وتدريج النقاط المرجعية (0، 0.5، 1.5، 3.5، 7) على مقياس 0–100.',
     ],
     scaleMeaning: {
       title: 'مقياس الدرجات (0–100)',
@@ -540,28 +540,28 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (واضح): كثافة عالية من البقع البارزة أو الشوائب النشطة.',
     },
     technicalSpecs: {
-      regions: 'الجبهة، الأنف، الوجنتان، الذقن',
-      algorithm: 'كاشف النقط الغاوسية متعدد المقاييس + كبت التكرار غير الأقصى',
-      normalization: 'مُعاير حسب المساحة الفيزيائية لجلد الوجه (لكل 10 سم²)',
+      regions: 'الجبهة، الأنف، الوجنتان، الذقن، الفك',
+      algorithm: 'كشف النقط متعدد المقاييس (DoG) في خريطتي الهيموغلوبين والميلانين',
+      normalization: 'مُقاس بمساحة الجلد الفعلية (علامات لكل 10 سم²)',
     },
     clinicalNote:
-      'يكتشف التباين البصري للبقع. لا يفرق بين حب الشباب، والرؤوس السوداء، والشامات الحميدة، والنمش، وتصبغات ما بعد البثور.',
+      'يرصد التباين البصري الموضعي، ولا يميّز بين حب الشباب النشط والرؤوس السوداء والشامات والنمش وآثار حب الشباب.',
   },
 
   shine: {
     key: 'shine',
     title: 'اللمعان السطحي',
-    tag: 'الانعكاس البصري والدهنية',
+    tag: 'انعكاس السطح',
     whatItMeasures:
-      'يقيس انعكاس الضوء المباشر على سطح البشرة الناتج عن الإفرازات الدهنية، أو الرطوبة، أو مستحضرات التجميل اللامعة.',
+      'يقيس الضوء المنعكس عن سطح الجلد — اللمعان الظاهر للزيوت أو العرق أو مستحضرات التجميل اللامعة.',
     howItIsCalculated:
-      'يرصد بكسلات الانعكاس المرآوي الأشد سطوعاً من الجلد الانتشاري المحيط بأكثر من 12% من إضاءة المشهد الكلية (المقدرة عبر بياض صلبة العينين لضمان الحيادية تجاه لون البشرة). يُوزع الحساب بنسبة 60% لمنطقة T (الجبهة والأنف) و 40% للوجنتين، ويُعاير على مقياس من 0 إلى 100.',
+      'الضوء المنعكس عن سطح الجلد يضيف القدر نفسه إلى كل قنوات اللون، فيبدو الجلد أكثر بياضًا (نموذج الانعكاس ثنائي اللون، Shafer). بعد ضبط الألوان من بياض العينين، يقدّر المحرك لكل بكسل نسبة ضوئه المنعكسة عن السطح مقارنة بأقل الجلد لمعانًا حوله. يُحتسب البكسل لامعًا إذا كان أسطع من الجلد المحيط بأكثر من 12% وأكثر بياضًا بوضوح، وتزداد شدته من 10% إلى 30% انعكاسًا. تُجمع النسبة الموزونة بالشدة بواقع 60% لمنطقة T (الجبهة والأنف والذقن) و40% للوجنتين، ثم تُعاير على مقياس 0–100.',
     calculationSteps: [
-      'تقدير الإضاءة المحيطة في الصورة من بياض صلبة العينين (مرجع محايد لا يتأثر بلون البشرة).',
-      'حساب الانعكاس الانتشاري الأساسي للجلد مع استبعاد مناطق اللمعان.',
-      'تحديد بكسلات الانعكاس الفائق التي تتجاوز الأساس بـ > 12% مع انخفاض التشبع أو السطوع المشبع.',
-      'حساب النسبة المئوية للمساحة اللامعة في منطقة T والوجنتين.',
-      'دمج النسبتين (60% لمنطقة T و 40% للوجنتين) وتدريج النقاط المرجعية (0%، 1.5%، 3.5%، 6%، 10%) إلى 0–100.',
+      'ضبط توازن الألوان من بياض العينين.',
+      'تقدير انعكاس السطح لكل بكسل من مدى بياضه مقارنة بالجلد غير اللامع القريب.',
+      'احتساب البكسلات الأسطع من محيطها بأكثر من 12% مع انعكاس ظاهر؛ تزداد الشدة من 10% إلى 30% انعكاسًا.',
+      'وزن منطقة T (الجبهة والأنف والذقن) بنسبة 60% والوجنتين بنسبة 40%.',
+      'تدريج النقاط المرجعية (0، 8، 20، 35، 55) على مقياس 0–100.',
     ],
     scaleMeaning: {
       title: 'مقياس الدرجات (0–100)',
@@ -572,28 +572,28 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (واضح): بريق وانعكاس ضوئي قوي يدل على دهنية سطحية بارزة.',
     },
     technicalSpecs: {
-      regions: 'الجبهة، الأنف، الوجنتان (60% منطقة T / 40% الوجنتان)',
-      algorithm: 'كشف الانعكاس المرآوي الموزون بمعايرة إضاءة صلبة العين',
-      normalization: 'معايرة الإضاءة المحيطة عبر بياض العينين لضمان الحيادية العرقية',
+      regions: 'الجبهة والأنف والذقن (منطقة T، بنسبة 60%)، الوجنتان (40%)',
+      algorithm: 'تقدير انعكاس السطح لكل بكسل (نموذج الانعكاس ثنائي اللون)',
+      normalization: 'توازن الألوان من بياض العينين؛ مقارنة بالجلد القريب',
     },
     clinicalNote:
-      'يعكس انعكاس الضوء الفيزيائي في الصورة. تؤثر زاوية الإضاءة، وفلاش الكاميرا المباشر، وغسل الوجه الحديث، والمرطبات، والعرق على النتيجة.',
+      'يعكس الإضاءة في هذه الصورة. تتأثر نتيجة اللمعان بزاوية الإضاءة وفلاش الكاميرا وغسل الوجه حديثًا والمرطبات والعرق.',
   },
 
   underEye: {
     key: 'underEye',
     title: 'الهالات تحت العينين',
-    tag: 'تباين محيط العين',
+    tag: 'التباين حول العينين',
     whatItMeasures:
-      'يقيس التغميق والتباين اللوني في الهلال التشريحي تحت الجفنين السفليين مقارنة بالمنطقة العلوية المجاورة من الوجنة.',
+      'يقيس مدى قتامة الجلد أسفل الجفن السفلي مباشرة مقارنة بأعلى الوجنة تحته، في كل جانب.',
     howItIsCalculated:
-      'يحسب الفارق اللوني للسطوع ΔL* بين وسيط سطوع هلال تحت العين ووسيط سطوع أعلى الوجنة لكل جهة بشكل مستقل (وهي المنهجية المعتمدة في الدراسات الجلدية المتخصصة في الهالات). يُؤخذ متوسط الفارق للجهتين ويُعاير على مقياس من 0 إلى 100.',
+      'في كل جانب، يُقارَن شريط ما تحت العين — من أسفل الجفن السفلي مباشرة إلى نحو ربع المسافة بين العينين أسفله — بأعلى الوجنة الواقع تحته. الفرق هو وسيط سطوع الشريط مقارنة بالوجنة، معبرًا عنه بالكثافة الضوئية (22 وحدة ≈ أغمق بنسبة 20%). يُحسب متوسط الجانبين، ثم يبيّن فصل الألوان نفسه السبب الرئيسي للتغميق — صبغة أو دم أو ظل — أو مزيجًا منها.',
     calculationSteps: [
-      'تحديد مضلع الهلال التشريحي تحت العين أسفل كلا الجفنين السفليين بدقة.',
-      'تحديد النطاق المرجعي المقابل في الجزء العلوي من الوجنة لكل جهة.',
-      'حساب وسيط السطوع L* لمنطقة تحت العين ومنطقة أعلى الوجنة.',
-      'حساب فارق السطوع لكل جانب: ΔL* = سطوع الوجنة - سطوع تحت العين.',
-      'حساب متوسط الجانبين وتدريج النقاط المرجعية (0، 2.5، 5.0، 8.5، 13.0 ΔL*) إلى 0–100.',
+      'تحديد شريط ما تحت العين على بعد 0.06–0.26 من المسافة بين العينين أسفل الجفن السفلي، لكل جانب.',
+      'اعتماد أعلى الوجنة أسفله مباشرة مرجعًا.',
+      'مقارنة وسيط سطوعهما (الكثافة الضوئية) لكل جانب على حدة.',
+      'حساب متوسط الجانبين، وتوزيع الفرق على مساهمات الصبغة والدم والظل.',
+      'تدريج النقاط المرجعية (0، 10، 22، 35، 52) على مقياس 0–100.',
     ],
     scaleMeaning: {
       title: 'مقياس الدرجات (0–100)',
@@ -604,28 +604,28 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: '75–100 (واضح): تصبغ عميق أو تجويف ظللي بارز تحت العينين.',
     },
     technicalSpecs: {
-      regions: 'الهلالان تحت العينين مقارنة بأعلى الوجنتين (لكل جهة)',
-      algorithm: 'فارق وسيط السطوع CIELAB ΔL* ثنائي الجانب',
-      normalization: 'مُقاس مقارنة باللون الطبيعي لوجنة المريض نفسه',
+      regions: 'شريطا ما تحت العين الأيمن والأيسر مقارنة بأعلى الوجنتين',
+      algorithm: 'فرق وسيط السطوع ثنائي الجانب + نسبة المساهمة إلى الميلانين والهيموغلوبين والتظليل',
+      normalization: 'مقارنة بأعلى وجنة الشخص نفسه',
     },
     clinicalNote:
-      'تُحدث الإضاءة العلوية الساقطة من الأعلى ظلالاً في مزاريب الدمع تحت العين. ليس تفريقاً طبياً بين تصبغ الميلانين، أو احتقان الأوعية، أو التجاويف العظمية.',
+      'الإضاءة من الأعلى تُلقي ظلالًا في تجويف ما تحت العين. توزيع السبب بين الصبغة والدم والظل تقدير بصري من صورة واحدة، وليس تشخيصًا.',
   },
 
   overallConfidence: {
     key: 'overallConfidence',
     title: 'موثوقية التحليل الإجمالية',
-    tag: 'تقييم جودة الصورة ودقة الخوارزميات',
+    tag: 'تقييم الجودة والموثوقية',
     whatItMeasures:
-      'يوضح مدى الموثوقية الإحصائية لنتائج الفحص استناداً إلى وضوح الصورة، ودقة الإضاءة، وزاوية الوجه، والمساحة المرئية من الجلد.',
+      'يوضح مدى إمكانية قياس هذه الصورة بموثوقية، بحسب دقتها ووضوحها وإضاءتها ووضعية الرأس ومقدار الجلد الظاهر.',
     howItIsCalculated:
-      'تقيم الخوارزمية 8 عوامل أساسية لجودة الصورة (الحدة، التعريض، توازن الإضاءة، زاوية الرأس، الدقة المليمترية، تشويش الحساس، تعبير الوجه، التفاصيل الطبيعية). تُدمج موثوقية كل معيار على حدة مع تغطية الجلد لحساب النسبة المئوية الإجمالية.',
+      'تبدأ ثقة كل نتيجة من مدى موثوقية ذلك المقياس، ثم تنخفض بحسب ظروف الصورة: الدقة (عدد البكسلات لكل مليمتر من الجلد)، ومقدار الجلد الذي أمكن قياسه، والوضوح (من العينين)، وضوضاء الكاميرا، والمناطق المشبعة بالضوء، والإضاءة غير المتوازنة، وانحراف لون الإضاءة، وضغط JPEG، والتفات الرأس، والابتسامة — ومدى انفتاح العينين عند قياس ما تحت العين. تُحجب أي نتيجة تقل ثقتها عن 40% بدلًا من التخمين. والثقة الإجمالية هي متوسط النتائج الست.',
     calculationSteps: [
-      'فحص 8 عوامل لجودة الصورة: الحدة، التعريض، الإضاءة، الزاوية، الدقة، التفاصيل، التشويش، والتعبير.',
-      'التحقق من بوابات هندسة الوجه: مسافة العينين ≥ 60 بكسل، الدقة ≥ 2.5 بكسل/مم، الزوايا < 15 درجة.',
-      'حساب موثوقية كل معيار = الموثوقية الخوارزمية × عوامل جودة الصورة × مساحة الجلد القابلة للتحليل.',
-      'حساب الدرجة الإجمالية كمتوسط تركيبي لجميع المعايير.',
-      'تصنيف الموثوقية: عالية (≥ 75%)، متوسطة (55–74%)، منخفضة (40–54%)، أو غير كافية (< 40%).',
+      'رفض الصور غير القابلة للقياس مع نصيحة لإعادة التصوير: عدم وجود وجه أو وجود أكثر من وجه، وجه صغير جدًا (أقل من 80 بكسل بين العينين) أو مقصوص، رأس ملتفت (أكثر من 20°) أو مائل (أكثر من 25°)، نظارات طبية أو شمسية، صورة شديدة الظلام أو السطوع، صورة بالأبيض والأسود، صورة ضبابية، إضاءة جانبية قوية، فلتر تجميل أو تعديل كثيف، أو جلد مغطى.',
+      'قياس الدقة والوضوح والضوضاء والتشبع وتوازن الإضاءة وانحراف اللون والضغط ووضعية الرأس وتعبير الوجه.',
+      'ثقة كل نتيجة = موثوقيتها الأساسية × عامل لكل ظرف × نسبة الجلد القابل للقياس.',
+      'حجب أي نتيجة أقل من 40% بدلًا من التخمين.',
+      'التصنيف: عالية (≥ 75%)، متوسطة (55–74%)، منخفضة (40–54%)، غير كافية (< 40%).',
     ],
     scaleMeaning: {
       title: 'مستويات الموثوقية',
@@ -636,12 +636,12 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: 'عالية (≥ 75%): صورة أمامية واضحة ومثالية بإضاءة ممتازة وتفاصيل دقيقة.',
     },
     technicalSpecs: {
-      regions: 'كامل لوحة الوجه والخرائط التشريحية',
-      algorithm: 'بوابات فحص الجودة متعددة المعايير + تكامل موثوقية القياسات',
-      normalization: 'نسبة مئوية موحدة وموثوقة من 0 إلى 100%',
+      regions: 'الوجه كاملًا ومناطقه المقاسة',
+      algorithm: 'بوابة جودة + ثقة لكل نتيجة بحسب ظروف الصورة',
+      normalization: 'ثقة من 0 إلى 100%',
     },
     clinicalNote:
-      'الموثوقية العالية تعني توافر شروط تصوير مثالية لقراءة الخوارزميات الحاسوبية، ولا تعني جزماً طبياً أو تشخيصاً سريرياً.',
+      'الثقة العالية تعني أن الصورة مناسبة للقياس، ولا تعني يقينًا سريريًا ولا تستبعد أي حالة.',
   },
 
   pores: {
@@ -754,7 +754,7 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       'مسح كافة مناطق الوجه التشريحية لرصد البقع البؤرية ذات التباين الأحمر أو الداكن.',
       'تعداد البقع ذات النبرة الحمراء المشابهة للالتهاب في كل منطقة.',
       'تصنيف التعداد وفق شرائح هياشي (المستوى 0: أدنى حد، 1: خفيف، 2: متوسط، 3: شديد).',
-      'تقييم التوافق بين التدريج القائم على العد والتصنيف العصبي البصري.',
+      'تحديد سقف لثقة التقدير (60% على الأكثر)، لأن عدّ البقع من صورة واحدة تقريبي.',
     ],
     scaleMeaning: {
       title: 'مستويات الشدة التقديرية',
@@ -765,7 +765,7 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
       pronounced: 'المستوى 3 (شديد): أكثر من 50 بقعة حمراء ظاهرة.',
     },
     technicalSpecs: {
-      regions: 'الجبهة، الأنف، الوجنتان، الذقن',
+      regions: 'الجبهة، الأنف، الوجنتان، الذقن، الفك',
       algorithm: 'مُدرج شرائح تعداد هياشي + كشف النقط الغاوسية',
       normalization: 'معايرة حسب مساحة الوجه الفيزيائية',
     },
@@ -782,7 +782,7 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
     howItIsCalculated:
       'يستخدم نموذج محول الرؤية البصري (ViT-B/16) المدرب على قاعدة بيانات FairFace المتوازنة عرقياً (CC BY 4.0)، والتي تصنف الوجوه إلى 9 فئات عمرية بناءً على أنماط التقدير البشري المعتادة عبر مجموعات عرقية متنوعة.',
     calculationSteps: [
-      'ضبط قصاصة الوجه في مصفوفة 224×224 مطبعة باستخدام معالم MediaPipe.',
+      'قص مربع من الوجه مركزه أسفل العينين مباشرة، مستوٍ على خط العينين، وتصغيره إلى 224×224.',
       'تشغيل نموذج FairFace ViT لإنتاج مصفوفة التوزيع الاحتمالي للفئات العمرية التسع.',
       'تطبيق دالة سوفت ماكس لاستخراج النسب المئوية الدقيقة لكل فئة عمرية.',
       'تحديد المدى العمري الأكثر ترجيحاً مع نسبة ثقة النموذج.',
@@ -798,7 +798,7 @@ const EXPLANATIONS_AR: Record<ExplainingMetricKey, MetricExplanation> = {
     technicalSpecs: {
       regions: 'قصاصة الوجه الكاملة (224×224)',
       algorithm: 'تصنيف الأعمار FairFace ViT-B/16',
-      normalization: 'مدرب على 10,000 صورة شخصية متوازنة عبر سبع مجموعات عرقية',
+      normalization: 'مدرب على مجموعة FairFace المتوازنة عبر سبع مجموعات عرقية',
     },
     clinicalNote:
       'تقدير تقريبي للمظهر في هذه الصورة تحديداً، وليس عمرك الزمني الحقيقي ولا مقياساً لصحة الجلد البيولوجية.',

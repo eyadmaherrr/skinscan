@@ -2,18 +2,20 @@
 
 An informational, computer-vision based analysis of **visible** skin
 characteristics from a facial photo, powered by the clinic's analysis engine
-**Dr Maher Vision AI v4.0**. It is not a diagnosis and does not replace an
+**Dr Maher Vision AI v5.0**. It is not a diagnosis and does not replace an
 examination by a dermatologist.
 
 Production URL (planned): **https://skinscan.drmahermahmoud.com**
 
-**Dr Maher Vision AI v4.0** = three open-source Google MediaPipe models
+**Dr Maher Vision AI v5.0** = three open-source Google MediaPipe models
 (face detection, 478-point face landmarks, face/hair/skin segmentation;
 Apache-2.0), the FairFace apparent-age classifier (Apache-2.0, fetched at
-build) + the clinic's own image-quality gate and colorimetric / texture
-measurement methods (this repository). No model in it was trained on
-patient photos; see [docs/AI_SOURCES.md](docs/AI_SOURCES.md). What changed
-in 4.0 and why: [docs/TESTING.md](docs/TESTING.md) §3.
+build) + the clinic's own image-quality gate and skin-optics measurement
+methods (`lib/vision-v5/`, written from scratch). No model in it was trained
+on patient photos; see [docs/AI_SOURCES.md](docs/AI_SOURCES.md). How v5
+works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); how it was tested:
+[docs/TESTING.md](docs/TESTING.md). The previous engine (v4, `lib/skin-analysis/`)
+is still in the repository but no longer called by the API.
 
 - Real analysis of the uploaded image — no random or demo scores.
 - Open-source models (Google MediaPipe, Apache-2.0) running **on our own
@@ -112,26 +114,25 @@ Copy `.env.example` to `.env.local`. All are optional.
 
 ## How the AI works (short version)
 
-1. **Quality check** — exposure (judged from clipping, the eye whites and
-   sensor noise, never from skin brightness), lighting balance, sharpness,
-   filters/heavy edits, glasses, head angle, framing.
-2. **Face & landmarks** — MediaPipe BlazeFace finds the face; MediaPipe Face
+1. **Face & landmarks** — MediaPipe BlazeFace finds the face; MediaPipe Face
    Mesh V2 places 478 landmarks; the face is rotated level and scaled to
-   real-world millimetres.
-3. **Skin regions** — forehead, nose, cheeks, chin and under-eyes placed from
-   the landmarks (cheeks start below the under-eye band and stop at the mouth
-   corners, so smile folds stay out); MediaPipe multiclass segmentation
-   removes hair, glasses and background; eyes, brows and lips are excluded.
-4. **Measurements** — in CIELAB colour space and log luminance, relative to
-   the person's own skin and corrected for lighting, shading and camera
-   noise: pigmentation, redness, texture, spots/blemishes, shine, under-eye
-   darkness.
-5. **Scores & confidence** — documented calibration to 0–100, confidence
-   from photo quality and usable skin; low-confidence results are withheld.
-6. **Zones** — each measurement is also summarised over 27 anatomical zones
-   (where on the face it was seen), from the same evidence and with the same
-   confidence rules; a zone is never scored when the face-wide score was
-   withheld.
+   real-world millimetres (63 mm mean iris distance).
+2. **Skin regions** — forehead, nose, cheeks, chin, jaw and under-eye bands
+   placed from the landmarks (the under-eye band runs 0.06–0.26 of the eye
+   distance below the lid; cheeks start below it and stop at the mouth
+   corners, clear of the nasolabial fold); MediaPipe multiclass segmentation
+   only removes hair, glasses, clothes and background; eyes, brows and lips
+   are excluded.
+3. **Skin optics** — white balance from the eye whites, surface reflection
+   (shine) removed with the dichromatic model, then every skin pixel split
+   into melanin, hemoglobin and shading densities (Tsumura unmixing).
+4. **Quality check** — framing, head angle, glasses, exposure, colour,
+   sharpness, lighting balance, filters/heavy edits, covered skin.
+5. **Measurements** — relative to the person's own skin and corrected for
+   camera noise: pigmentation, redness, texture, spots/blemishes, shine,
+   under-eye darkness, each also summarised per region.
+6. **Scores & confidence** — documented calibration to 0–100, confidence
+   from photo quality and usable skin; results below 0.40 are withheld.
 
 Details: [docs/SCORING.md](docs/SCORING.md).
 
@@ -139,12 +140,10 @@ Details: [docs/SCORING.md](docs/SCORING.md).
 
 | Component | Default | Notes |
 |---|---|---|
-| Spot & acne-like mark candidates | on | Heuristic detector + fold filter; overlay and regional counts. Not a trained acne detector. |
-| Apparent age | on | FairFace age-range classifier; shown as a range with its probability. |
-| Skin-tone uniformity | **off** | Colour differences between forehead, cheeks, nose and chin (CIELAB ΔE). Rated every ordinary face "variable" and ignored added brown patches; not shown until reworked. |
-| Pore visibility | **removed** | Unstable under camera noise and compression (see docs/TESTING.md); not reported. |
-| Acne severity classifier | **off** | `python scripts/convert/convert_acne_classifier.py <pytorch_model.bin>` (from huggingface.co/afscomercial/dermatologic) writes `models/optional/acne_severity.onnx`; then set `SKINSCAN_ACNE_SEVERITY_MODEL=acne_severity.onnx` (a file name inside `models/optional/`). Resolve its data licence first. |
-| Derm Foundation | **off** | See `services/derm-foundation/README.md` (gated model, HAI-DEF terms, ~3 GB RAM service). No downstream task uses it yet. |
+| Spot & acne-like mark candidates | on (`SKINSCAN_ACNE_LESIONS`) | Spot detector on the hemoglobin and melanin maps; overlay, regional counts and a Hayashi count band (confidence capped at 0.6). Not a trained acne detector. |
+| Apparent age | on (`SKINSCAN_SKIN_AGE`) | FairFace age-range classifier; shown as a range with its probability. |
+| Skin-tone uniformity, pores, skin type, 27 zones | **not produced by v5** | v4-only sections; the UI hides them when absent. |
+| Acne severity classifier, Derm Foundation | **not used by v5** | Optional v4 add-ons (see docs/AI_SOURCES.md); v5 does not call them. |
 
 ## Changing or adding models
 

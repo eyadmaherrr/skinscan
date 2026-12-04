@@ -6,8 +6,8 @@ import { publicConfig } from './public-config';
 
 /** Default descriptions by language. */
 const DEFAULT_DESCRIPTION: Record<Locale, string> = {
-  en: 'Analyze visible skin characteristics from a facial photo using Dr Maher Vision AI v4.0 computer vision. Informational only — not a medical diagnosis.',
-  ar: 'حلّل الخصائص الظاهرة لبشرتك من صورة للوجه باستخدام الرؤية الحاسوبية Dr Maher Vision AI v4.0. لأغراض المعلومات فقط، وليس تشخيصًا طبيًا.',
+  en: 'Analyze visible skin characteristics from a facial photo using Dr Maher Vision AI v5.0 computer vision. Informational only — not a medical diagnosis.',
+  ar: 'حلّل الخصائص الظاهرة لبشرتك من صورة للوجه باستخدام الرؤية الحاسوبية Dr Maher Vision AI v5.0. لأغراض المعلومات فقط، وليس تشخيصًا طبيًا.',
 };
 
 export interface PageMetaInfo {
@@ -21,60 +21,60 @@ export const ROUTE_METADATA: Record<string, Record<Locale, PageMetaInfo>> = {
   '/': {
     en: {
       title: `${SITE_NAME} | AI Facial Skin Analysis by Dr Maher Mahmoud`,
-      description: 'Free, private AI-powered facial skin analysis from Dr. Maher Mahmoud Clinics. Evaluates 24 anatomical facial regions across 6 skin characteristics with instant local processing.',
+      description: 'Free, private AI-powered facial skin analysis from Dr. Maher Mahmoud Clinics. Evaluates 9 facial regions across 6 skin characteristics, processed on the clinic’s own server.',
       keywords: ['skin analysis', 'AI dermatology', 'facial scan', 'Dr Maher Mahmoud', 'skin care AI', 'facial regions'],
     },
     ar: {
       title: `SkinScan من د. ماهر | فحص وتحليل بشرة الوجه بالذكاء الاصطناعي`,
-      description: 'فحص فوري وخاص لبشرة الوجه بالذكاء الاصطناعي من عيادات د. ماهر محمود. يحلل 24 منطقة تشريحية في الوجه عبر 6 خصائص للبشرة مع معالجة محلية بالكامل.',
+      description: 'فحص فوري وخاص لبشرة الوجه بالذكاء الاصطناعي من عيادات د. ماهر محمود. يحلل 9 مناطق في الوجه عبر 6 خصائص للبشرة، مع معالجة على خادم العيادة نفسها.',
       keywords: ['تحليل البشرة', 'فحص الوجه بالذكاء الاصطناعي', 'عيادات دكتور ماهر محمود', 'العناية بالبشرة', 'جلدية وتجميل'],
     },
   },
   '/scan': {
     en: {
       title: `Start Skin Scan | ${SITE_NAME}`,
-      description: 'Launch the interactive camera or upload a photo for confidential in-browser facial skin analysis using Dr Maher Vision AI v4.0.',
+      description: 'Launch the interactive camera or upload a photo for confidential in-browser facial skin analysis using Dr Maher Vision AI v5.0.',
       keywords: ['skin scan online', 'take face photo', 'skin analysis camera', 'confidential skin test'],
     },
     ar: {
       title: `بدء فحص البشرة | ${SITE_NAME}`,
-      description: 'شغّل كاميرا الفحص التفاعلية أو ارفع صورة لتحليل فوري وخاص لملامح وبشرة الوجه عبر Dr Maher Vision AI v4.0.',
+      description: 'شغّل كاميرا الفحص التفاعلية أو ارفع صورة لتحليل فوري وخاص لملامح وبشرة الوجه عبر Dr Maher Vision AI v5.0.',
       keywords: ['بدء فحص البشرة', 'كاميرا فحص الوجه', 'تحليل مباشر للبشرة', 'فحص خصوصي'],
     },
   },
   '/about': {
     en: {
       title: `About Dr. Maher Mahmoud Clinics & Vision AI | ${SITE_NAME}`,
-      description: 'Learn about Dr. Maher Mahmoud Clinics, our clinical dermatology team, patient privacy pledges, and the principles behind Dr Maher Vision AI v4.0.',
+      description: 'Learn about Dr. Maher Mahmoud Clinics, our clinical dermatology team, patient privacy pledges, and the principles behind Dr Maher Vision AI v5.0.',
       keywords: ['about Dr Maher Mahmoud', 'dermatology clinics Cairo', 'skin doctor Egypt', 'AI ethics dermatology'],
     },
     ar: {
       title: `عن عيادات د. ماهر محمود وتقنية الذكاء الاصطناعي | ${SITE_NAME}`,
-      description: 'تعرف على عيادات د. ماهر محمود وفريق أطباء الجلدية، وتعهدات حماية خصوصية المرضى، والأسس العلمية لمحرك Dr Maher Vision AI v4.0.',
+      description: 'تعرف على عيادات د. ماهر محمود وفريق أطباء الجلدية، وتعهدات حماية خصوصية المرضى، والأسس العلمية لمحرك Dr Maher Vision AI v5.0.',
       keywords: ['عن دكتور ماهر محمود', 'عيادات جلدية في مصر', 'استشاري جلدية وتجميل', 'أخلاقيات الذكاء الاصطناعي'],
     },
   },
   '/how-it-works': {
     en: {
-      title: `How It Works — 13-Stage Vision AI Pipeline | ${SITE_NAME}`,
-      description: 'Explore the 13-stage computer vision architecture of Dr Maher Vision AI v4.0: BlazeFace detection, 478 MediaPipe landmarks, zero-overlap 24-region segmentation, and deterministic scoring.',
+      title: `How It Works — Inside Dr Maher Vision AI v5.0 | ${SITE_NAME}`,
+      description: 'How Dr Maher Vision AI v5.0 measures a facial photo: BlazeFace detection, 478 MediaPipe landmarks, landmark-drawn regions, separation of pigment, blood and shadow, and confidence-gated scoring.',
       keywords: ['how skin scan works', 'facial landmarks 478', 'skin segmentation', 'computer vision pipeline', 'difference of gaussians skin'],
     },
     ar: {
-      title: `كيف يعمل الفحص — مسار الذكاء الاصطناعي ذو 13 مرحلة | ${SITE_NAME}`,
-      description: 'تعرف على معمارية الرؤية الحاسوبية في Dr Maher Vision AI v4.0: كشف الوجه BlazeFace، 478 نقطة تشريحية، تقسيم 24 منطقة دون تداخل، وحسابات دقيقة غير عشوائية.',
+      title: `كيف يعمل الفحص — داخل Dr Maher Vision AI v5.0 | ${SITE_NAME}`,
+      description: 'كيف يقيس Dr Maher Vision AI v5.0 صورة الوجه: كشف الوجه BlazeFace، و478 نقطة تشريحية، ومناطق مرسومة من النقاط، وفصل الصبغة عن الدم والظل، ونتائج مشروطة بدرجة الثقة.',
       keywords: ['كيف يعمل فحص البشرة', 'معمارية الرؤية الحاسوبية', 'نقاط الوجه 478', 'تقسيم مناطق الوجه', 'خوارزميات تحليل البشرة'],
     },
   },
   '/features': {
     en: {
-      title: `Features: 24 Anatomical Regions & 6 Skin Metrics | ${SITE_NAME}`,
-      description: 'Detailed overview of the 24 canonical facial regions analyzed by Dr Maher Vision AI v4.0 and the 6 evaluated skin characteristics: spots, redness, pigmentation, texture, shine and dark circles.',
+      title: `Features: 9 Facial Regions & 6 Skin Metrics | ${SITE_NAME}`,
+      description: 'Overview of the 9 facial regions measured by Dr Maher Vision AI v5.0 and the 6 evaluated skin characteristics: spots, redness, pigmentation, texture, shine and dark circles.',
       keywords: ['facial skin regions', 'forehead skin', 'cheek analysis', 'periorbital darkness', 'facial sebum analysis'],
     },
     ar: {
-      title: `المميزات: 24 منطقة تشريحية و6 مقاييس للبشرة | ${SITE_NAME}`,
-      description: 'نظرة شاملة على الـ 24 منطقة تشريحية في الوجه التي يحللها محرك Dr Maher Vision AI v4.0 وخصائص البشرة الست: البقع، الاحمرار، التصبغ، الملمس، اللمعان، والهالات.',
+      title: `المميزات: 9 مناطق للوجه و6 مقاييس للبشرة | ${SITE_NAME}`,
+      description: 'نظرة شاملة على مناطق الوجه التسع التي يقيسها محرك Dr Maher Vision AI v5.0 وخصائص البشرة الست: البقع، الاحمرار، التصبغ، الملمس، اللمعان، والهالات.',
       keywords: ['مناطق تشريح الوجه', 'تحليل بشرة الخد والجبهة', 'مقاييس البشرة الست', 'هالات العينين'],
     },
   },
@@ -93,24 +93,24 @@ export const ROUTE_METADATA: Record<string, Record<Locale, PageMetaInfo>> = {
   '/skin-analysis/acne': {
     en: {
       title: `Blemish & Acne Mark Analysis Guide | ${SITE_NAME}`,
-      description: 'Digital detection of visible facial blemishes, red spots, and papule-like markings using multi-scale Hessian curvature and Hayashi count scales.',
+      description: 'Digital detection of visible facial blemishes and red-toned or darker spots with multi-scale spot detection on blood-colour and pigment maps, related to Hayashi count bands.',
       keywords: ['acne mark analysis', 'blemish detection', 'facial spot count', 'Hayashi scale', 'red spots skin AI'],
     },
     ar: {
       title: `دليل تحليل البقع وآثار حب الشباب | ${SITE_NAME}`,
-      description: 'الكشف الرقمي عن البقع الظاهرة في الوجه، النقط الحمراء، والعلامات الشبيهة بالحبوب باستخدام تدرج كيرفاتشر الهيسي ومقاييس هاياشي المعتمدة.',
+      description: 'الكشف الرقمي عن البقع الظاهرة في الوجه، المائلة للاحمرار أو الأغمق، بكشف البقع متعدد المقاييس في خرائط لون الدم والصبغة، مع ربطها بفئات هاياشي.',
       keywords: ['تحليل حب الشباب', 'كشف بقع الوجه', 'عد بقع البشرة', 'مقياس هاياشي', 'احمرار الحبوب'],
     },
   },
   '/skin-analysis/pigmentation': {
     en: {
       title: `Facial Pigmentation & Melanin Guide | ${SITE_NAME}`,
-      description: 'How computer vision quantifies melanin contrast, localized dark patches, solar lentigines, and color uniformity in CIE L*a*b* color space.',
+      description: 'How computer vision measures melanin contrast, localized dark patches and sun spots by separating pigment from light and shadow.',
       keywords: ['skin pigmentation analysis', 'melanin distribution', 'dark spots face', 'uneven skin tone', 'solar lentigines'],
     },
     ar: {
       title: `دليل تصبغات الوجه وتوزيع الميلانين | ${SITE_NAME}`,
-      description: 'كيف تقيس الرؤية الحاسوبية تباين الميلانين، البقع الداكنة الموضعية، التصبغات الشمسية، وتجانس اللون في الفضاء اللوني CIE L*a*b*.',
+      description: 'كيف تقيس الرؤية الحاسوبية تباين الميلانين والبقع الداكنة الموضعية والتصبغات الشمسية بفصل الصبغة عن الضوء والظل.',
       keywords: ['تصبغات الوجه', 'توزيع الميلانين', 'البقع الداكنة', 'توحيد لون البشرة', 'التصبغات الشمسية'],
     },
   },

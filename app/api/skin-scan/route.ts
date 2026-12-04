@@ -4,9 +4,9 @@ import { serverConfig } from '@/lib/config';
 import { getPatientSessionToken, verifyPatientSession } from '@/lib/auth';
 import { isLocale, type Locale } from '@/lib/i18n';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
-import { analyzeImage } from '@/lib/skin-analysis';
-import { errorMessage, qualityIssue, ScanError } from '@/lib/skin-analysis/errors';
-import { SUPPORTED_MIME_TYPES } from '@/lib/skin-analysis/image/decode';
+import { analyzeImageV5 as analyzeImage } from '@/lib/vision-v5';
+import { SUPPORTED_MIME_TYPES } from '@/lib/vision-v5/decode';
+import { errorMessage, qualityIssue, ScanError } from '@/lib/vision-v5/errors';
 import type { ScanErrorCode, ScanFailure } from '@/lib/skin-analysis/types';
 
 export const runtime = 'nodejs';

@@ -199,7 +199,7 @@ const en = {
     howItems: [
       [
         '{engine}.',
-        'SkinScan’s analysis engine combines open-source computer-vision models with measurement methods used in skin colorimetry. It runs on the clinic’s own server.',
+        'SkinScan’s analysis engine combines open-source computer-vision models with published skin-optics methods. It runs on the clinic’s own server.',
       ],
       [
         'Photo check.',
@@ -207,15 +207,15 @@ const en = {
       ],
       [
         'Face and skin regions.',
-        'Open-source computer-vision models locate your face and 478 facial landmarks and separate skin from hair and accessories. The forehead, nose, cheeks, chin and under-eye areas are analysed separately; eyes, brows and lips are excluded.',
+        'Open-source computer-vision models locate your face and 478 facial landmarks and separate skin from hair and accessories. The forehead, nose, cheeks, chin, jaw and under-eye areas are analysed separately; eyes, brows and lips are excluded.',
       ],
       [
         'Measurements.',
-        'Colour is measured in the CIELAB colour space used in skin colorimetry (redness and pigmentation are compared with your own surrounding skin, so they do not depend on your skin tone). Texture and spots are measured from fine image detail at real-world scale.',
+        'Colours are balanced using the whites of your eyes, shine is removed, and each skin pixel is separated into pigment (melanin), blood colour (hemoglobin) and shading. Redness and pigmentation are compared with your own surrounding skin, so they do not depend on your skin tone. Texture and spots are measured from fine detail at real-world scale.',
       ],
       [
         'Experimental sections.',
-        'Spot candidates come from a colour and contrast spot detector, not a trained acne model, so they can include freckles, moles or marks. The acne severity estimate combines a count of red-toned spots with an optional image classifier.',
+        'Spot candidates come from a colour and contrast spot detector, not a trained acne model, so they can include freckles, moles or marks. The acne severity estimate is based on the count of red-toned spots.',
       ],
       [
         'Scores and confidence.',
@@ -294,7 +294,7 @@ const en = {
     severity: 'Acne severity estimate',
     levels: { level0: 'None or minimal', level1: 'Mild', level2: 'Moderate', level3: 'Severe' } as Record<string, string>,
     methodCombined: 'Combined from two models: SkinScan’s spot-count grader (70%) and an image classifier (30%).',
-    methodGrader: 'From SkinScan’s spot-count grader ({n} red-toned spots, Hayashi count bands). The image classifier is not installed.',
+    methodGrader: 'From SkinScan’s spot-count grader ({n} red-toned spots, Hayashi count bands). No image classifier is used.',
     grader: 'Spot-count grader',
     classifier: 'Image classifier',
     agree: 'Both models gave the same level.',
@@ -791,7 +791,7 @@ const ar: Messages = {
     howItems: [
       [
         '{engine}.',
-        'يجمع محرك التحليل في SkinScan بين نماذج رؤية حاسوبية مفتوحة المصدر وطرق قياس مستخدمة في قياس ألوان البشرة. ويعمل على خادم العيادة نفسها.',
+        'يجمع محرك التحليل في SkinScan بين نماذج رؤية حاسوبية مفتوحة المصدر وطرق منشورة في بصريات البشرة. ويعمل على خادم العيادة نفسها.',
       ],
       [
         'فحص الصورة.',
@@ -799,15 +799,15 @@ const ar: Messages = {
       ],
       [
         'الوجه ومناطق البشرة.',
-        'تحدد نماذج رؤية حاسوبية مفتوحة المصدر موضع وجهك و478 نقطة مميزة فيه، وتفصل البشرة عن الشعر والإكسسوارات. يتم تحليل الجبهة والأنف والخدين والذقن ومنطقة تحت العينين كلٌّ على حدة، مع استبعاد العينين والحاجبين والشفتين.',
+        'تحدد نماذج رؤية حاسوبية مفتوحة المصدر موضع وجهك و478 نقطة مميزة فيه، وتفصل البشرة عن الشعر والإكسسوارات. يتم تحليل الجبهة والأنف والخدين والذقن والفك ومنطقة تحت العينين كلٌّ على حدة، مع استبعاد العينين والحاجبين والشفتين.',
       ],
       [
         'القياسات.',
-        'يُقاس اللون في فضاء الألوان CIELAB المستخدم في قياس ألوان البشرة (تُقارن الحمرة والتصبغ ببشرتك المحيطة، فلا تعتمد على لون بشرتك). ويُقاس الملمس والبقع من التفاصيل الدقيقة في الصورة بمقياس حقيقي.',
+        'تُضبط الألوان اعتمادًا على بياض العينين، ويُزال اللمعان، ثم يُفصل كل بكسل من البشرة إلى صبغة (ميلانين) ولون دم (هيموغلوبين) وتظليل. وتُقارن الحمرة والتصبغ ببشرتك المحيطة، فلا تعتمد على لون بشرتك. ويُقاس الملمس والبقع من التفاصيل الدقيقة بمقياس حقيقي.',
       ],
       [
         'الأقسام التجريبية.',
-        'تأتي البقع المرشّحة من كاشف يعتمد على اللون والتباين، وليس من نموذج مدرّب على حب الشباب، لذا قد تشمل النمش أو الشامات أو العلامات. ويجمع تقدير شدة حب الشباب بين عدد البقع المائلة إلى الاحمرار ومصنِّف صور اختياري.',
+        'تأتي البقع المرشّحة من كاشف يعتمد على اللون والتباين، وليس من نموذج مدرّب على حب الشباب، لذا قد تشمل النمش أو الشامات أو العلامات. ويعتمد تقدير شدة حب الشباب على عدد البقع المائلة إلى الاحمرار.',
       ],
       [
         'الدرجات ودرجة الثقة.',
@@ -887,7 +887,7 @@ const ar: Messages = {
     levels: { level0: 'لا يوجد أو بسيط جدًا', level1: 'خفيف', level2: 'متوسط', level3: 'شديد' },
     methodCombined: 'مُجمَّع من نموذجين: مُقيِّم عدد البقع في SkinScan (70%) ومصنِّف للصور (30%).',
     methodGrader:
-      'من مُقيِّم عدد البقع في SkinScan (عدد البقع المائلة إلى الاحمرار: {n}، حسب فئات العدّ في مقياس هاياشي). مصنِّف الصور غير مثبّت.',
+      'من مُقيِّم عدد البقع في SkinScan (عدد البقع المائلة إلى الاحمرار: {n}، حسب فئات العدّ في مقياس هاياشي). لا يُستخدم أي مصنِّف للصور.',
     grader: 'مُقيِّم عدد البقع',
     classifier: 'مصنِّف الصور',
     agree: 'أعطى النموذجان المستوى نفسه.',

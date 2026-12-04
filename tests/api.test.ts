@@ -122,16 +122,14 @@ describe('POST /api/skin-scan', () => {
       assert.ok(l.x >= 0 && l.x <= 1 && l.y >= 0 && l.y <= 1 && l.r > 0 && l.r < 0.2);
       assert.ok(l.tone === 'red' || l.tone === 'dark');
     }
+    // Engine 5.0 does not produce the v4-only sections (the interface hides
+    // them) and never uses an acne image classifier.
     assert.equal(first.pores, undefined);
     assert.equal(first.skinType, undefined);
-    assert.ok(first.skinToneUniformity && statuses.includes(first.skinToneUniformity.status));
-    if (first.skinToneUniformity?.status === 'ok') {
-      assert.ok(first.skinToneUniformity.skinTone);
-      assert.ok(first.skinToneUniformity.skinTone.ita !== undefined);
-      assert.ok(first.skinToneUniformity.skinTone.hexColor.startsWith('#'));
-    }
-    assert.equal(first.dermFoundation?.featureExtractionStatus, 'not_run');
-    assert.equal(first.acne?.severity.components?.imageClassifier.status, process.env.SKINSCAN_ACNE_SEVERITY_MODEL ? 'ok' : 'disabled');
+    assert.equal(first.skinToneUniformity, undefined);
+    assert.equal(first.dermFoundation, undefined);
+    assert.equal(first.v3, undefined);
+    if (first.acne?.severity.components) assert.equal(first.acne.severity.components.imageClassifier.status, 'disabled');
 
     // No internals leak to clients.
     const text = JSON.stringify(first);

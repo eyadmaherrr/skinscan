@@ -6,24 +6,31 @@ against the official model cards and package metadata (October 2026). This
 is an engineering summary, not legal advice — have the clinic's counsel
 confirm before commercial launch.
 
-## Dr Maher Vision AI v4.0 — what it consists of
+## Dr Maher Vision AI v5.0 — what it consists of
 
-"Dr Maher Vision AI v4.0" is the name of SkinScan's analysis engine. It is
-made of:
+"Dr Maher Vision AI v5.0" (methodology 5.0.0, December 2026) is the name of
+SkinScan's analysis engine. It is made of:
 
-1. the three open-source MediaPipe models below (unchanged weights, Apache
-   2.0) for face detection, facial landmarks and hair/skin/accessory
-   segmentation, and
-2. the clinic's own code in `lib/skin-analysis/`: the image-quality gate,
-   24-region canonical anatomical segmentation, region-by-region measurement
-   engine, local quality assessment, and the colorimetric / texture
-   measurements described in docs/SCORING.md.
+1. the open-source models below, with unchanged weights: three Google
+   MediaPipe models (Apache 2.0) for face detection, 478 facial landmarks and
+   hair/accessory/background segmentation, and the optional FairFace age
+   classifier (Apache 2.0) for an apparent-age range, and
+2. the clinic's own code in `lib/vision-v5/`, written from scratch for v5:
+   the canonical face frame, landmark-based regions, a skin-optics model
+   (surface reflection, melanin, hemoglobin and shading separated per
+   pixel), the quality gate, the six measurements and their calibration,
+   described in docs/SCORING.md.
 
-No part of it was trained on patient photos or on any restricted dataset.
+The previous engine, v4.0 (`lib/skin-analysis/`), uses the same MediaPipe
+models with different measurement code; it is kept in the repository for
+comparison and is not used by the API.
+
+No part of either engine was trained on patient photos or on any restricted
+dataset.
 
 ## Machine-learning models (all run on our own server)
 
-All three models are official Google MediaPipe releases, downloaded from
+The three MediaPipe models are official Google releases, downloaded from
 Google's own model storage, verified against pinned SHA-256 checksums and
 converted to ONNX by `scripts/convert/convert_models.py` (our own converter —
 see "Conversion" below). Checksums of both the originals and the converted
@@ -104,22 +111,24 @@ portraits and checking detections, landmark overlays and segmentation masks
 
 | Library | Version | Licence | Use |
 |---|---|---|---|
-| onnxruntime-node (Microsoft) | 1.24.3 | MIT | Runs the three ONNX models on the server CPU |
+| onnxruntime-node (Microsoft) | 1.24.3 | MIT | Runs the ONNX models on the server CPU |
 | sharp / libvips | 0.35.5 | Apache-2.0 (sharp), LGPL-3.0 (libvips, dynamically linked prebuilt binary) | Safe image decoding, EXIF orientation, colour-profile conversion, resizing |
 | Next.js / React | 16.3 / 19.3 | MIT | Web application |
 | lucide-react | 1.53 | ISC | Icons |
 
-## Published methods implemented in our own code
+## Published methods implemented in our own code (v5)
 
 | Method | Reference | Used for |
 |---|---|---|
-| CIELAB colorimetry (a* as erythema correlate, L*/b* for pigmentation) | Standard skin colorimetry; e.g. Clarys et al., *Skin color measurements: comparison between three instruments*, Skin Res Technol 2000 | Redness and pigmentation measurements |
-| Individual Typology Angle (ITA°) | Chardon, Cretois & Hourseau, *Skin colour typology and suntanning pathways*, Int J Cosmet Sci 1991; groups per Del Bino et al. 2006 | **Evaluation only** — slicing results by skin tone; never used for scoring |
-| Shading-invariant chromaticity ratio | Multiplicative shading scales (L*+16, a*, b*) uniformly; cf. intrinsic-image / log-chromaticity literature and Tsumura et al., *Image-based skin color and texture analysis/synthesis by extracting hemoglobin and melanin information*, SIGGRAPH 2003 | Separating pigment/redness from lighting |
-| Fast noise variance estimation | Immerkær, *Fast Noise Variance Estimation*, CVIU 1996 | Removing camera-noise contribution from texture measurements; SNR check |
-| No-reference blur metric (re-blur) | Crété-Roffet et al., *The blur effect: perception and estimation with a new no-reference perceptual blur metric*, SPIE 2007 | Blurry-photo rejection |
-| Difference-of-Gaussians blob detection | Lindeberg, *Feature detection with automatic scale selection*, IJCV 1998 | Spot / blemish detection |
-| Box-filter Gaussian approximation | Kovesi / Wells, standard 3-pass box blur | Fast large-scale smoothing |
+| Optical-density skin colour model: melanin and hemoglobin components | Tsumura et al., *Independent-component analysis of skin color image*, JOSA A 1999; Tsumura et al., *Image-based skin color and texture analysis/synthesis by extracting hemoglobin and melanin information*, SIGGRAPH 2003 | Pigmentation, redness, red/dark spots, under-eye attribution |
+| Dichromatic reflection model (surface + body reflection) | Shafer, *Using color to separate reflection components*, Color Res Appl 1985; specular-free saturation approach after Tan & Ikeuchi, PAMI 2005 | Removing shine before colour measurement; the shine metric |
+| Melanin absorption spectrum (∝ λ^−3.33) and hemoglobin Q-bands | Jacques, *Optical properties of biological tissues: a review*, Phys Med Biol 2013 | Density directions of melanin and hemoglobin in camera RGB |
+| Individual Typology Angle (ITA°) | Chardon, Cretois & Hourseau, Int J Cosmet Sci 1991; groups per Del Bino et al. 2006 | **Evaluation only** — slicing results by skin tone; never used for scoring |
+| Fast noise variance estimation | Immerkær, *Fast Noise Variance Estimation*, CVIU 1996 | Removing camera noise from texture; spot thresholds |
+| No-reference blur metric (re-blur) | Crété-Roffet et al., SPIE 2007 | Blurry-photo rejection |
+| Scale-space blob detection (Difference of Gaussians, Hessian roundness) | Lindeberg, *Feature detection with automatic scale selection*, IJCV 1998 | Spot detection |
+| Acne lesion-count bands | Hayashi et al., *Establishment of grading criteria for acne severity*, J Dermatol 2008 | Experimental count grade (never a diagnosis) |
+| Box-filter Gaussian approximation | Kovesi, *Fast almost-Gaussian filtering*, DICTA 2010 | Fast large-scale smoothing |
 
 ## Extension candidates (acne, pores, Derm Foundation) — October 2026
 

@@ -6,8 +6,27 @@ made: there is no ground-truth dataset of dermatologist-rated photos yet.
 
 ## 1. Automated tests (`npm test`)
 
-`tests/*.test.ts` (Node's built-in test runner via tsx): 102 tests in 35
-suites as of v4.0 (28 October 2026, all passing). Among them:
+`tests/*.test.ts` (Node's built-in test runner via tsx): **152 tests in 45
+suites, all passing** (5 December 2026, engine 5.0; 102 in 35 suites at
+v4.0). Engine 5.0 has its own file, `tests/vision-v5.test.ts`:
+
+- calibration maps each anchor to 0/25/50/75/100 and never decreases;
+  bands and confidence labels; results are withheld (with a reason) instead
+  of guessed when resolution, coverage or the eyes do not allow a result;
+- skin optics on synthetic skin: a shadow is not read as pigment or
+  redness, a brown spot is read as melanin, a small highlight is removed
+  before colour is measured;
+- on a reference portrait (skipped unless `test-data/` was downloaded): the
+  documented response, identical results for the same photo, similar
+  results for the mirrored photo, and the region rules (under-eye band
+  0.06–0.26 IOD below the lid, cheeks below it and above the mouth corners);
+- the gate asks for a retake when there is no face and refuses files that
+  are not images whatever their name says.
+
+`tests/api.test.ts` runs the API route on engine 5.0 and checks that the
+v4-only sections (uniformity, pores, skin type, zones, Derm Foundation) are
+absent. The v4.0 tests below still run against `lib/skin-analysis/`, which
+stays in the repository. Among them:
 
 - colour conversion (CIELAB extremes, redness/yellowness signs, ITA ordering);
 - calibration is monotonic and bounded for every metric; band edges;
@@ -46,6 +65,9 @@ suites as of v4.0 (28 October 2026, all passing). Among them:
 reports quality-gate decisions, results by skin-tone group, stability,
 construct checks (core metrics and extensions), determinism and the
 analysis time of accepted photos. Subjects are reported only as S1…S19.
+It runs engine 5.0 by default; `--engine v4` runs the previous engine on
+the same photos and variants for comparison (`--only id1,id2` limits the
+photos). About 15 minutes for v5 on the development machine.
 
 ### Reference set
 
@@ -82,7 +104,119 @@ committed.
 
 Synthetic noise uses a fixed-seed generator, so every run is reproducible.
 
-## 3. Latest results: v4.0 compared with v3.5 (28 October 2026)
+## 3. Latest results: v5.0 (5 December 2026)
+
+Engine 5.0 (`lib/vision-v5/`, methodology 5.0.0) was run with the same
+harness (`npx tsx scripts/evaluate.ts --engine v5`, output in the
+git-ignored `test-data/eval/report-v5.json`) on the same 19 reference photos
+and 22 synthetic variants of each accepted photo. The v4.0 figures below are
+from the 28 October 2026 run (`test-data/eval/run-v4.log`, same photos and
+variants). Every photo gave identical output when analysed twice.
+
+### Quality gate decisions (v5.0)
+
+| Condition | Expected | v5.0 | v4.0 |
+|---|---|---|---|
+| frontal reference photos | accept | 9/9 | 9/9 |
+| 10 failure-case originals (S4–S6, S8, S14–S19) | reject | 10/10 | 10/10 |
+| mirror, rescale 85 %, re-encode q80, mild noise, JPEG q30, mild blur, 40 % exposure, low resolution, 15° rotation | accept | 9/9 each | 9/9 each |
+| strong blur, very dark, overexposed, side light, greyscale, tiny face, half face, two faces | reject with the right reason | 9/9 each | 9/9 each |
+| beauty filter | reject: filter_detected | **9/9** | 7/9 |
+| red spots, acne-like marks, brown patch, red area | accept | 9/9 each | 9/9 each |
+
+S4 (a group photo with small faces) is reported as "no face", as in v4.0.
+
+### Results by skin-tone group (v5.0, accepted originals)
+
+Score (confidence); "—" = withheld. ITA° is computed from the white-balanced
+diffuse skin, for this table only.
+
+| Subject | ITA° group | Overall | Pigmentation | Redness | Texture | Blemishes | Shine | Under-eye |
+|---|---|---|---|---|---|---|---|---|
+| S1 | very light | 0.67 | 35 (0.75) | 7 (0.83) | 36 (0.47) | 5 (0.79) | 42 (0.74) | 0 (0.45) |
+| S2 | light | 0.69 | 36 (0.72) | 14 (0.80) | 43 (0.64) | 10 (0.79) | 51 (0.74) | 0 (0.45) |
+| S3 | brown | 0.70 | 28 (0.75) | 4 (0.83) | 38 (0.64) | 26 (0.79) | 39 (0.74) | 0 (0.45) |
+| S7 | brown | 0.69 | 20 (0.74) | 2 (0.82) | 46 (0.64) | 0 (0.79) | 29 (0.73) | 14 (0.44) |
+| S9 | tan | 0.69 | 26 (0.74) | 1 (0.82) | 26 (0.64) | 5 (0.79) | 38 (0.73) | 51 (0.44) |
+| S10 | tan | 0.51 | 21 (0.58) | 11 (0.61) | — (0.30) | 7 (0.69) | 63 (0.44) | 0 (0.42) |
+| S11 | tan | 0.68 | 60 (0.73) | 10 (0.81) | 38 (0.63) | 1 (0.78) | 43 (0.71) | 55 (0.43) |
+| S12 | tan | 0.63 | 27 (0.63) | 8 (0.78) | 26 (0.54) | 1 (0.67) | 37 (0.73) | 0 (0.44) |
+| S13 | tan | 0.46 | 52 (0.49) | 12 (0.53) | 49 (0.42) | 20 (0.64) | 62 (0.41) | — (0.25) |
+
+Compared with v4.0 on the same photos:
+
+- **Pigmentation is measured on 9/9 faces** (v4.0: 2/9, withheld on the
+  rest because every reference photo is a broad smile). **Under-eye darkness
+  on 8/9** (v4.0: 0/9).
+- **Redness no longer reads ordinary faces as red**: 1–14 (all minimal)
+  where v4.0 gave 33–86, with four of nine faces "moderate" or
+  "pronounced". v5 measures redness against the person's surrounding skin
+  in hemoglobin density, so warm light and the warm tint of shadows do not
+  count.
+- **Overall confidence** 0.46–0.70 (v4.0: 0.35–0.56).
+- Texture is withheld on 1/9 (S10, resolution; v4.0: 4/9).
+
+### Stability (v5.0; mean / max absolute score change vs. original)
+
+| Change | Pigmentation | Redness | Texture | Blemishes | Shine | Under-eye |
+|---|---|---|---|---|---|---|
+| mirror | 2.2 / 5 | 0.2 / 1 | 1.3 / 4 | 3.3 / 8 | 2.4 / 8 | 2.3 / 12 |
+| rescale 85 % | 1.2 / 4 | 0.3 / 1 | 2.3 / 6 | 5.3 / 16 | 1.1 / 2 | 0.1 / 1 |
+| re-encode q80 | 1.2 / 3 | 0.7 / 3 | 3.9 / 13 | 6.2 / 20 | 1.4 / 6 | 0.3 / 1 |
+| mild noise | 1.2 / 5 | 0.6 / 2 | 7.1 / 12 | 4.1 / 16 | 1.1 / 4 | 0.0 / 0 |
+| JPEG q30 | 7.8 / 20 | 3.9 / 9 | 6.0 / 9 | withheld 9/9 | 3.8 / 6 | 0.8 / 4 |
+| mild blur | 2.8 / 6 | 0.3 / 1 | 11.4 / 15 | 5.8 / 14 | 2.6 / 7 | 0.4 / 2 |
+| 40 % exposure | 2.1 / 5 | 1.4 / 5 | 3.1 / 5 | 7.6 / 19 | 3.4 / 17 | 0.6 / 3 |
+| 15° rotation | 1.6 / 4 | 0.6 / 2 | 2.9 / 6 | 3.1 / 8 | 1.1 / 3 | 0.6 / 4 |
+| low resolution | withheld | 0.4 / 2 | withheld | withheld | 2.0 / 4 | withheld |
+
+Redness and shine are steadier than in v4.0 (v4.0 did not measure under-eye
+darkness). Pigmentation is steadier under rescaling and compression (JPEG
+q30 mean 7.8 vs 11.5, max 20 in both) and similar otherwise, but v4.0
+measured it on only two faces. Texture reacts more to noise, re-encoding and
+blur than v4.0 did (v4.0 withheld texture under mild blur). **Blemishes are
+the least stable metric**, and less stable than in v4.0 (mean 1.4–3.1, max
+≤ 8), which counted fewer, stronger spots: a spot near the detection
+threshold can appear or disappear with re-compression. Two changes
+reduced this during development (from mean / max 9.9 / 22 under mild noise
+and 33 / 58 under JPEG q30): a spot counts in proportion to how far it is
+above the threshold (`min(1, strength − 1)`), and the blemish score is
+withheld on heavily compressed photos (block-edge ratio > 1.75), where 8×8
+JPEG blocks look like small marks.
+
+### Construct checks (score change after synthetic edits)
+
+| Edit | Metric | v5.0 mean change (increased in) | v4.0 |
+|---|---|---|---|
+| six red 3 mm spots on the cheeks | blemishes | **+21.4** (8/9) | +13.6 (8/8) |
+| red 22 mm areas on both cheeks | redness | **+9.1** (9/9) | +2.9 (8/9) |
+| two brown 10 mm patches | pigmentation | **−0.9 (1/9)** | +17.5 (2/2 measured) |
+| twenty red 2–3 mm acne-like marks | spot candidates / red-toned | +6.1 / +6.2 (9/9) | — |
+
+**The brown-patch check fails in v5.0.** Debugging (`test-data/v5/try-construct.ts`)
+showed the added patch does reach the melanin map, but in an uncontrolled
+photo that map also carries 5–16 units of lighting and sheen variation at
+5–20 mm, so the face's own robust floor (2.5 × spread) rises above a patch
+this faint and broad. Narrowing the shadow-fold mask (2 mm scale) stopped it
+cutting out the patch, which was necessary but not sufficient. Small dark
+spots are found (as blemishes); faint patches about 1 cm and larger are not.
+This is listed under limitations and in the public explanation.
+
+### Extensions (v5.0)
+
+| | Result |
+|---|---|
+| Apparent age (FairFace) | ranges 20–29 to 30–49, probability 0.69–0.90; lower end moves by 0–10 years (one age bin) with mirror, rescaling, re-encoding or JPEG q30, not with noise, darkening or rotation |
+| Spot candidates | 0–10 per ordinary face; mean / max change 1.0–2.3 / 3–5 with harmless changes; withheld under JPEG q30 |
+| Acne count grade | level0 on all nine faces (P(level ≥ 1) 0–0.09); acne-like marks raise it by 0.28 on average (9/9) |
+| Skin-tone uniformity, pores, skin type, zones | not produced by v5 |
+
+### Analysis time (accepted reference photos, this machine)
+
+1.6–9.1 s, median **4.5 s** (server limit `SKIN_SCAN_TIMEOUT_MS`, default
+25 s). v4.0: median ≈ 4.6 s, maximum 6.9 s.
+
+## 3b. Earlier results: v4.0 compared with v3.5 (28 October 2026)
 
 Both versions were run with the same harness, on the same machine, one after
 the other (methodology 4.0.0 vs the shipped 3.5.0; 19 reference photos and
@@ -243,7 +377,10 @@ Design measures (see docs/SCORING.md):
   from luminance *ratios*.
 - Colour metrics are relative to the person's own skin; texture uses
   relative contrast with the camera-noise contribution removed (noise is
-  relatively larger on darker skin).
+  relatively larger on darker skin). In v5 every colour measurement is the
+  excess over the surrounding skin beyond a floor set by this photo's noise
+  and this face's own variability, in melanin / hemoglobin optical density,
+  so no threshold refers to a skin-tone norm.
 - The segmenter, whose model card reports lower accuracy on the darkest
   Monk tones (IoU 68% vs 77%), is only used to *veto* non-skin pixels; the
   analysed regions come from the landmark model (skin-tone error spread
@@ -260,33 +397,54 @@ skin tones is therefore **not yet demonstrated** and is the first priority for
 the next evaluation round (below). (v4.0 re-ran this check: same groups,
 same conclusion. The public pages no longer claim otherwise.)
 
+v5.0 (December 2026): ITA° is now computed from white-balanced diffuse skin,
+which places two accepted subjects (S3, S7) in the brown group (−30° to
+10°); their results and confidence are in line with the others (§3). No
+accepted subject falls in the dark group (< −30°), so the conclusion above
+stands: fairness across the full range is **not yet demonstrated**.
+
 ## 5. Known limitations
 
+- **Faint, broad brown patches (v5.0):** low-contrast patches about 1 cm
+  and larger are not captured: the melanin map of an uncontrolled photo
+  varies as much at that scale with lighting and sheen (§3, construct
+  checks). Small dark spots are found.
+- **Redness is local (v5.0):** redness that stands out from the surrounding
+  skin is measured; redness spread evenly across the whole face is not.
+- **Spot counts are coarse (v5.0):** borderline spots come and go with
+  re-compression (blemishes mean change up to 7.6, max 20); spots are
+  withheld on heavily compressed photos.
+- **Stubble (v5.0):** detection of beard stubble is conservative; a light
+  stubble can be read as small dark spots or texture on the chin and jaw.
 - **Expression:** smiling creases the cheeks; folds look like darker or
   rougher skin. Pigmentation, texture and under-eye confidence are reduced
-  when a smile is detected and pigmentation is usually withheld. All reference
-  portraits were smiling, so pigmentation could not be evaluated on neutral
-  faces.
+  when a smile is detected. All reference portraits were smiling, so the
+  metrics have not been evaluated on neutral faces.
 - **Studio portraits only:** the reference photos are professional portraits;
   phone selfies (wide-angle distortion, HDR processing, beauty modes) still
   need to be tested.
 - **Calibration is provisional** (small set, no expert ratings).
-- **Beauty-filter detection** needs ≥ 3 px/mm of face detail; on very
-  low-resolution photos smoothing filters can pass undetected (texture is
-  then withheld for low resolution anyway).
+- **Beauty-filter detection** needs ≥ 2.6 px/mm of face detail (v5.0); on
+  very low-resolution photos smoothing filters can pass undetected (texture
+  is then withheld for low resolution anyway). Heavily JPEG-compressed photos
+  are not called "filtered" (compression also removes fine detail); their
+  spots are withheld instead.
 - **Shine** depends on the light source; **under-eye darkness** cannot be
-  separated from overhead shadows — both are capped at moderate confidence.
+  separated from overhead shadows — both start from a lower confidence
+  (v5.0 base 0.78 and 0.82; capped at moderate in v4.0), and under-eye
+  confidence falls with uneven light and smiling.
 - **Group photos with small faces** are reported as "no face" rather than
   "multiple faces" (the detector is tuned for selfie-distance faces).
 - **Pore visibility was removed** after evaluation: it changed by up to 17
   points with mild camera noise and ±15 with compression or rotation.
-- **Heavily compressed photos:** JPEG block artefacts at quality ~30 raise
-  pigmentation by up to 20 points (§3). Uploads from the app are re-encoded
+- **Heavily compressed photos:** JPEG block artefacts at quality ~30 move
+  pigmentation by up to 20 points (§3; mean 7.8 in v5.0). Uploads from the app are re-encoded
   at quality 0.85–0.92, so this needs a photo that was already heavily
   compressed (for example forwarded several times through messaging apps).
-- **Skin-tone uniformity is off** (§3): it did not respond to added pigment
-  patches and rated every reference face "variable".
-- **Zones are noisier than the face-wide scores:** a zone summarises 20–500 mm²
+- **Skin-tone uniformity is off** (§3b): it did not respond to added pigment
+  patches and rated every reference face "variable". v5.0 does not produce
+  it, nor pores, skin type or zones.
+- **Zones (v4.0 only) are noisier than the face-wide scores:** a zone summarises 20–500 mm²
   of skin, so one highlight or spot can move it a lot (for example a
   specular highlight on the nose tip gives that zone a shine score of 100).
   Zone confidence is reduced for small zones, but zone scores are best read

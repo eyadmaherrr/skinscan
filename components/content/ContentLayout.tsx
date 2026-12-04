@@ -171,7 +171,7 @@ export default function ContentLayout({ locale, data, children }: ContentLayoutP
               <p>
                 {isAr
                   ? 'التقط صورة واضحة لوجهك واحصل على تقرير تشريحي فوري بالذكاء الاصطناعي خلال ثوانٍ معدودة دون حفظ صورتك.'
-                  : 'Take a clear facial photo and receive instant regional AI insights across 24 anatomical facial zones with zero photo storage.'}
+                  : 'Take a clear facial photo and see, region by region, what the AI measured — your photo is never stored.'}
               </p>
             </div>
             <div className="ctaButtons">

@@ -9,86 +9,95 @@ Browser                                    Server (Node.js, /api/skin-scan)
 ───────                                    ───────────────────────────────────────────
 Landing → tips + consent                   rate limit (per IP hash) → size/type checks
   → camera (oval guide) or upload          → concurrency slot → deadline
-  → resize ≤ 2560 px, re-encode JPEG       → lib/skin-analysis (pipeline below)
+  → resize ≤ 2560 px, re-encode JPEG       → lib/vision-v5 (pipeline below)
     (drops EXIF/GPS metadata)              → JSON: scores, confidence, explanations,
   → POST multipart "image"  ───────────▶     region outlines  (Cache-Control: no-store)
   ◀─────────────── results / retake advice  image bytes are discarded after the request
 ```
 
-## Pipeline: Dr Maher Vision AI v4.0 (`lib/skin-analysis/`)
+## Pipeline: Dr Maher Vision AI v5.0 (`lib/vision-v5/`)
+
+v5 (methodology 5.0.0, December 2026) is a new engine written from scratch;
+it shares no measurement code with v4. The API serves v5. The v4 engine
+(`lib/skin-analysis/`) stays in the repository, unused by the API, for
+comparison (`npm run evaluate -- --engine v4`) and rollback; see ADR-019.
 
 ```
-IMAGE INGESTION (image/decode.ts)
-   │  magic-byte sniff, sharp decode with pixel limit, EXIF orientation, sRGB, ≤ 2560 px
-FACE DETECTION (face-detection.ts)
-   │  MediaPipe BlazeFace SSD + weighted NMS; reject no-face or multiple prominent faces
-LANDMARK DETECTION (landmarks.ts)
-   │  MediaPipe Face Mesh V2, 478 points in two passes; presence & bounds check
-FACE ALIGNMENT & GEOMETRY (alignment.ts, quality.ts)
-   │  re-orient eyes horizontal, scale to ≤ 320 px IOD (≈ 5.1 px/mm, the calibrated range),
-   │  px/mm from the 63 mm mean IOD, 3-D head pose; gate off-angle, small or cropped faces
-SEGMENTATION & SKIN MASKS (segmentation.ts, regions.ts, skin-mask.ts)
-   │  MediaPipe Selfie Multiclass Segmentation used only to veto hair, accessories,
-   │  clothes and background; measurement regions placed from the landmarks
+DECODE (decode.ts)
+   │  magic-byte sniff, pixel limit read from the header before decoding, EXIF
+   │  orientation, alpha on white, Lanczos downscale to ≤ 2560 px, sRGB
+FACE DETECTION (face-models.ts: detectFaces)
+   │  MediaPipe BlazeFace short-range on the letterboxed photo (centre-crop fallback),
+   │  weighted NMS; no face → retake
+478 LANDMARKS (face-models.ts: faceMesh)
+   │  MediaPipe Face Mesh V2, two passes (detector box, then the mesh's own box);
+   │  presence < 0.5 → retake
+CANONICAL FACE FRAME (frame.ts)
+   │  eyes level, ≤ 320 px between the irises (≈ 5.1 px/mm at the 63 mm mean),
+   │  1.4 IOD either side, 1.3 above and 2.3 below the eyes
+FACE PARSING VETO (face-models.ts: parseFace → anatomy.ts)
+   │  MediaPipe Selfie Multiclass only removes hair, accessories, clothes, background;
+   │  it never decides on its own what is skin
+ANATOMY (anatomy.ts)
+   │  nine non-overlapping regions from the landmarks (forehead, nose, cheeks, chin,
+   │  under-eye bands, jaw sides); eyes, brows, lips and nostrils excluded with margins
+SKIN OPTICS (optics.ts)
+   │  eye-white white balance → surface reflection removed per pixel (dichromatic
+   │  model) → optical densities → melanin / hemoglobin / shading unmixing → shading
+   │  left in the colour maps measured on this face and removed
 QUALITY GATE (quality.ts)
-   │  exposure (clipping, eye whites, noise), lighting balance, sharpness, filters,
-   │  glasses, occlusion, coverage → reject with retake advice, or quality factors
-METRICS (metrics/*.ts)
-   │  exposure-normalised CIELAB / log-luminance measurements: pigmentation, redness,
-   │  texture, blemishes, shine, under-eye darkness (raw values in physical units)
-CALIBRATION & CONFIDENCE (scoring.ts, confidence.ts)
-   │  0–100 visibility index; confidence from quality factors × coverage; < 0.40 withheld
-ANATOMICAL ZONES (regions-v3.ts, aggregation-v3.ts, quality-v3.ts)
-   │  27 mutually exclusive zones; each metric's per-pixel evidence summarised per zone
-   │  with the same statistic, calibration and confidence rules (never scored when the
-   │  face-wide score was withheld)
-EXTENSIONS (extensions/*.ts)
-   │  spot & acne-like candidates, apparent age (FairFace), skin-tone uniformity
-HEATMAPS & EXPLANATIONS (extensions/projection.ts, explain.ts, text.ts)
-   │  calibrated heatmaps + bilingual (English & Arabic) plain-language explanations
+   │  face count, size, framing, pose, eyewear, exposure, colour, sharpness, lighting
+   │  balance, filters/heavy edits, occlusion → retake advice; otherwise quality factors
+MEASUREMENTS (measure.ts)
+   │  pigmentation (local melanin excess), redness (local hemoglobin excess), texture
+   │  (0.15–0.9 mm shading relief, noise-corrected), blemishes (scale-space spots),
+   │  shine (visible highlights), under-eye darkness (vs. the upper cheek)
+CALIBRATION & CONFIDENCE (calibration.ts)
+   │  five anchors per metric → 0–100; confidence = base × photo-condition factors ×
+   │  coverage; < 0.40 withheld with the main reason; spots also withheld on
+   │  heavily JPEG-compressed photos (8×8 blocks look like marks)
+REPORT (index.ts, render.ts, text.ts, age.ts)
+   │  bilingual explanations, region outlines, heat maps, spot list and experimental
+   │  count grade, apparent age (FairFace), photo notes
 ```
 
-`index.ts` orchestrates the stages, yields to the event loop between heavy operations,
-and enforces the scan deadline.
+`index.ts` runs the stages in order, yields to the event loop between them
+and checks the scan deadline after each.
 
 ### Module responsibilities
 
 | File | Responsibility |
 |---|---|
-| `types.ts`, `types-v3.ts` | Public API types (ScanSuccess, RegionReportV3, DetailedV3PipelineResult) |
-| `errors.ts` | `ScanError` codes, retake reasons, and bilingual advice |
-| `image/decode.ts` | Safe decoding, metadata stripping, and format sniffing |
-| `image/color.ts` | sRGB → linear → CIELAB, ITA (individual typology angle, evaluation only) |
-| `image/filters.ts` | Gaussian blur, cached blurs, morphology, noise estimation |
-| `image/detail.ts` | Noise-corrected band-pass contrast |
-| `image/warp.ts` | Affine resampling with anti-aliasing |
-| `models/runtime.ts` | ONNX Runtime CPU sessions, SHA-256 manifest verification |
-| `face-detection.ts`, `landmarks.ts`, `segmentation.ts` | ONNX model pre/post-processing |
-| `alignment.ts`, `face-topology.ts` | 478-landmark indices and contours, face alignment crop |
-| `regions.ts`, `skin-mask.ts` | Measurement regions (forehead, nose, cheeks, chin, under-eyes, jaw) and usable-skin masks |
-| `quality.ts` | Quality gate and per-photo quality factors (incl. expression) |
-| `metrics/*.ts` | The six measurements; each returns its raw value, per-pixel map and analysed skin |
-| `scoring.ts`, `confidence.ts`, `explain.ts`, `text.ts` | Calibration anchors, confidence weighting, explanations |
-| `regions-v3.ts`, `quality-v3.ts` | 27 anatomical zones (mutually exclusive) and per-zone image quality |
-| `aggregation-v3.ts` | Zone results from the metrics' own evidence and confidence |
+| `version.ts` | Engine name and methodology version |
+| `decode.ts` | Safe decoding and format sniffing; `SUPPORTED_MIME_TYPES` |
+| `errors.ts` | `ScanError`, retake reasons and bilingual messages |
+| `models.ts` | ONNX Runtime sessions; SHA-256 check against `models/manifest.json` |
+| `face-models.ts` | Pre/post-processing of the detector, the mesh, the face parser |
+| `topology.ts` | Landmark indices (eyes, lids, brows, lips, nose, oval) |
+| `raster.ts` | Image planes, affine maps, blurs, masks, robust statistics, noise estimate |
+| `frame.ts` | Canonical face frame |
+| `anatomy.ts` | Regions, feature exclusions and the measurable skin mask |
+| `optics.ts` | White balance, surface reflection, melanin / hemoglobin / shading maps |
+| `quality.ts` | Quality gate, expression and pose, quality factors |
+| `measure.ts` | The six measurements and spot detection |
+| `calibration.ts` | Anchors, bands, confidence and withholding |
+| `render.ts` | Region outlines and heat maps in photo coordinates |
+| `age.ts` | Apparent age range (optional model) |
+| `text.ts` | English and Arabic wording |
+
 ### Replacing or adding a model
 
 A model is three things: the file in `models/`, its entry (with SHA-256) in
-`models/manifest.json`, and the pre/post-processing module that calls
-`runModel()`. To swap one:
+`models/manifest.json`, and the code in `lib/vision-v5/face-models.ts` (or
+`age.ts`) that prepares its input and reads its output. To swap one, update
+the file and manifest (`npm run verify-models`), adapt that code to the new
+input size, normalisation and outputs, then run `npm test` and
+`npm run evaluate` and compare with docs/TESTING.md.
 
-1. Put the new `.onnx` in `models/` and update `manifest.json` (use
-   `scripts/convert/convert_models.py` for MediaPipe TFLite models, or add a
-   new entry by hand for an ONNX model; run `npm run verify-models`).
-2. Adapt the matching module (`face-detection.ts`, `landmarks.ts` or
-   `segmentation.ts`) to the new input size / normalisation / outputs.
-3. Run `npm test` and `npm run evaluate`, and compare `docs/TESTING.md`.
-
-Adding a metric: create `metrics/<name>.ts` returning a `MetricMeasurement`
-(raw value in a documented unit + reliability + coverage), add the key to
-`METRIC_KEYS`, calibration anchors (`scoring.ts`), quality weights
-(`confidence.ts`), labels and explanations, then evaluate it — and remove it
-again if it is not stable (as was done for pore visibility).
+Adding a metric: a function in `measure.ts` returning a `Measurement` (raw
+value in a documented unit, per-pixel map, per-region values, coverage), its
+anchors and confidence profile in `calibration.ts`, wording in `text.ts`,
+then an evaluation with a construct check — and removal if it is not stable.
 
 ## API
 
@@ -114,8 +123,8 @@ Success (200):
   "overallConfidence": 0.58,
   "imageQuality": { "acceptable": true, "notes": ["One side of your face was more brightly lit than the other."] },
   "regions": [{ "region": "forehead", "points": [[0.31, 0.22], …] }],
-  "engine": "Dr Maher Vision AI v4.0",
-  "methodologyVersion": "4.0.0"
+  "engine": "Dr Maher Vision AI v5.0",
+  "methodologyVersion": "5.0.0"
 }
 ```
 
@@ -138,26 +147,23 @@ Failure: `{ "success": false, "error": { "code", "message" },
 
 Model names and internal measurements are deliberately not part of the API.
 
-## Extension components (methodology 2.1 & 2.2)
+## Additional sections of the response
 
-```
-core pipeline ──────────────────▶ ctx (aligned face, masks, quality, spots)
-        │
-        ├─ extensions/acne.ts            spot candidates (+ jawline), Hessian fold filter, overlay data
-        ├─ extensions/acne-severity.ts   optional ResNet-50 classifier (SKINSCAN_ACNE_SEVERITY_MODEL)
-        ├─ extensions/pores.ts           task-specific gate, DoG pores, regional index, heat map
-        ├─ extensions/skin-age.ts        FairFace ViT-B/16 int8 ONNX apparent age range estimation (v2.2)
-        ├─ extensions/projection.ts      crop → photo coordinates, calibrated 0-100 metric heatmaps (v2.2)
-        └─ extensions/derm-foundation.ts optional HTTP client for services/derm-foundation
-```
+v5 fills these optional sections itself (no separate extension modules):
 
-`extensions/index.ts` runs them after the core metrics. Each is wrapped
-separately: a failure yields `status: "failed"` for that section only; the
-core analysis and other sections are returned unchanged. Spot detection is
-shared with the blemish metric (`ctx.spots`), so nothing is computed twice.
+| Section | v5 | Source |
+|---|---|---|
+| `acne` | spot list (2–5.6 mm, red or dark), counts per region, experimental count grade (`SKINSCAN_ACNE_LESIONS`, on by default) | `measure.ts: detectSpots`, `index.ts` |
+| `skinAge` | apparent age range when `SKINSCAN_SKIN_AGE` is on and the model is installed | `age.ts` (FairFace ViT-B/16) |
+| `heatmaps` | redness, pigmentation, texture, shine (only for reported scores) | `render.ts` |
+| `landmarks` | 478 points, normalised to the photo | `index.ts` |
+| `analysisQuality` | limitations shown with the results | `text.ts` |
+| `pores`, `skinToneUniformity`, `dermFoundation`, `regionsV3`, `v3`, `skinType` | not produced by v5 (the UI hides what is absent) | — |
 
-Models load through `getModelSession()` (cached per process) or `getOptionalSession()`.
-The Derm Foundation model runs in a separate self-hosted service because it is a ≈1.5 GB TensorFlow model.
+The count grade places the number of red-toned spots per half face on the
+Hayashi bands (≤ 5, 6–20, 21–50, > 50) with counting uncertainty; its
+confidence is capped at "moderate" and it is labelled experimental. It is
+withheld whenever the blemish score is withheld.
 
 ### Response additions (all optional, additive)
 
@@ -167,16 +173,9 @@ The Derm Foundation model runs in a separate self-hosted service because it is a
   "lesionCandidateCount": 4, "redToneCount": 0, "darkToneCount": 4,
   "lesions": [{ "x": 0.41, "y": 0.22, "r": 0.004, "tone": "dark", "region": "forehead" }],
   "regionalSummary": { "forehead": { "count": 3, "visible": true }, "jawL": { "count": 0, "visible": false } },
-  "severity": { "status": "disabled", "label": null, "scale": null, "probabilities": null },
+  "severity": { "status": "ok", "label": "level0", "method": "count_grader", "confidence": 0.5, "…": "…" },
   "explanation": "…", "limitations": ["…"]
 },
-"pores": {
-  "status": "ok" | "insufficient_quality" | …, "visibilityScore": 8, "scoreScale": "…",
-  "confidence": 0.42, "confidenceLabel": "low",
-  "regionalSummary": { "nose": 10, "forehead": 8 }, "heatmap": "data:image/png;base64,…",
-  "explanation": "…", "limitations": ["…"]
-},
-"dermFoundation": { "enabled": false, "featureExtractionStatus": "not_run", "downstreamTasks": [] },
 "analysisQuality": { "imageQuality": "acceptable", "limitations": ["…"] }
 ```
 

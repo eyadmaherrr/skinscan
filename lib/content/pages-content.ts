@@ -52,7 +52,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
         title: 'The Dr Maher Vision AI Initiative',
         paragraphs: [
           'In modern digital dermatology, commercial applications often rely on synthetic filters or black-box neural networks that hallucinate exaggerated skin flaws to sell cosmetics. Dr Maher Mahmoud initiated this project with a radically different mandate: uncompromising scientific honesty, local data privacy, and mathematical transparency.',
-          'Dr Maher Vision AI v4.0 uses established computer-vision and colour-measurement methods. It describes visible skin characteristics instead of diagnosing conditions, measures them on defined areas of the face, and checks image quality before calculating any score.',
+          'Dr Maher Vision AI v5.0 uses established computer-vision and colour-measurement methods. It describes visible skin characteristics instead of diagnosing conditions, measures them on defined areas of the face, and checks image quality before calculating any score.',
         ],
         callout: {
           type: 'privacy',
@@ -79,7 +79,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
       },
       {
         question: 'How do you ensure fairness across diverse skin tones?',
-        answer: 'Dr Maher Vision AI v4.0 is designed not to favour any skin tone: colour is measured against each person\'s own skin, exposure is normalised with the whites of the eyes, and no threshold depends on how light or dark the skin is. Fairness across every skin tone has not been fully demonstrated yet (the test photos so far range from very light to tan skin), and the scores are not clinically validated.',
+        answer: 'Dr Maher Vision AI v5.0 is designed not to favour any skin tone: colour is measured against each person\'s own skin, exposure is normalised with the whites of the eyes, and no threshold depends on how light or dark the skin is. Fairness across every skin tone has not been fully demonstrated yet (the test photos so far range from very light to tan skin), and the scores are not clinically validated.',
       },
     ],
   },
@@ -99,7 +99,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
         title: 'مبادرة Dr Maher Vision AI',
         paragraphs: [
           'في عالم تطبيقات العناية بالبشرة الحديثة، تعتمد الكثير من البرامج التجارية على فلاتر تجميلية أو شبكات عصبية غامضة تبالغ في إظهار عيوب البشرة لترويج المستحضرات. وجّه الدكتور ماهر محمود بتطوير هذا النظام وفق معايير مغايرة تمامًا: الأمانة العلمية المطلقة، حماية الخصوصية التامة، والشفافية الحسابية.',
-          'يعتمد محرك Dr Maher Vision AI v4.0 على أساليب معروفة في الرؤية الحاسوبية وقياس الألوان، ويصف الخصائص الظاهرة للبشرة دون تشخيص أي حالة، ويقيسها على مناطق محددة من الوجه بعد التحقق من جودة الصورة.',
+          'يعتمد محرك Dr Maher Vision AI v5.0 على أساليب معروفة في الرؤية الحاسوبية وقياس الألوان، ويصف الخصائص الظاهرة للبشرة دون تشخيص أي حالة، ويقيسها على مناطق محددة من الوجه بعد التحقق من جودة الصورة.',
         ],
         callout: {
           type: 'privacy',
@@ -126,7 +126,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
       },
       {
         question: 'كيف يضمن النظام العدالة وملاءمة درجات البشرة المختلفة؟',
-        answer: 'صُمم محرك Dr Maher Vision AI v4.0 بحيث لا ينحاز لأي لون بشرة: يُقاس اللون مقارنة ببشرة الشخص نفسه، وتُضبط الإضاءة باستخدام بياض العين، ولا تعتمد أي عتبة على درجة لون البشرة. لكن عدالته على كل درجات البشرة لم تثبت بالكامل بعد (صور الاختبار حتى الآن من البشرة شديدة الفتاحة إلى القمحية)، والنتائج غير معتمدة سريريًا.',
+        answer: 'صُمم محرك Dr Maher Vision AI v5.0 بحيث لا ينحاز لأي لون بشرة: يُقاس اللون مقارنة ببشرة الشخص نفسه، وتُضبط الإضاءة باستخدام بياض العين، ولا تعتمد أي عتبة على درجة لون البشرة. لكن عدالته على كل درجات البشرة لم تثبت بالكامل بعد (صور الاختبار حتى الآن من البشرة شديدة الفتاحة إلى القمحية)، والنتائج غير معتمدة سريريًا.',
       },
     ],
   },
@@ -136,9 +136,9 @@ export const HOW_IT_WORKS_CONTENT: Record<Locale, EducationalPageData> = {
   en: {
     slug: '/how-it-works',
     badge: 'Computer Vision Architecture',
-    title: 'How It Works — The 13-Stage Vision AI Pipeline',
-    subtitle: 'A transparent, step-by-step breakdown of how Dr Maher Vision AI v4.0 processes a facial photo, and when it withholds a score instead of guessing.',
-    lastUpdated: 'October 2026',
+    title: 'How It Works — Inside Dr Maher Vision AI v5.0',
+    subtitle: 'A step-by-step account of how Dr Maher Vision AI v5.0 measures a facial photo, and when it withholds a result instead of guessing.',
+    lastUpdated: 'December 2026',
     reviewer: 'Dr. Maher Mahmoud Clinics Engineering Team',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -146,58 +146,71 @@ export const HOW_IT_WORKS_CONTENT: Record<Locale, EducationalPageData> = {
     ],
     sections: [
       {
-        title: 'Stage 1–3: Image Ingestion, Exposure Gating & Face Localization',
+        title: 'Step 1: Receiving the Photo — In Memory Only',
         paragraphs: [
-          'When you capture or upload a photograph, the server ingests the raw image into volatile memory via Sharp. Linear sRGB color conversion is performed without compression loss. Before running any facial analysis, Stage 2 conducts pre-flight quality checks: measuring mean illuminance, over-exposure clipping (>250), crushed shadows (<15), and Laplacian gradient sharpness.',
-          'Once illumination passes, Stage 3 executes MediaPipe BlazeFace (a single-shot multi-box detector optimized for mobile selfies) to pinpoint the face bounding box and 6 key anchor coordinates. If multiple faces or no face are found, the scan halts immediately.',
+          'The photo is decoded in the server’s memory, turned upright from its camera orientation and limited in size. It is never written to disk, stored in a database or sent to another service, and it is discarded as soon as the analysis ends.',
         ],
       },
       {
-        title: 'Stage 4–6: 478 Landmark Regression, Expression Check & Alignment',
+        title: 'Step 2: Finding the Face and 478 Landmarks',
         paragraphs: [
-          'Stage 4 feeds the normalized face crop into the MediaPipe Face Mesh V2 model, extracting 478 3D facial landmarks with sub-millimeter precision, including dense eyelid, eyebrow, nasal, lip, and iris boundaries.',
-          'Stage 5 evaluates facial expression and facial muscle tension. By computing eye openness ratios, mouth aspect ratio (MAR), and lip corner displacement, the engine verifies whether the subject is holding a neutral expression. Excessive smiling or squinting causes skin folding that mimics premature wrinkles; if detected, the scan instructs the user to relax facial muscles.',
-          'Stage 6 applies Procrustes similarity transformation to rotate and scale the face to canonical frontal alignment with standard Interocular Distance (63mm standard human average).',
+          'MediaPipe BlazeFace finds the face; if there is no face or more than one, the scan stops and asks for a new photo. MediaPipe Face Mesh V2 then places 478 landmarks, including the irises, eyelids, brows, nose and lips. From them the engine reads the head pose, the smile and how open the eyes are.',
+          'The face is levelled on the eye line and scaled to a standard size. Because the distance between the irises is about 63 mm in adults, every later measurement is made in millimetres.',
         ],
       },
       {
-        title: 'Stage 7–8: Multi-Class Segmentation Veto & 24 Anatomical Regions',
+        title: 'Step 3: Where Skin Is Measured',
         paragraphs: [
-          'Stage 7 employs MediaPipe Selfie Multiclass Segmentation to distinguish hair, clothing, background, and eyeglasses. Dr Maher Vision AI v4.0 uses it only as a "veto": non-skin pixels are masked out, while the analysed areas are drawn from the face landmarks. The segmentation model is less accurate on the darkest skin tones, so it never decides on its own what counts as skin.',
-          'Stage 8 constructs 24 canonical, mutually exclusive anatomical facial regions (Forehead, Glabella, Cheeks, Periorbital zones, Nasolabial folds, Chin, etc.). Priority-based polygon clipping guarantees exactly zero pixel overlap between adjacent regions.',
+          'Regions are drawn from the landmarks: forehead, nose, left and right cheeks, chin, left and right jaw, and the two under-eye bands (from just below the lower lid to about a quarter of the eye distance below it). The cheeks start below the under-eye band and stop at the mouth corners, clear of the nasolabial fold. Eyes, brows, lips and nostrils are never measured, and regions never overlap.',
+          'MediaPipe’s Selfie Multiclass segmentation model only removes pixels it identifies as hair, clothing, glasses or background. It never decides on its own what counts as skin, because such models are less accurate on the darkest skin tones.',
+        ],
+      },
+      {
+        title: 'Step 4: Separating Pigment, Blood and Shadow',
+        paragraphs: [
+          'The photo is white-balanced from the whites of the eyes, so the colour of the light does not change the results. Light reflected by the skin’s surface (shine), which adds the same amount to every colour, is estimated and removed. Every remaining skin pixel is converted to optical density and separated into three maps — melanin, hemoglobin and shading — following the skin-colour model of Tsumura et al. Shading carries light and relief; the two colour maps carry pigment and blood colour.',
+        ],
+      },
+      {
+        title: 'Step 5: Checking the Photo Before Scoring',
+        paragraphs: [
+          'Before any score is calculated, the engine checks that the photo can support one. It asks for a retake when the face is too small or cut off, the head is turned or tilted, glasses or sunglasses cover the eye area, the photo is too dark, too bright, black-and-white or blurry, the light is strongly one-sided, a beauty filter or heavy editing is detected, or too much skin is covered.',
+        ],
+      },
+      {
+        title: 'Step 6: Six Measurements, Each with Its Own Confidence',
+        paragraphs: [
+          'Pigmentation and redness are the melanin and hemoglobin that stand out from the person’s own surrounding skin. Texture is fine relief (about 0.15–0.9 mm) on the shading map, with the camera’s noise subtracted. Blemishes are small round marks (about 2–5.6 mm) on the two colour maps. Shine is the share of skin with visible surface reflection, and under-eye darkness compares the under-eye band with the upper cheek on each side.',
+          'Each result gets its own confidence from the photo’s resolution, sharpness, noise, lighting, head pose, expression and how much skin could be measured. A result below 40% confidence is withheld, with the reason, instead of guessed. The report, in English or Arabic, shows where on the face each characteristic was seen.',
         ],
         callout: {
           type: 'clinical',
-          title: 'Zero Overlap Guarantee',
-          text: 'Every pixel of facial skin belongs to exactly one anatomical region. A blemish on the upper cheek is never double-counted in the lower cheek or infraorbital zone.',
+          title: 'Not a Diagnosis',
+          text: 'Scores describe how visible a characteristic is in this photo. They are calibrated on test photos, not clinically validated, and they do not diagnose any condition.',
         },
-      },
-      {
-        title: 'Stage 9–13: Quality Gating, Multi-Scale Feature Extraction & Synthesis',
-        paragraphs: [
-          'In Stage 9, each individual region undergoes independent quality assessment: local sharpness, exposure clipping, signal-to-noise ratio, and physical resolution in pixels per millimeter (px/mm).',
-          'Stages 10 and 11 compute spatial features: single-pass multiscale Difference-of-Gaussians (DoG) bandpass filters detect circular spots, while Hessian eigenvalue curvature matrices verify roundness. Pigmentation is measured via localized CIE L*a*b* delta, erythema via illumination-normalized a* channels, and shine via specular luminance reflection.',
-          'Stages 12 and 13 aggregate regional measurements into area-weighted overall scores and generate a deterministic, bilingual clinical report.',
-        ],
       },
     ],
     faqs: [
       {
         question: 'Why doesn’t Dr Maher Vision AI use generative AI (LLMs/Diffusion) to guess skin conditions?',
-        answer: 'Generative models hallucinate plausible-looking details that do not exist in reality. For a medical clinic, hallucination is dangerous. We rely solely on deterministic, explainable computer vision signal processing.',
+        answer: 'Generative models can invent plausible-looking details that are not in the photo. For a medical clinic that is not acceptable, so the engine relies only on measurements that can be explained and repeated.',
       },
       {
-        question: 'How fast is the 13-stage pipeline?',
-        answer: 'Thanks to single-pass whole-face filtering and cached Gaussian convolutions (getCachedBlur), the entire 13-stage pipeline runs in under 1.8 seconds on standard server CPUs.',
+        question: 'Which AI models does it use?',
+        answer: 'Three open models from Google’s MediaPipe — BlazeFace for face detection, Face Mesh V2 for the 478 landmarks and Selfie Multiclass for segmentation — plus, for the optional apparent-age estimate, a Vision Transformer trained on FairFace. All are licensed for commercial use and run on the clinic’s own server with ONNX Runtime.',
+      },
+      {
+        question: 'How long does an analysis take?',
+        answer: 'Usually about 5 seconds on a standard server CPU, and no more than about 10. Nothing is kept afterwards.',
       },
     ],
   },
   ar: {
     slug: '/how-it-works',
     badge: 'معمارية الرؤية الحاسوبية',
-    title: 'كيف يعمل الفحص — مسار الذكاء الاصطناعي ذو 13 مرحلة',
-    subtitle: 'شرح مفصل خطوة بخطوة لكيفية معالجة Dr Maher Vision AI v4.0 لصورة الوجه، ومتى يمتنع عن إعطاء نتيجة بدلًا من التخمين.',
-    lastUpdated: 'أكتوبر 2026',
+    title: 'كيف يعمل الفحص — داخل Dr Maher Vision AI v5.0',
+    subtitle: 'شرح خطوة بخطوة لكيفية قياس Dr Maher Vision AI v5.0 لصورة الوجه، ومتى يمتنع عن إعطاء نتيجة بدلًا من التخمين.',
+    lastUpdated: 'ديسمبر 2026',
     reviewer: 'الفريق الهندسي لعيادات د. ماهر محمود',
     breadcrumbs: [
       { name: 'الرئيسية', path: '/' },
@@ -205,49 +218,62 @@ export const HOW_IT_WORKS_CONTENT: Record<Locale, EducationalPageData> = {
     ],
     sections: [
       {
-        title: 'المراحل 1–3: استقبال الصورة، فحص الإضاءة وتحديد الوجه',
+        title: 'الخطوة 1: استقبال الصورة — في الذاكرة فقط',
         paragraphs: [
-          'عند التقاط الصورة أو رفعها، يستقبل الخادم بيانات الصورة في الذاكرة المؤقتة عبر محرك Sharp مع تحويل لوني خطي دقيق. قبل أي فحص، تنفذ المرحلة الثانية فحوصات صارمة لجودة الصورة: قياس متوسط الإضاءة، منع احتراق الإضاءة البيضاء (>250) أو تعتيم الظلال (<15)، وقياس حدة التدرجات لمنع الصور المهتزة.',
-          'عقب اجتياز شروط الإضاءة، تشغل المرحلة الثالثة نموذج MediaPipe BlazeFace لرصد إطار الوجه و6 نقاط مرجعية رئيسية. في حال وجود وجوه متعددة أو عدم وضوح الوجه، يتوقف الفحص فورًا لحماية دقة النتائج.',
+          'تُفك الصورة في ذاكرة الخادم، وتُعدل وضعيتها بحسب اتجاه الكاميرا، ويُحدد حجمها. لا تُكتب الصورة على القرص ولا تُخزن في قاعدة بيانات ولا تُرسل إلى أي خدمة أخرى، وتُحذف فور انتهاء التحليل.',
         ],
       },
       {
-        title: 'المراحل 4–6: استخراج 478 نقطة تشريحية، ضبط التعبيرات والمحاذاة',
+        title: 'الخطوة 2: تحديد الوجه و478 نقطة تشريحية',
         paragraphs: [
-          'تغذي المرحلة الرابعة الوجه المستقطع إلى نموذج MediaPipe Face Mesh V2 لاستخراج 478 نقطة ثلاثية الأبعاد بدقة تحت المليمترية تشمل تفاصيل الجفون، الحواجب، الأنف، الشفاه، ومحيط قزحية العين.',
-          'تقيم المرحلة الخامسة انقباض عضلات الوجه؛ فإذا كان الشخص يبتسم بقوة أو يغمض عينيه، يؤدي ذلك إلى طيات جلدية مؤقتة تحاكي التجاعيد المبكرة. عند رصد ذلك، يطلب النظام بلطف استرخاء عضلات الوجه.',
-          'تطبق المرحلة السادسة محاذاة هندسية دقيقة لتدوير الوجه إلى الوضعية الأمامية القياسية مع توحيد المسافة بين العينين (63 ملم كمتوسط بشري قياسي).',
+          'يرصد نموذج MediaPipe BlazeFace الوجه؛ وإذا لم يوجد وجه أو وُجد أكثر من وجه، يتوقف الفحص ويطلب صورة جديدة. ثم يضع نموذج MediaPipe Face Mesh V2 عدد 478 نقطة تشريحية تشمل القزحيتين والجفون والحواجب والأنف والشفاه، ومنها يقرأ المحرك وضعية الرأس والابتسامة ومدى انفتاح العينين.',
+          'يُعدَّل الوجه ليستوي على خط العينين ويُوحَّد حجمه. ولأن المسافة بين القزحيتين نحو 63 مم لدى البالغين، تُجرى كل القياسات التالية بالمليمتر.',
         ],
       },
       {
-        title: 'المراحل 7–8: عزل الشعر والنظارات وتقسيم 24 منطقة تشريحية',
+        title: 'الخطوة 3: أين يُقاس الجلد',
         paragraphs: [
-          'تستخدم المرحلة السابعة نموذج MediaPipe Selfie Multiclass لعزل الشعر والملابس والنظارات والخلفية، مع الحفاظ على حدود البشرة المستخرجة من النقاط التشريحية لحماية أصحاب البشرة الداكنة من التآكل الخاطئ للحواف.',
-          'تقسم المرحلة الثامنة الوجه إلى 24 منطقة تشريحية قانونية مستقلة (الجبهة، الخدود، محيط العينين، طيات الأنف والشفاه، الذقن، إلخ)، مع تطبيق أسبقية هندسية تضمن صفر بكسل تداخل بين المناطق المتجاورة.',
+          'تُرسم المناطق من النقاط التشريحية: الجبهة، والأنف، والوجنتان اليمنى واليسرى، والذقن، والفك الأيمن والأيسر، وشريطا ما تحت العينين (من أسفل الجفن السفلي مباشرة إلى نحو ربع المسافة بين العينين أسفله). تبدأ الوجنتان أسفل شريط ما تحت العين وتتوقفان عند زاويتي الفم بعيدًا عن الطية الأنفية الشفوية. لا تُقاس العينان والحاجبان والشفتان وفتحتا الأنف أبدًا، ولا تتداخل المناطق مطلقًا.',
+          'يقتصر دور نموذج MediaPipe Selfie Multiclass على استبعاد البكسلات التي يحددها شعرًا أو ملابس أو نظارات أو خلفية، ولا يقرر وحده ما يُعد جلدًا، لأن هذه النماذج أقل دقة مع البشرة الأغمق.',
+        ],
+      },
+      {
+        title: 'الخطوة 4: فصل الصبغة عن الدم والظل',
+        paragraphs: [
+          'تُضبط ألوان الصورة اعتمادًا على بياض العينين، فلا يغيّر لون الإضاءة النتائج. ويُقدَّر الضوء المنعكس عن سطح الجلد (اللمعان) — الذي يضيف القدر نفسه إلى كل الألوان — ويُزال. ثم يُحوَّل كل بكسل متبقٍ من الجلد إلى كثافة ضوئية ويُفصل إلى ثلاث خرائط — الميلانين والهيموغلوبين والتظليل — وفق نموذج لون الجلد لـ Tsumura وزملائه. يحمل التظليل الضوء والتضاريس، وتحمل خريطتا اللون الصبغة ولون الدم.',
+        ],
+      },
+      {
+        title: 'الخطوة 5: فحص الصورة قبل حساب النتائج',
+        paragraphs: [
+          'قبل حساب أي نتيجة، يتحقق المحرك من أن الصورة تسمح بذلك. ويطلب إعادة التصوير إذا كان الوجه صغيرًا جدًا أو مقصوصًا، أو الرأس ملتفتًا أو مائلًا، أو غطت النظارات الطبية أو الشمسية منطقة العينين، أو كانت الصورة شديدة الظلام أو السطوع أو بالأبيض والأسود أو ضبابية، أو كانت الإضاءة جانبية بقوة، أو رُصد فلتر تجميل أو تعديل كثيف، أو كان جزء كبير من الجلد مغطى.',
+        ],
+      },
+      {
+        title: 'الخطوة 6: ستة قياسات، لكل منها ثقته الخاصة',
+        paragraphs: [
+          'التصبغ والاحمرار هما الميلانين والهيموغلوبين البارزان مقارنة ببشرة الشخص المحيطة نفسها. والملمس هو التضاريس الدقيقة (نحو 0.15–0.9 مم) في خريطة التظليل بعد طرح ضوضاء الكاميرا. والبقع علامات صغيرة مستديرة (نحو 2–5.6 مم) في خريطتي اللون. واللمعان هو نسبة الجلد ذات الانعكاس السطحي الظاهر، أما الهالات فتقارن شريط ما تحت العين بأعلى الوجنة في كل جانب.',
+          'لكل نتيجة ثقتها الخاصة بحسب دقة الصورة ووضوحها وضوضائها وإضاءتها ووضعية الرأس وتعبير الوجه ومقدار الجلد الذي أمكن قياسه. وتُحجب أي نتيجة تقل ثقتها عن 40% مع ذكر السبب بدلًا من التخمين. ويعرض التقرير، بالعربية أو الإنجليزية، أين ظهرت كل خاصية على الوجه.',
         ],
         callout: {
           type: 'clinical',
-          title: 'ضمان عدم تداخل المناطق',
-          text: 'كل بكسل من بشرة الوجه ينتمي لمنطقة تشريحية واحدة فقط. لا يمكن أن تُحسب بقعة في أعلى الخد مرتين في منطقة الخد السفلي أو تحت العين.',
+          title: 'ليس تشخيصًا',
+          text: 'تصف النتائج مدى ظهور الخاصية في هذه الصورة. وهي معايرة على صور اختبار وليست مُثبتة سريريًا، ولا تشخّص أي حالة.',
         },
-      },
-      {
-        title: 'المراحل 9–13: الفحص الموضعي، استخراج الخصائص وإصدار التقرير',
-        paragraphs: [
-          'في المرحلة التاسعة، تخضع كل منطقة لتقييم جودة مستقل: الحدة الموضعية، نسبة الإشارة إلى التشويش، والدقة البصرية بالبكسل لكل مليمتر.',
-          'تستخرج المرحلتان العاشرة والحادية عشرة المقاييس عبر مرشحات الفرق بين غاوسيان (DoG) متعددة النطاقات لرصد البقع، مع مصفوفة هيسي للتأكد من الاستدارة. ويُقاس التصبغ بفروق الفضاء اللوني CIE L*a*b*، والاحمرار عبر قناة a* المعايرة، واللمعان برصد الانعكاسات البصرية.',
-          'تجمع المرحلتان الثانية عشرة والثالثة عشرة القياسات وترجحها بالمساحة لإصدار تقرير ثنائي اللغة فوري وموثوق.',
-        ],
       },
     ],
     faqs: [
       {
         question: 'لماذا لا يستخدم النظام نماذج توليدية (Generative AI) لتخمين مشاكل البشرة؟',
-        answer: 'النماذج التوليدية تختلق تفاصيل غير موجودة بالواقع (Hallucinations). في المجال الطبي لعيادات الجلدية، هذا غير مقبول علميًا. نحن نعتمد حصرًا على معالجة الإشارات والرؤية الحاسوبية القطعية والقابلة للتفسير.',
+        answer: 'قد تختلق النماذج التوليدية تفاصيل تبدو مقنعة وهي غير موجودة في الصورة، وهذا غير مقبول في عيادة طبية؛ لذلك يعتمد المحرك فقط على قياسات يمكن تفسيرها وتكرارها.',
       },
       {
-        question: 'ما هي سرعة إنجاز الفحص ذي الـ 13 مرحلة؟',
-        answer: 'بفضل مرشحات الوجه الموحدة والتخزين المؤقت للعمليات الحسابية، يكتمل المسار بالكامل في أقل من 1.8 ثانية على معالجات السيرفر العادية.',
+        question: 'ما نماذج الذكاء الاصطناعي المستخدمة؟',
+        answer: 'ثلاثة نماذج مفتوحة من MediaPipe التابعة لـ Google — BlazeFace لتحديد الوجه، وFace Mesh V2 للنقاط التشريحية الـ 478، وSelfie Multiclass للتجزئة — إضافة إلى محول رؤية (Vision Transformer) مدرب على FairFace لتقدير العمر الظاهري الاختياري. جميعها مرخصة للاستخدام التجاري وتعمل على خادم العيادة نفسه عبر ONNX Runtime.',
+      },
+      {
+        question: 'كم يستغرق التحليل؟',
+        answer: 'نحو 5 ثوانٍ عادةً على معالج خادم عادي، ولا تزيد على 10 ثوانٍ تقريبًا، ولا يُحتفظ بشيء بعد ذلك.',
       },
     ],
   },
@@ -257,9 +283,9 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
   en: {
     slug: '/features',
     badge: 'Anatomical Precision',
-    title: '24 Anatomical Regions & 6 Skin Characteristics',
-    subtitle: 'Different areas of the face behave differently. Dr Maher Vision AI v4.0 measures each characteristic once, then shows zone by zone where on the face it was seen.',
-    lastUpdated: 'October 2026',
+    title: '9 Facial Regions & 6 Skin Characteristics',
+    subtitle: 'Different areas of the face behave differently. Dr Maher Vision AI v5.0 measures each characteristic once, then shows region by region where on the face it was seen.',
+    lastUpdated: 'December 2026',
     reviewer: 'Dr. Maher Mahmoud, Consultant Dermatologist',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -267,57 +293,55 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
     ],
     sections: [
       {
-        title: 'The 24 Canonical Facial Regions',
+        title: 'The Measured Facial Regions',
         paragraphs: [
-          'Unlike generic beauty apps that apply a broad blur filter over the entire face, Dr Maher Vision AI v4.0 reports its findings over 24 distinct anatomical zones with landmark-governed boundaries:',
+          'Dr Maher Vision AI v5.0 draws its regions for each face from 478 landmarks, so they follow the shape of that face:',
         ],
         bulletPoints: [
-          'Upper Forehead (Left, Center, Right): Sun-exposed zones prone to actinic changes and dehydration lines.',
-          'Glabella: The central frown region between the eyebrows.',
-          'Periorbital Skin (Left & Right Upper Eyelids, Under-Eye Infraorbital, Crow’s Feet): Extremely delicate 0.5mm skin vulnerable to dark circles and fine lines.',
-          'Cheeks (Upper Malar, Medial, Lower Buccal on Left & Right): High sebaceous gland density, vascular flushing, and blemish localization.',
-          'Nasal Complex (Bridge & Tip): Prime focal points for sebaceous filaments, shine, and erythema.',
-          'Nasolabial Folds (Left & Right): Dynamic expression lines and localized redness folds.',
-          'Perioral & Lower Face (Upper Lip Skin, Lower Lip Skin, Chin Center, Left & Right Jawline, Submental Neck): Hormonal blemish zones and skin laxity indicators.',
+          'Forehead: the skin above the brows; hair covering it is left out.',
+          'Nose: the bridge and tip, not the nostrils.',
+          'Left and right cheeks: below the under-eye band, stopping at the mouth corners and clear of the nasolabial fold.',
+          'Chin, left jaw and right jaw: the lower face; a beard or stubble is detected and left out.',
+          'Left and right under-eye bands: from just below the lower lid to about a quarter of the eye distance below it.',
         ],
       },
       {
-        title: 'The 7 Analyzed Skin Characteristics',
+        title: 'The 6 Analysed Skin Characteristics',
         paragraphs: [
-          'Each region is evaluated across six core visible dermatological dimensions:',
+          'Each characteristic is measured once, over the regions where it can be measured reliably:',
         ],
         bulletPoints: [
-          '1. Visual Spot Candidates & Blemishes: Multi-scale Hessian blob detection mapped to Hayashi severity bands.',
-          '2. Facial Redness & Erythema: Illumination-normalized a* chrominance measuring capillary perfusion.',
-          '3. Pigmentation & Melanin Distribution: Localized L* contrast detecting solar lentigines and uneven tone.',
-          '4. Skin Surface Texture: Microrelief gradient sharpness and stratum corneum roughness.',
-          '5. Skin Shine & Sebum Reflection: Specular highlight clustering distinguishing healthy glow from excess sebum.',
-          '6. Under-Eye Darkness: Infraorbital L* differential measuring periorbital hyperpigmentation and vascular pooling.',
+          '1. Spots & Blemishes: small red-toned or darker marks (about 2–5.6 mm) found on the blood-colour and pigment maps.',
+          '2. Redness: blood colour (hemoglobin) that stands out from your own surrounding skin.',
+          '3. Pigmentation: melanin that stands out from your own surrounding skin — sun spots, freckles, darker patches.',
+          '4. Texture: fine relief of about 0.15–0.9 mm, with the camera’s noise subtracted.',
+          '5. Shine: the share of skin showing visible surface reflection, weighted towards the T-zone.',
+          '6. Under-Eye Darkness: the under-eye band compared with the upper cheek, and whether pigment, blood or shadow contributes most.',
         ],
         callout: {
           type: 'info',
-          title: 'Explicit Unavailable Status Codes',
-          text: 'If a region is obscured by hair, shadowed by lighting, or below optical resolution, it is transparently reported as unavailable (e.g. low_resolution, insufficient_quality) rather than displaying a fake score of zero.',
+          title: 'Unavailable Instead of Invented',
+          text: 'If a region is covered by hair, too small in the photo, or the photo cannot support a result, it is reported as unavailable with the reason — never as a made-up score.',
         },
       },
     ],
     faqs: [
       {
-        question: 'Why is zero overlap between regions important?',
-        answer: 'Zero overlap prevents double-counting features and ensures area-weighted aggregation across the face is mathematically sound and reproducible.',
+        question: 'Why do the regions never overlap?',
+        answer: 'Every measured pixel belongs to one region only, so nothing is counted twice and each region’s result can be reproduced.',
       },
       {
-        question: 'Can the 24 regions be customized for different face shapes?',
-        answer: 'Yes. The 24 regions are dynamically reconstructed for each individual face from 478 MediaPipe landmark coordinates, adapting perfectly to oval, round, square, or heart-shaped facial anatomies.',
+        question: 'Do the regions adapt to different face shapes?',
+        answer: 'Yes. They are rebuilt for every face from its 478 landmarks, with distances measured in units of the eye distance, so they follow oval, round, square and heart-shaped faces alike.',
       },
     ],
   },
   ar: {
     slug: '/features',
     badge: 'دقة تشريحية متقدمة',
-    title: '24 منطقة تشريحية و6 مقاييس لبشرة الوجه',
-    subtitle: 'تختلف مناطق الوجه في خصائصها. يقيس محرك Dr Maher Vision AI v4.0 كل خاصية مرة واحدة، ثم يوضح منطقة بمنطقة أين ظهرت على الوجه.',
-    lastUpdated: 'أكتوبر 2026',
+    title: '9 مناطق للوجه و6 خصائص للبشرة',
+    subtitle: 'تختلف مناطق الوجه في خصائصها. يقيس محرك Dr Maher Vision AI v5.0 كل خاصية مرة واحدة، ثم يوضح منطقة بمنطقة أين ظهرت على الوجه.',
+    lastUpdated: 'ديسمبر 2026',
     reviewer: 'د. ماهر محمود، استشاري الأمراض الجلدية',
     breadcrumbs: [
       { name: 'الرئيسية', path: '/' },
@@ -325,48 +349,46 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
     ],
     sections: [
       {
-        title: 'المناطق التشريحية الـ 24 المعتمدة',
+        title: 'مناطق الوجه المقاسة',
         paragraphs: [
-          'على عكس تطبيقات التجميل العامة التي تطبق فلاتر سطحية على كامل الوجه، يعرض نظام Dr Maher Vision AI v4.0 نتائجه على 24 منطقة تشريحية محددة بنقاط الوجه:',
+          'يرسم محرك Dr Maher Vision AI v5.0 مناطقه لكل وجه من 478 نقطة تشريحية، فتتبع شكل ذلك الوجه:',
         ],
         bulletPoints: [
-          'الجبهة (أعلى الجبهة يسار، وسط، يمين): مناطق معرضة للشمس ولخطوط الجفاف السطحية.',
-          'منطقة ما بين الحاجبين (Glabella): مركز تعبيرات تقطيب الوجه.',
-          'محيط العينين (الجفون العلوية، تحت العينين، وزوايا العينين الخارجية): جلد رقيق جدًا (0.5 ملم) سريع التأثر بالهالات والخطوط.',
-          'الخدود (أعلى الوجنة، الخد الأوسط، الخد السفلي يمينًا ويسارًا): مناطق غنية بالغدد الدهنية والتورد الوعائي وظهور الحبوب.',
-          'منطقة الأنف (جسر الأنف ومقدمة الأنف): بؤرة رئيسية للدهون والمسام والاحمرار الشعيري.',
-          'طيات الأنف والشفاه (Nasolabial Folds): ثنايا التعبير الحركي وتراكم الاحمرار الموضعي.',
-          'محيط الفم والفك والرقبة (فوق الشفاه، تحت الشفاه، الذقن، خط الفك يسار ويمين، وأعلى الرقبة): مناطق ترتبط بالتغيرات الهرمونية.',
+          'الجبهة: الجلد فوق الحاجبين، مع استبعاد ما يغطيه الشعر.',
+          'الأنف: الجسر والطرف، دون فتحتي الأنف.',
+          'الوجنتان اليمنى واليسرى: أسفل شريط ما تحت العين، وتتوقفان عند زاويتي الفم بعيدًا عن الطية الأنفية الشفوية.',
+          'الذقن والفك الأيمن والأيسر: الجزء السفلي من الوجه؛ تُرصد اللحية أو الشعر النابت وتُستبعد.',
+          'شريطا ما تحت العينين: من أسفل الجفن السفلي مباشرة إلى نحو ربع المسافة بين العينين أسفله.',
         ],
       },
       {
         title: 'خصائص البشرة الست التي يتم تحليلها',
         paragraphs: [
-          'يتم فحص كل منطقة تشريحية عبر 7 أبعاد مظهرية أساسية:',
+          'تُقاس كل خاصية مرة واحدة على المناطق التي يمكن قياسها فيها بموثوقية:',
         ],
         bulletPoints: [
-          '1. بقع الوجه وآثار الحبوب: كشف موضعي للبقع الدائرية وتصنيفها وفق مقياس هاياشي.',
-          '2. احمرار الوجه والحمامى: قياس تدفق الدم السطحي عبر قناة a* المعايرة ضوئيًا.',
-          '3. التصبغات وتوزيع الميلانين: حساب تباين لون البشرة ورصد البقع الداكنة والتصبغات الشمسية.',
-          '4. ملمس البشرة والخشونة: قياس تدرجات سطح الجلد وتجانس الطبقة القرنية الخارجية.',
-          '5. لمعان البشرة وانعكاس الدهون: رصد الانعكاسات البصرية اللامعة والتفرقة بين النضارة والدهنية الزائدة.',
-          '6. الهالات السوداء ومحيط العين: قياس فرق الإضاءة تحت العين ورصد التصبغ والظلال الوعائية.',
+          '1. البقع والشوائب: علامات صغيرة مائلة للاحمرار أو أغمق (نحو 2–5.6 مم) تُرصد في خريطتي لون الدم والصبغة.',
+          '2. الاحمرار: لون الدم (الهيموغلوبين) البارز مقارنة ببشرتك المحيطة نفسها.',
+          '3. التصبغ: الميلانين البارز مقارنة ببشرتك المحيطة نفسها — بقع الشمس والنمش والبقع الداكنة.',
+          '4. الملمس: التضاريس الدقيقة بين 0.15 و0.9 مم تقريبًا بعد طرح ضوضاء الكاميرا.',
+          '5. اللمعان: نسبة الجلد ذات الانعكاس السطحي الظاهر، مع وزن أكبر لمنطقة T.',
+          '6. الهالات تحت العين: شريط ما تحت العين مقارنة بأعلى الوجنة، ومعرفة ما إذا كانت الصبغة أو الدم أو الظل هو المساهم الأكبر.',
         ],
         callout: {
           type: 'info',
-          title: 'الشفافية في الحالات غير المتاحة',
-          text: 'إذا كانت المنطقة مغطاة بالشعر أو في منطقة ظل، يُسجل النظام بوضوح أن النتيجة غير متاحة لعدم كفاية الجودة (low_resolution أو insufficient_quality) بدلًا من وضع درجة صفر مضللة.',
+          title: 'غير متاح بدلًا من نتيجة مختلقة',
+          text: 'إذا كانت المنطقة مغطاة بالشعر أو صغيرة جدًا في الصورة، أو كانت الصورة لا تسمح بالقياس، تُعرض النتيجة على أنها غير متاحة مع ذكر السبب — ولا تُعرض درجة مختلقة أبدًا.',
         },
       },
     ],
     faqs: [
       {
-        question: 'لماذا يُعد انعدام تداخل المناطق أمرًا حاسمًا؟',
-        answer: 'يمنع عدم التداخل احتساب العيوب مرتين، ويضمن أن الحساب المرجح لمساحة الوجه دقيق رياضيًا وقابل للتكرار في كل فحص.',
+        question: 'لماذا لا تتداخل المناطق أبدًا؟',
+        answer: 'كل بكسل مقاس ينتمي إلى منطقة واحدة فقط، فلا يُحتسب شيء مرتين ويمكن تكرار نتيجة كل منطقة.',
       },
       {
-        question: 'هل تتكيف المناطق الـ 24 مع اختلاف أشكال الوجوه؟',
-        answer: 'نعم. يُعاد بناء المناطق لكل وجه ديناميكيًا بالاعتماد على 478 نقطة تشريحية، مما يضمن توافقها مع الوجوه البيضاوية أو الدائرية أو المربعة.',
+        question: 'هل تتكيف المناطق مع اختلاف أشكال الوجوه؟',
+        answer: 'نعم. يُعاد بناؤها لكل وجه من نقاطه التشريحية الـ 478، مع قياس المسافات بوحدة المسافة بين العينين، فتتبع الوجوه البيضاوية والدائرية والمربعة والقلبية على حد سواء.',
       },
     ],
   },
@@ -490,7 +512,7 @@ export const TOPICS_INDEX: Record<Locale, EducationalPageData> = {
       {
         title: 'Deep-Dive Topics',
         paragraphs: [
-          'Explore our specialized clinical guides covering each visible skin metric evaluated by Dr Maher Vision AI v4.0:',
+          'Explore our specialized clinical guides covering each visible skin metric evaluated by Dr Maher Vision AI v5.0:',
         ],
       },
     ],
@@ -498,17 +520,17 @@ export const TOPICS_INDEX: Record<Locale, EducationalPageData> = {
       {
         title: 'Blemishes & Acne Marks',
         path: '/skin-analysis/acne',
-        description: 'Multi-scale Hessian curvature blob detection mapped to Hayashi severity count bands.',
+        description: 'Multi-scale spot detection on blood-colour and pigment maps, with counts placed in Hayashi severity bands.',
       },
       {
         title: 'Pigmentation & Melanin Contrast',
         path: '/skin-analysis/pigmentation',
-        description: 'CIE L*a*b* color space separation for solar lentigines, post-inflammatory marks, and tone uniformity.',
+        description: 'Melanin separated from light and shadow to find sun spots, post-inflammatory marks and uneven tone.',
       },
       {
         title: 'Facial Redness & Erythema',
         path: '/skin-analysis/redness',
-        description: 'Illumination-normalized a* chrominance measuring microcirculation, capillary flushing, and sensitive skin.',
+        description: 'Blood colour (hemoglobin) compared with your own skin: flushing, irritation and sensitive skin.',
       },
       {
         title: 'Skin Texture & Surface Roughness',
@@ -549,7 +571,7 @@ export const TOPICS_INDEX: Record<Locale, EducationalPageData> = {
       {
         title: 'الأدلة التخصصية المفصلة',
         paragraphs: [
-          'تصفح أدلتنا التخصصية التي تشرح كل ميزة ومقياس يحلله محرك Dr Maher Vision AI v4.0:',
+          'تصفح أدلتنا التخصصية التي تشرح كل ميزة ومقياس يحلله محرك Dr Maher Vision AI v5.0:',
         ],
       },
     ],
@@ -557,17 +579,17 @@ export const TOPICS_INDEX: Record<Locale, EducationalPageData> = {
       {
         title: 'البقع وآثار حب الشباب',
         path: '/skin-analysis/acne',
-        description: 'رصد البقع بمصفوفة هيسي وتصنيفها وفق مقاييس هاياشي المعتمدة سريريًا.',
+        description: 'رصد البقع متعدد المقاييس في خرائط لون الدم والصبغة، مع وضع العدد في فئات شدة هاياشي.',
       },
       {
         title: 'التصبغات وتوزيع الميلانين',
         path: '/skin-analysis/pigmentation',
-        description: 'تحليل فضاء الألوان CIE L*a*b* لرصد التصبغات الشمسية وتفاوت لون البشرة.',
+        description: 'فصل الميلانين عن الضوء والظل لرصد البقع الشمسية وآثار ما بعد الالتهاب وتفاوت لون البشرة.',
       },
       {
         title: 'احمرار الوجه والحمامى',
         path: '/skin-analysis/redness',
-        description: 'قياس تدفق الشعيرات الدموية وحساسية البشرة عبر قناة a* المعايرة ضوئيًا.',
+        description: 'لون الدم (الهيموغلوبين) مقارنة ببشرتك نفسها: التورد والتهيج وحساسية البشرة.',
       },
       {
         title: 'ملمس البشرة والخشونة',
@@ -594,7 +616,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/acne',
       badge: 'Skin Topic Guide',
       title: 'Blemish & Acne Mark Analysis Guide',
-      subtitle: 'How computer vision detects visible red spots, inflammatory papules, and marks using Hessian eigenvalue curvature.',
+      subtitle: 'How computer vision finds visible red-toned and darker spots, and how spot counts relate to the Hayashi severity bands.',
       lastUpdated: 'October 2026',
       reviewer: 'Dr. Maher Mahmoud, Consultant Dermatologist',
       breadcrumbs: [
@@ -606,14 +628,14 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Visual Detection of Facial Spots',
           paragraphs: [
-            'Facial blemishes present distinct photometric signatures: localized circular depressions or elevations characterized by increased a* redness (erythema) or decreased L* luminance.',
-            'Dr Maher Vision AI v4.0 employs multi-scale Difference-of-Gaussians (DoG) filtering combined with Hessian matrix curvature checks. A valid spot candidate must exhibit balanced eigenvalues (λ₁/λ₂ ≈ 1), preventing linear wrinkles or shadow folds from being misclassified as blemishes.',
+            'Facial blemishes show up in a photo as small, roughly round marks that are redder (more blood colour) or darker (more pigment) than the skin around them.',
+            'Dr Maher Vision AI v5.0 first separates every skin pixel into melanin, hemoglobin and shading, then looks for small round marks on the hemoglobin map (red-toned) and the melanin map (darker) at four sizes, about 2 to 5.6 mm across, with multi-scale Difference-of-Gaussians filters (scale-space blob detection). A mark counts only when it stands out clearly from the camera noise and from the skin’s own fine texture. Working on the colour maps rather than on brightness keeps wrinkles and shadow folds from being counted as spots.',
           ],
         },
         {
           title: 'The Hayashi Severity Scale',
           paragraphs: [
-            'In clinical dermatology literature (Hayashi et al.), facial inflammatory lesions are categorized into standardized count brackets (0: none, 1–5: mild, 6–20: moderate, 21–50: severe, >50: very severe). Our vision engine reports visual candidate counts mapped to these established bands for reproducible interpretation.',
+            'In the dermatology literature (Hayashi et al.), acne severity is graded by counting inflammatory lesions on half of the face: mild 0–5, moderate 6–20, severe 21–50 and very severe more than 50. The engine counts red-toned spot candidates over the whole visible face and places the count in the same brackets as a rough guide, with limited confidence — it is not a clinical grade.',
           ],
           callout: {
             type: 'clinical',
@@ -625,7 +647,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       faqs: [
         {
           question: 'Can the scan distinguish acne from freckles or moles?',
-          answer: 'The engine uses chromatic thresholds (a* redness vs melanin absorption) to differentiate reddish inflammatory marks from brown pigmented lentigines, but dermatoscopic evaluation is necessary for precise lesion classification.',
+          answer: 'The engine separates red-toned marks (hemoglobin) from brown ones (melanin) by colour, but it cannot tell acne from freckles, moles or other lesions; that needs a dermatological examination.',
         },
       ],
     },
@@ -633,7 +655,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/acne',
       badge: 'دليل موضوعات البشرة',
       title: 'دليل تحليل البقع وآثار حب الشباب',
-      subtitle: 'كيف ترصد الرؤية الحاسوبية البقع الحمراء والحبوب الظاهرة باستخدام تدرجات مصفوفة هيسي ومقاييس هاياشي.',
+      subtitle: 'كيف ترصد الرؤية الحاسوبية البقع الظاهرة المائلة للاحمرار أو الأغمق، وعلاقة عددها بفئات شدة هاياشي.',
       lastUpdated: 'أكتوبر 2026',
       reviewer: 'د. ماهر محمود، استشاري الأمراض الجلدية',
       breadcrumbs: [
@@ -645,14 +667,14 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'الرصد البصري لبقع الوجه',
           paragraphs: [
-            'تتميز بقع الوجه بخصائص ضوئية واضحة: مناطق موضعية دائرية تتسم بارتفاع قناة الاحمرار a* (الحمامى) أو انخفاض الإضاءة L*.',
-            'يستخدم محرك Dr Maher Vision AI v4.0 مرشحات الفرق بين غاوسيان (DoG) مقرونة بمصفوفة انحناء هيسي (Hessian Matrix). ويشترط لتأكيد البقعة أن تكون متناظرة الأبعاد دائريًا، لمنع اعتبار الخطوط التعبيرية أو ثنايا التجاعيد كحبوب.',
+            'تظهر بقع الوجه في الصورة كعلامات صغيرة مستديرة تقريبًا، أكثر احمرارًا (لون الدم) أو أغمق (صبغة) من الجلد المحيط بها.',
+            'يفصل محرك Dr Maher Vision AI v5.0 أولًا كل بكسل من الجلد إلى ميلانين وهيموغلوبين وتظليل، ثم يبحث عن العلامات الصغيرة المستديرة في خريطة الهيموغلوبين (المائلة للاحمرار) وخريطة الميلانين (الأغمق) بأربعة أحجام من نحو 2 إلى 5.6 مم، باستخدام مرشحات الفرق بين غاوسيان متعددة المقاييس. ولا تُحتسب العلامة إلا إذا برزت بوضوح فوق ضوضاء الكاميرا وملمس الجلد الدقيق نفسه، والعمل على خرائط اللون بدلًا من السطوع يمنع احتساب التجاعيد وثنايا الظل كبقع.',
           ],
         },
         {
           title: 'مقياس هاياشي لشدة البقع',
           paragraphs: [
-            'في مراجع طب الجلدية المعتمدة (مقياس هاياشي)، تُصنف الحبوب والبقع وفق نطاقات عددية محددة (0: لا يوجد، 1–5: خفيف، 6–20: متوسط، 21–50: شديد، >50: شديد جدًا). يعتمد نظامنا هذه الفئات المعتمدة لتقديم تقرير موضوعي.',
+            'في مراجع طب الجلدية (هاياشي وزملاؤه)، تُصنف شدة حب الشباب بعدّ الحبوب الالتهابية على نصف الوجه: خفيف 0–5، متوسط 6–20، شديد 21–50، شديد جدًا أكثر من 50. يعدّ المحرك البقع المائلة للاحمرار على الوجه الظاهر كله ويضع العدد في الفئات نفسها كدليل تقريبي وبثقة محدودة، وليس تقييمًا سريريًا.',
           ],
           callout: {
             type: 'clinical',
@@ -664,7 +686,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       faqs: [
         {
           question: 'هل يفرق الفحص بين آثار الحبوب والنمش والشامات؟',
-          answer: 'يميز النظام لونيًا بين العلامات الحمراء (الالتهابية) والتصبغات البنية (الميلانين)، لكن تصنيف الشامات بدقة يستلزم فحصًا طبيًا متخصصًا.',
+          answer: 'يميز النظام لونيًا بين العلامات المائلة للاحمرار (الهيموغلوبين) والبنية (الميلانين)، لكنه لا يفرق بين حب الشباب والنمش والشامات وغيرها؛ فذلك يتطلب فحصًا جلديًا.',
         },
       ],
     },
@@ -674,7 +696,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/pigmentation',
       badge: 'Skin Topic Guide',
       title: 'Facial Pigmentation & Melanin Guide',
-      subtitle: 'Quantifying melanin contrast, solar lentigines, and color uniformity in CIE L*a*b* color space.',
+      subtitle: 'Measuring melanin contrast, sun spots and uneven tone from a photo by separating pigment from light and shadow.',
       lastUpdated: 'October 2026',
       reviewer: 'Dr. Maher Mahmoud, Consultant Dermatologist',
       breadcrumbs: [
@@ -690,9 +712,9 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           ],
         },
         {
-          title: 'CIE L*a*b* Chrominance Separation',
+          title: 'Separating Pigment from Light and Shadow',
           paragraphs: [
-            'Dr Maher Vision AI v4.0 analyzes skin color in the perceptually uniform CIE L*a*b* color space. The L* channel measures perceptual lightness, while a* and b* measure red-green and yellow-blue chroma. A spot counts as pigment only when it is darker than the surrounding skin and its colour changes too, which separates pigment from ordinary shading; elongated marks such as folds are discarded. Patches larger than about 1.5 cm cannot be told apart from lighting and are not captured.',
+            'Dr Maher Vision AI v5.0 white-balances the photo from the whites of the eyes, removes the light reflected by the skin’s surface and converts every skin pixel to optical density. Each pixel is then split into melanin, hemoglobin and shading, following the skin-colour model of Tsumura et al., in which shadows darken all colours equally while melanin absorbs blue light most. Pigmentation is the melanin that stands out from the same person’s skin within about 5 mm, beyond what camera noise and the face’s own natural variation explain; fold and wrinkle shadows are left out. Broad, faint patches larger than about 1 cm blend into that natural variation and may not be captured.',
           ],
         },
       ],
@@ -707,7 +729,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/pigmentation',
       badge: 'دليل موضوعات البشرة',
       title: 'دليل تصبغات الوجه وتوزيع الميلانين',
-      subtitle: 'قياس تباين الميلانين، التصبغات الشمسية، وتجانس اللون في الفضاء اللوني CIE L*a*b*.',
+      subtitle: 'قياس تباين الميلانين والبقع الشمسية وعدم تجانس اللون من الصورة بفصل الصبغة عن الضوء والظل.',
       lastUpdated: 'أكتوبر 2026',
       reviewer: 'د. ماهر محمود، استشاري الأمراض الجلدية',
       breadcrumbs: [
@@ -723,9 +745,9 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           ],
         },
         {
-          title: 'القياس في الفضاء اللوني CIE L*a*b*',
+          title: 'فصل الصبغة عن الضوء والظل',
           paragraphs: [
-            'يحلل محرك Dr Maher Vision AI v4.0 درجات اللون في فضاء CIE L*a*b*. تقيس القناة L* درجة السطوع، بينما تقيس القناتان a* وb* التدرجات اللونية. ولا تُحسب البقعة تصبغًا إلا إذا كانت أغمق من الجلد المحيط وتغيّر لونها أيضًا، وهذا يفصل التصبغ عن الظلال العادية، وتُستبعد العلامات الطولية مثل الثنايا. أما البقع الأكبر من 1.5 سم تقريبًا فلا يمكن فصلها عن الإضاءة ولا تُحتسب.',
+            'يضبط محرك Dr Maher Vision AI v5.0 ألوان الصورة اعتمادًا على بياض العينين، ويزيل الضوء المنعكس عن سطح الجلد، ثم يحوّل كل بكسل من الجلد إلى كثافة ضوئية. بعد ذلك يُفصل كل بكسل إلى ميلانين وهيموغلوبين وتظليل وفق نموذج لون الجلد لـ Tsumura وزملائه، حيث تُعتم الظلال كل الألوان بالتساوي بينما يمتص الميلانين الضوء الأزرق أكثر من غيره. التصبغ هو الميلانين البارز مقارنة ببشرة الشخص نفسه في محيط 5 مم تقريبًا، بما يتجاوز ضوضاء الكاميرا والتفاوت الطبيعي في الوجه، مع استبعاد ظلال الطيات والتجاعيد. وقد لا تُلتقط البقع الواسعة الباهتة الأكبر من 1 سم تقريبًا لأنها تذوب في ذلك التفاوت الطبيعي.',
           ],
         },
       ],
@@ -742,7 +764,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/redness',
       badge: 'Skin Topic Guide',
       title: 'Facial Redness & Erythema Analysis Guide',
-      subtitle: 'Evaluating facial microcirculation, vascular flushing, and sensitive skin reactions with tone-adaptive calibrations.',
+      subtitle: 'Evaluating facial flushing, irritation and visible redness against each person’s own skin.',
       lastUpdated: 'October 2026',
       reviewer: 'Dr. Maher Mahmoud, Consultant Dermatologist',
       breadcrumbs: [
@@ -758,10 +780,10 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           ],
         },
         {
-          title: 'Skin Tone Adaptive Calibration',
+          title: 'Measured Against Your Own Skin',
           paragraphs: [
             'Erythema presents differently across skin phototypes. In very light skin (Fitzpatrick I–II), redness appears as vibrant pink; in deep skin (Fitzpatrick V–VI), increased melanin masks superficial erythema, shifting its visual appearance toward purplish or dark tones.',
-            'Dr Maher Vision AI v4.0 measures redness against each person\'s own skin, using a ratio of a* to lightness that shadows do not change, so the same rule applies fairly to every complexion. The skin-tone angle (ITA°) is recorded only to check fairness, never to score.',
+            'Dr Maher Vision AI v5.0 separates blood colour (hemoglobin) from pigment and shading in every skin pixel, after white-balancing the photo from the whites of the eyes. Redness is then measured against each person’s own skin within about 10 mm, so the same rule applies to every complexion and no threshold depends on skin tone. The skin-tone angle (ITA°) is recorded only to check fairness during testing, never to score.',
           ],
         },
       ],
@@ -776,7 +798,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/redness',
       badge: 'دليل موضوعات البشرة',
       title: 'دليل احمرار الوجه والحمامى الجلدية',
-      subtitle: 'تقييم الدورة الدموية الدقيقة بالبشرة، التورد الوعائي، وحساسية الجلد مع معايرة متوافقة مع لون البشرة.',
+      subtitle: 'تقييم التورد والتهيج والاحمرار الظاهر مقارنة ببشرة الشخص نفسه.',
       lastUpdated: 'أكتوبر 2026',
       reviewer: 'د. ماهر محمود، استشاري الأمراض الجلدية',
       breadcrumbs: [
@@ -792,10 +814,10 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           ],
         },
         {
-          title: 'المعايرة المتكيفة مع لون البشرة',
+          title: 'القياس مقارنة ببشرتك نفسها',
           paragraphs: [
             'يختلف مظهر الاحمرار بين درجات البشرة المختلفة؛ ففي البشرة الفاتحة يظهر كدرجات وردية فاقعة، بينما في البشرة الداكنة تحجب صبغة الميلانين الاحمرار السطحي جزئيًا ليظهر بلون مائل للأرجواني أو البني الداكن.',
-            'يقيس نظام Dr Maher Vision AI v4.0 الاحمرار مقارنة ببشرة الشخص نفسه، باستخدام نسبة a* إلى السطوع التي لا تتأثر بالظلال، فتُطبق القاعدة نفسها بعدل على كل ألوان البشرة. أما زاوية تصنيف البشرة (ITA°) فتُسجل فقط للتحقق من العدالة، ولا تُستخدم في حساب النتيجة.',
+            'يفصل نظام Dr Maher Vision AI v5.0 لون الدم (الهيموغلوبين) عن الصبغة والتظليل في كل بكسل من الجلد، بعد ضبط ألوان الصورة من بياض العينين. ثم يُقاس الاحمرار مقارنة ببشرة الشخص نفسه في محيط 10 مم تقريبًا، فتُطبق القاعدة نفسها على كل ألوان البشرة ولا يعتمد أي حد على لون البشرة. أما زاوية تصنيف لون البشرة (ITA°) فتُسجل فقط للتحقق من العدالة أثناء الاختبار، ولا تدخل في حساب النتيجة.',
           ],
         },
       ],
@@ -829,9 +851,9 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           ],
         },
         {
-          title: 'High-Frequency Gradient Analysis',
+          title: 'Fine-Relief Measurement',
           paragraphs: [
-            'Dr Maher Vision AI v4.0 measures fine-scale (0.2–1 mm) relative contrast in the skin\'s brightness. The camera\'s own noise is estimated and subtracted, so darker skin and dim photos are not scored as rougher.',
+            'Dr Maher Vision AI v5.0 measures relief of about 0.15–0.9 mm on the shading map — brightness changes caused by the skin’s relief, with colour removed so freckles and redness do not count as roughness. The face is scaled to millimetres from the distance between the irises, and the camera’s own noise is estimated from the photo and subtracted, so darker skin and dim photos are not scored as rougher. Texture is measured only when the face is large enough in the photo.',
           ],
         },
       ],
@@ -846,7 +868,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/skin-texture',
       badge: 'دليل موضوعات البشرة',
       title: 'دليل ملمس البشرة والخشونة السطحية',
-      subtitle: 'تحليل تضاريس الجلد الدقيقة، تجانس الطبقة السطحية، والخطوط الدقيقة الناتجة عن جفاف البشرة.',
+      subtitle: 'تحليل تضاريس الوجه الدقيقة الظاهرة وخشونتها والخطوط الدقيقة. لا يمكن قياس ترطيب البشرة نفسه من صورة.',
       lastUpdated: 'أكتوبر 2026',
       reviewer: 'د. ماهر محمود، استشاري الأمراض الجلدية',
       breadcrumbs: [
@@ -863,9 +885,9 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           ],
         },
         {
-          title: 'تحليل التدرجات عالية التردد',
+          title: 'قياس التضاريس الدقيقة',
           paragraphs: [
-            'يقيس نظام Dr Maher Vision AI v4.0 التباين النسبي الدقيق (0.2–1 مم) في سطوع البشرة، مع تقدير ضوضاء الكاميرا وطرحها حتى لا تُحسب البشرة الداكنة أو الصور الخافتة أكثر خشونة.',
+            'يقيس نظام Dr Maher Vision AI v5.0 التضاريس بين 0.15 و0.9 مم تقريبًا في خريطة التظليل — تغيرات السطوع الناتجة عن تضاريس الجلد بعد إزالة اللون، حتى لا يُحسب النمش أو الاحمرار خشونةً. يُحوَّل قياس الوجه إلى المليمترات من المسافة بين القزحيتين، وتُقدَّر ضوضاء الكاميرا من الصورة وتُطرح، حتى لا تُحسب البشرة الداكنة أو الصور الخافتة أكثر خشونة. ولا يُقاس الملمس إلا إذا كان الوجه كبيرًا بما يكفي في الصورة.',
           ],
         },
       ],
@@ -882,7 +904,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
       slug: '/skin-analysis/skin-shine',
       badge: 'Skin Topic Guide',
       title: 'Skin Shine & Sebum Reflection Guide',
-      subtitle: 'Distinguishing healthy radiant glow from excess specular T-zone oiliness using polarization and reflection models.',
+      subtitle: 'Distinguishing a soft natural glow from concentrated surface shine with a light-reflection model.',
       lastUpdated: 'October 2026',
       reviewer: 'Dr. Maher Mahmoud, Consultant Dermatologist',
       breadcrumbs: [
@@ -901,7 +923,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Detection Algorithms in Vision AI',
           paragraphs: [
-            'Dr Maher Vision AI v4.0 evaluates localized luminance peaks and highlight cluster density, distinguishing broad diffuse glow from concentrated specular oil glares.',
+            'Dr Maher Vision AI v5.0 uses the dichromatic reflection model: light reflected by the skin’s surface adds the same amount to every colour, so shiny skin looks whiter as well as brighter. After white-balancing from the whites of the eyes, the engine estimates for each pixel how much of its light comes from the surface, compared with the least shiny skin nearby. Only areas clearly brighter and whiter than the surrounding skin count as shine, weighted 60% for the T-zone (forehead, nose, chin) and 40% for the cheeks.',
           ],
         },
       ],
@@ -935,7 +957,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'خوارزميات رصد اللمعان في Dr Maher Vision AI',
           paragraphs: [
-            'يحلل النظام توزيع قمم السطوع وبؤر الانعكاس المركز في كل منطقة ليميز بوضوح بين النضارة الصحية المتجانسة والتكتلات الدهنية اللامعة.',
+            'يستخدم محرك Dr Maher Vision AI v5.0 نموذج الانعكاس ثنائي اللون: الضوء المنعكس عن سطح الجلد يضيف القدر نفسه إلى كل الألوان، فيبدو الجلد اللامع أكثر بياضًا وسطوعًا. بعد ضبط الألوان من بياض العينين، يقدّر المحرك لكل بكسل نسبة ضوئه القادمة من السطح مقارنة بأقل الجلد لمعانًا حوله. ولا تُحتسب لمعانًا إلا المناطق الأسطع والأكثر بياضًا بوضوح من الجلد المحيط، بوزن 60% لمنطقة T (الجبهة والأنف والذقن) و40% للوجنتين.',
           ],
         },
       ],
@@ -971,7 +993,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Digital Measurement Principles',
           paragraphs: [
-            'Dr Maher Vision AI v4.0 compares the lightness (ΔL*) of the under-eye skin with the cheek just below it, on each side. Overhead light casts shadows that look the same as dark circles, so this result is never given high confidence and is withheld when the lighting is uneven or the two sides disagree.',
+            'Dr Maher Vision AI v5.0 compares the brightness of the under-eye band — from just below the lower lid to about a quarter of the eye distance below it — with the top of the cheek just below, on each side, and averages the two sides. The same colour separation used elsewhere then indicates whether pigment, blood or shadow contributed most. Overhead light casts shadows that look like dark circles, so uneven lighting, smiling and half-closed eyes lower the confidence of this result, and it is withheld when the eyes are nearly closed.',
           ],
         },
       ],
@@ -1005,7 +1027,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'مبادئ القياس الرقمي في النظام',
           paragraphs: [
-            'يقارن محرك Dr Maher Vision AI v4.0 سطوع (ΔL*) جلد تحت العين بالخد أسفله مباشرة، لكل جانب على حدة. ولأن الإضاءة العلوية تُلقي ظلالًا تشبه الهالات الداكنة، لا تُعطى هذه النتيجة ثقة عالية أبدًا، وتُحجب عندما تكون الإضاءة غير متساوية أو يختلف الجانبان.',
+            'يقارن محرك Dr Maher Vision AI v5.0 سطوع شريط ما تحت العين — من أسفل الجفن السفلي مباشرة إلى نحو ربع المسافة بين العينين أسفله — بأعلى الوجنة الواقع تحته، لكل جانب، ثم يحسب متوسط الجانبين. ويبيّن فصل الألوان نفسه ما إذا كانت الصبغة أو الدم أو الظل هو المساهم الأكبر. ولأن الإضاءة العلوية تُلقي ظلالًا تشبه الهالات الداكنة، تنخفض ثقة هذه النتيجة مع الإضاءة غير المتوازنة والابتسامة والعينين شبه المغمضتين، وتُحجب إذا كانت العينان شبه مغلقتين.',
           ],
         },
       ],

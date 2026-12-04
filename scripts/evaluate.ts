@@ -13,14 +13,33 @@
  *
  * Synthetic sensor noise uses a fixed-seed generator, so runs are reproducible.
  *
- *   npx tsx scripts/evaluate.ts [--only id1,id2]
+ *   npx tsx scripts/evaluate.ts [--engine v5|v4] [--only id1,id2]
+ *
+ * The default engine is v5 (lib/vision-v5); --engine v4 runs the previous
+ * engine (lib/skin-analysis) on the same photos and variants for comparison.
  */
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { analyzeImageDetailed, type DetailedAnalysis } from '../lib/skin-analysis';
-import { ScanError } from '../lib/skin-analysis/errors';
-import { METRIC_KEYS, type MetricKey, type QualityIssueCode } from '../lib/skin-analysis/types';
+import { analyzeImageDetailed } from '../lib/skin-analysis';
+import { ScanError as ScanErrorV4 } from '../lib/skin-analysis/errors';
+import { METRIC_KEYS, type MetricKey, type QualityIssueCode, type ScanSuccess } from '../lib/skin-analysis/types';
+import { analyzeDetailedV5 } from '../lib/vision-v5';
+import { ScanError as ScanErrorV5 } from '../lib/vision-v5/errors';
+
+const ENGINE = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : 'v5';
+if (ENGINE !== 'v4' && ENGINE !== 'v5') throw new Error('--engine must be v4 or v5');
+
+/** What the harness needs from either engine's detailed analysis. */
+interface DetailedAnalysis {
+  result: ScanSuccess;
+  measurements: { key: MetricKey; raw: number | null }[];
+  quality: { diagnostics: Record<string, number> };
+  face: { sourceIod: number };
+}
+
+const analyzeDetailed = (buffer: Buffer, options: { maxInputPixels: number; maxSide: number; deadline: number }): Promise<DetailedAnalysis> =>
+  ENGINE === 'v4' ? analyzeImageDetailed(buffer, options) : analyzeDetailedV5(buffer, options);
 
 interface Raw {
   data: Buffer;
@@ -269,7 +288,7 @@ const VARIANTS: Variant[] = [
 async function run(buffer: Buffer): Promise<{ outcome: Outcome; detail?: DetailedAnalysis }> {
   const started = Date.now();
   try {
-    const detail = await analyzeImageDetailed(buffer, { ...OPTIONS, deadline: Date.now() + 60_000 });
+    const detail = await analyzeDetailed(buffer, { ...OPTIONS, deadline: Date.now() + 60_000 });
     const scores = {} as Record<MetricKey, number | null>;
     const confidences = {} as Record<MetricKey, number>;
     const raw = {} as Record<MetricKey, number | null>;
@@ -306,7 +325,7 @@ async function run(buffer: Buffer): Promise<{ outcome: Outcome; detail?: Detaile
       },
     };
   } catch (e) {
-    if (e instanceof ScanError) {
+    if (e instanceof ScanErrorV4 || e instanceof ScanErrorV5) {
       return { outcome: { accepted: false, issues: e.issues.map((i) => i.code), error: e.code, diagnostics: e.diagnostics, ms: Date.now() - started } };
     }
     return { outcome: { accepted: false, issues: [], error: e instanceof Error ? e.message : String(e), ms: Date.now() - started } };
@@ -357,7 +376,7 @@ async function main() {
       console.log(`   ${ok ? 'ok  ' : 'MISS'} ${v.id.padEnd(15)} ${vo.accepted ? 'accepted' : `rejected ${vo.issues.join(',') || vo.error}`}`);
     }
   }
-  await writeFile(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
+  await writeFile(path.join(OUT, `report-${ENGINE}.json`), JSON.stringify(report, null, 2));
   console.log('\n' + summarize(report));
 }
 
@@ -382,7 +401,7 @@ function summarize(report: Record<string, { expect: string; note: string; origin
     const o = r.original;
     if (!o.accepted || !o.diagnostics) continue;
     const cells = METRIC_KEYS.map((k) => (o.scores![k] === null ? `— (${o.confidences![k].toFixed(2)})` : `${o.scores![k]} (${o.confidences![k].toFixed(2)})`));
-    lines.push(`| ${label} | ${itaGroup(o.diagnostics.skinITA)} | ${o.overall} | ${cells.join(' | ')} |`);
+    lines.push(`| ${label} | ${itaGroup(o.diagnostics.skinITA ?? o.diagnostics.ita)} | ${o.overall} | ${cells.join(' | ')} |`);
   }
   // Stability
   lines.push('', '## Stability (mean / max absolute score change vs. original)', '', '| Change | ' + METRIC_KEYS.join(' | ') + ' |', '|---|' + METRIC_KEYS.map(() => '---').join('|') + '|');
@@ -442,7 +461,7 @@ function summarize(report: Record<string, { expect: string; note: string; origin
   extStability((o) => o.uniformity?.score, 'skin-tone uniformity score');
   extStability((o) => o.skinAge?.minYears, 'apparent age (lower end, years)');
   extStability((o) => o.acne?.candidates, 'spot candidates');
-  extStability((o) => (o.acne?.pSevere == null ? null : o.acne.pSevere * 100), 'acne classifier P(level≥1) ×100');
+  extStability((o) => (o.acne?.pSevere == null ? null : o.acne.pSevere * 100), 'acne severity P(level≥1) ×100');
   const construct = (vid: string, field: (o: Outcome) => number | null | undefined, name: string) => {
     const deltas: number[] = [];
     for (const [, r] of subjects) {
@@ -457,7 +476,7 @@ function summarize(report: Record<string, { expect: string; note: string; origin
   construct('brown_patch', (o) => (o.uniformity?.score == null ? null : -o.uniformity.score), 'skin-tone unevenness (−uniformity)');
   construct('acne_like', (o) => o.acne?.candidates, 'spot candidates');
   construct('acne_like', (o) => o.acne?.red, 'red-toned candidates');
-  construct('acne_like', (o) => o.acne?.pSevere, 'acne classifier P(level≥1)');
+  construct('acne_like', (o) => o.acne?.pSevere, 'acne severity P(level≥1)');
 
   // Accepted photos only: rejected ones stop early and would hide slow analyses.
   const times = subjects

@@ -1,4 +1,4 @@
-# Scoring methodology
+# Scoring methodology (Dr Maher Vision AI v5.0, methodology 5.0.0)
 
 **Read this first:** the scores are *visibility indices* computed from one
 photo. They describe how visible a characteristic is in that photo. They
@@ -6,299 +6,239 @@ are **not** clinically validated measurements, medical grades or diagnoses,
 and no scientifically validated thresholds exist for them. Lighting, camera,
 make-up and expression change them.
 
+The engine is in `lib/vision-v5/`. Version 4.0
+(`lib/skin-analysis/`) is still in the repository but is not called by the
+API; its methodology is in git history (this file before December 2026).
+
 ## From pixels to a score
 
 ```
-photo ──▶ quality gate ──▶ skin regions ──▶ raw measurement (physical units)
+photo ──▶ decode (EXIF orientation, ≤ 2560 px) ──▶ BlazeFace ──▶ Face Mesh V2 (478 points)
+      ──▶ canonical face frame (≤ 320 px between the eyes, 63 mm IPD = px/mm)
+      ──▶ anatomy: 9 regions from the landmarks, segmenter vetoes non-skin pixels
+      ──▶ skin optics: white balance from the eye whites, surface reflection removed,
+          melanin / hemoglobin / shading maps (optical-density unmixing)
+      ──▶ quality gate ──▶ six raw measurements (physical units)
       ──▶ calibration anchors ──▶ 0–100 score + band
-      ──▶ confidence (reliability × quality factors × coverage)
+      ──▶ confidence (base × one factor per photo condition)
       ──▶ shown only if confidence ≥ 0.40, otherwise "Insufficient confidence"
 ```
 
 - **Score** 0–100: higher = the characteristic is *more visible*.
 - **Band**: 0–24 minimal · 25–49 mild · 50–74 moderate · 75–100 pronounced.
 - **Confidence** 0–1, labelled high (≥ 0.75), moderate (≥ 0.55), low
-  (≥ 0.40), insufficient (< 0.40 → no score is shown).
-- **Overall analysis confidence** = mean of all metric confidences, so
+  (≥ 0.40), insufficient (< 0.40 → no score is shown, and the reason is
+  given: resolution, coverage, expression, eyes or conditions).
+- **Overall analysis confidence** = mean of the six metric confidences, so
   metrics that could not be measured lower it.
 - Results are **deterministic**: the same photo always produces the same
-  output (verified in the evaluation).
+  output (checked for every reference photo in the evaluation).
 
 ## Principles applied to every metric
 
-1. **Measure relative to the person's own skin.** Skin colour differs
-   between people and photos; a fixed colour threshold would systematically
-   mis-score lighter or darker skin. Redness, pigmentation and under-eye
-   darkness are therefore measured against the person's surrounding skin.
-2. **Remove lighting effects.** Exposure is normalised with the eye whites
-   (whose brightness does not depend on skin tone). A clear colour cast of
-   the light is removed with the eye whites too (`white-balance.ts`): their
-   CIELAB a*, b* is compared with the typical value on well-balanced
-   portraits (a* 2.5, b* 5), differences within the normal spread between
-   people (6 units per axis) are left alone, and only the excess is removed
-   with per-channel gains in linear light (at most 1.5x), keeping the eye
-   whites' brightness. Bright skin often clips only the red channel; those
-   pixels are recovered from green and blue (`highlight-recovery.ts`) as
-   the local diffuse skin colour plus a neutral surface reflection
-   (dichromatic model), so shiny highlights stay pale and bright skin keeps
-   its colour. Shading scales the
-   CIELAB vector (L*+16, a*, b*) uniformly, so ratios like a*/(L*+16) are
-   used to separate colour changes from shadows. Fine-detail measurements use
-   log luminance (relative contrast) with the camera-noise contribution
-   subtracted, because noise is relatively larger on darker skin and in dim
-   light.
-3. **Work in real-world units.** The face is scaled using the inter-ocular
-   distance (adult mean 63 mm), so filter sizes are in millimetres and close
-   and distant photos are measured at the same physical scale.
-4. **Analyse regions separately.** Forehead, nose, both cheeks, chin and both
-   under-eye areas; eyes, brows, lips, hair, accessories, deep shadows and
-   overexposed pixels are excluded.
+1. **Measure skin against itself.** Every colour measurement is the excess
+   of a pixel over the person's own surrounding skin, beyond a detection
+   floor set by this photo's noise and this face's own variability. No
+   threshold depends on skin tone, and the segmenter only removes pixels
+   (hair, eyes, lips, accessories), it never decides what is skin colour.
+2. **Separate light from skin.** The colour of the light is taken from the
+   eye whites (their usual slight warmth is allowed for) and removed. Light
+   reflected by the skin's surface (shine, and even faint sheen) is
+   separated per pixel with a dichromatic model: the skin's own saturation
+   is estimated from the least shiny skin within 3 mm, and the reflection is
+   what makes a pixel less saturated than that. Everything below uses the
+   diffuse part only.
+3. **Work in optical density.** For diffuse light,
+   `−ln(rgb_linear) = c_mel·m + c_hb·h + c_shade·s + constant`
+   (Tsumura et al., JOSA A 1999; SIGGRAPH 2003). Solving it per pixel gives a
+   melanin map (brown pigment), a hemoglobin map (redness) and a shading map
+   (relief), each ×100 OD. The shading direction is measured on each face
+   (kept within 12° of grey) because camera tone curves tint shadows, and
+   whatever part of the colour maps still follows shading at 1.5–25 mm is
+   removed on each face. A pigment or red spot does not change the shading
+   map, so it is unaffected.
+4. **Work in real-world units.** The face is scaled with the inter-ocular
+   distance (adult mean 63 mm), so every filter size is in millimetres and
+   close and distant photos are measured at the same physical scale. The
+   aligned face is analysed at no more than 320 px between the eye centres
+   (≈ 5 px/mm).
+5. **Withhold rather than guess.** A metric that cannot be measured reliably
+   in this photo returns no score and says why.
+
+## Regions
+
+Nine regions are placed from the landmarks (`anatomy.ts`): forehead (above
+the raised brow line), nose (along the midline, below the eyes), left and
+right under-eye bands (0.06–0.26 IOD below the lower lid), left and right
+cheeks (below the under-eye band, outside the nose line, down to the mouth
+corners and kept off the nasolabial fold), chin, and left and right jaw.
+The multiclass selfie segmenter vetoes hair, eyes, brows, lips, clothing and
+accessories inside them; it never adds pixels. Regions covered by hair or
+dense stubble (parser hair class, or a dense pattern of small dark dots in
+the lower face) are skipped for colour, shine and spots.
 
 ## Metrics
 
-| Metric | Raw measurement (unit) | Regions | Calibration anchors (raw value at score 0 / 25 / 50 / 75 / 100) |
+| Metric | Raw measurement (unit) | Regions | Anchors (raw value at score 0 / 25 / 50 / 75 / 100) |
 |---|---|---|---|
-| Uneven pigmentation | Pigment-equivalent darkening ΔL* over the most affected 15% of skin | forehead, cheeks, chin | 0 / 0.8 / 1.6 / 2.6 / 4.0 |
-| Visible redness | a* excess over the person's baseline ratio, over the most affected 20% of skin | forehead, nose, cheeks, chin | 0 / 2.5 / 5.5 / 9 / 14 |
-| Skin texture | Noise-corrected 0.2–1 mm log-luminance contrast (%) | forehead, nose, cheeks, chin | 0.5 / 2.2 / 3.6 / 5.2 / 7.5 |
-| Visible spots & blemishes | Contrast-weighted spots (≈1.5–5 mm, red or dark) per 10 cm² | forehead, nose, cheeks, chin | 0 / 0.6 / 2 / 4.5 / 9 |
-| Shine | % of skin with specular highlights (T-zone 60%, cheeks 40%) | forehead, nose, cheeks | 0 / 1.5 / 3.5 / 6 / 10 |
-| Under-eye darkness | ΔL* upper cheek − under-eye (per side, averaged) | under-eyes vs upper cheeks | 0 / 2.5 / 5 / 8.5 / 13 |
+| Uneven pigmentation | Mean melanin excess over a 5 mm local background, beyond the detection floor (×100 OD) | forehead, nose, cheeks, chin | 0 / 0.6 / 1.6 / 3.2 / 5.5 |
+| Visible redness | Mean hemoglobin excess over a 10 mm local background, beyond the detection floor (×100 OD) | forehead, nose, cheeks, chin | 0 / 1.5 / 4 / 8 / 14 |
+| Skin texture | Noise-corrected RMS of 0.15–0.9 mm shading relief (×100 OD) | forehead, nose, cheeks, chin | 2 / 4 / 6.5 / 9.5 / 14 |
+| Visible spots & blemishes | Contrast-weighted spots 2–5.6 mm across per 10 cm² of skin | forehead, nose, cheeks, chin, jaw | 0 / 0.5 / 1.5 / 3.5 / 7 |
+| Shine | % of skin with visible highlights, strength-weighted (T-zone 60 %, cheeks 40 %) | forehead, nose, chin, cheeks | 0 / 8 / 20 / 35 / 55 |
+| Under-eye darkness | Luminance density, under-eye band − upper cheek, per side, averaged (×100 OD) | under-eyes vs upper cheeks | 0 / 10 / 22 / 35 / 52 |
 
-Scores between anchors are interpolated linearly (`lib/skin-analysis/scoring.ts`).
+Scores between anchors are interpolated linearly (`calibration.ts`).
 
-### Uneven pigmentation (`metrics/pigmentation.ts`)
-Pigment makes skin darker *and* relatively more saturated; shadows make it
-darker while keeping the chroma/(L*+16) ratio. Each pixel (smoothed 0.4 mm)
-is compared with its surroundings (σ 8 mm):
-`D = (L*ref + 16) · (1 − ρref/ρ)`, `ρ = C*/(L*+16)`. Shifts toward red are
-excluded (that is redness), pixels near region borders are ignored, and
-elongated evidence (folds, creases) is discarded by a shape test. Captures
-spots and patches up to ≈1.5 cm; broader patches cannot be separated from
-lighting in an uncontrolled photo.
+### Detection floor (pigmentation, redness)
 
-### Visible redness (`metrics/redness.ts`)
-CIELAB a* is the colorimetric correlate of erythema. The ratio
-a*/(L*+16) is shading-invariant; its 20th percentile over the face is the
-person's baseline. Each pixel's excess a* over that baseline (minus a
-2-unit tolerance ≈ 1 JND) is averaged over the most affected 20% of skin, so
-localised redness is not diluted. Limitation: uniformly red skin cannot be
-told apart from warm lighting and is not captured.
+`floor = max(absolute, 3 × noise, 2.5 × robust spread)`: the absolute floor
+(pigmentation 4, redness 3 ×100 OD), three times the camera noise left after
+smoothing, and 2.5 times the robust spread of this face's own excess map.
+Only the excess above the floor counts. Pixels at the dark side of a fold or
+the lit ridge beside it (shading more than ~10 % away from the skin 2 mm
+around) are left out, because colour there is unreliable.
 
-### Skin texture (`metrics/texture.ts`)
-Robust amplitude (IQR/1.349) of a 0.2–1.0 mm difference-of-Gaussians on log
-luminance, minus the camera-noise contribution (Immerkær noise estimate
-propagated through the filter). Not reported below 2.5 px/mm.
+### Uneven pigmentation
+Melanin excess over a robust 5 mm background (marks themselves are kept out
+of the background, values clipped at 6 so one dark mole cannot dominate),
+smoothed 0.3 mm. Captures spots and small patches. Broad low-contrast
+patches (about 1 cm and larger) are **not** captured reliably: in an
+uncontrolled photo the melanin map carries 5–16 units of lighting and sheen
+variation at 5–20 mm, so a patch that faint cannot be separated from it
+(see docs/TESTING.md, construct checks).
 
-### Visible spots & blemishes (`metrics/blemishes.ts`)
-Multi-scale difference-of-Gaussians blob detection (σ 0.6/1.0/1.5 mm) on
-L* (darker spots, ≥ 4 ΔL*) and a* (redder spots, ≥ 3 Δa*), with
-non-maximum suppression and a requirement that the spot is surrounded by
-skin. It cannot tell what a spot is (blemish, mark, mole, freckle).
+### Visible redness
+Hemoglobin excess over a robust 10 mm background (clip 5), smoothed 0.8 mm.
+Redness that stands out from the person's own surrounding skin. Redness
+spread evenly over the whole face is not counted: in an uncontrolled photo
+the side turned away from the light looks redder too.
 
-### Shine (`metrics/shine.ts`)
-Specular highlights: brighter than the surrounding *diffuse* skin (a
-reference computed with highlight candidates excluded, so broad highlights
-do not hide themselves) by 12% of the scene illumination (estimated from the
-eye whites, so independent of skin tone), and either less saturated than the
-surrounding skin or fully clipped to white. Confidence is
-capped at "moderate" because shine depends strongly on the light source.
+### Skin texture
+Band-pass (0.15–0.9 mm) of the shading map, mean square over the measured
+skin with the top 1 % trimmed, minus the camera-noise power the band-pass
+passes (noise estimated on the same map), square root. Spots are masked
+(they are colour, not relief) and region edges eroded. Not measured below
+2.2 px/mm.
 
-### Under-eye darkness (`metrics/under-eye.ts`)
-Median L* of the upper cheek minus median L* of the under-eye band, per side
-(the colorimetric comparison used in dark-circle studies). Overhead light
-creates shadows indistinguishable from darker skin, so confidence is capped
-at "moderate" and reduced when the two sides disagree or lighting is uneven.
+### Visible spots & blemishes
+Scale-space blob search on the hemoglobin map (red spots, contrast ≥ 5) and
+the melanin map (dark spots, contrast ≥ 6), radii 1.0 / 1.4 / 2.0 / 2.8 mm,
+threshold the larger of that contrast and 4× the noise left in the band,
+local maxima in space and scale, a roundness test that rejects lines and
+folds, overlapping candidates merged. A spot's *strength* is its response
+over its threshold; it counts `min(1, strength − 1)`: a mark right at the
+threshold counts nothing and one twice as strong counts fully, so
+borderline marks that come and go with noise barely move the score. It
+cannot tell what a spot is (blemish, mark, mole, freckle).
 
-## How the anchors were set
+### Shine
+Surface reflection from the optics step, as a share of the pixel's light:
+0 below 10 %, rising to full at 30 %. Mean over the T-zone (forehead, nose,
+chin) and the cheeks, weighted 60/40. The base confidence is lower (0.78)
+because shine depends strongly on the light source.
 
-Anchors were set from the observed distribution over the accepted reference
-portraits of the evaluation set (`npm run evaluate`, see `docs/TESTING.md`)
-so that the typical value lands in the *mild* band and the highest observed
-values land around 75–85. Observed raw values (9 accepted reference
-portraits, October 2026; shine re-measured after the robust-reference fix):
+### Under-eye darkness
+Median luminance density of the under-eye band minus that of the top
+0.22 IOD of the cheek below it, per side, averaged. The colour maps then
+say what made the area darker (pigment, blood or shadow, by contribution to
+luminance; "mixed" when none reaches 55 %). Withheld when the eyes are
+nearly closed; lowered by smiling and uneven light.
 
-| Metric | Min | Median | Max |
-|---|---|---|---|
-| Pigmentation | 0.44 | 1.18 | 2.70 |
-| Redness | 3.45 | 5.25 | 11.28 |
-| Texture | 1.64 | 2.79 | 4.78 |
-| Blemishes | 0 | 0.26 | 1.64 |
-| Shine | 0.76 | 2.6 | 4.01 |
-| Under-eye | 0 | 1.39 | 9.50 |
-
-This is a small set of professional studio portraits. The calibration is
-**provisional** and must be redone on consented photos captured with the
-scan itself, ideally rated by the clinic's dermatologists (see "Next steps"
-in docs/TESTING.md). Re-calibrating only changes `CALIBRATION` in
-`scoring.ts`; bump `METHODOLOGY_VERSION` when doing so.
-
-## Confidence model (`confidence.ts`)
+## Confidence (`calibration.ts`)
 
 ```
-confidence = reliability (metric-specific, e.g. shine ≤ 0.62, redness ≤ 0.92)
-           × Π (1 − wᵢ + wᵢ · qᵢ)     image-quality factors qᵢ ∈ [0, 1]
-           × (0.4 + 0.6 · coverage)   share of the needed skin that was usable
+confidence = base × Π factorᵢ        factorᵢ between 1 (no effect) and 1 − weightᵢ
 ```
 
-| Quality factor | Measured from |
-|---|---|
-| sharpness | re-blur index around the eyes |
-| exposure | clipped/crushed skin pixels, eye-white brightness |
-| lighting | luminance ratio between the two cheeks |
-| pose | head yaw and pitch from the 3-D landmarks |
-| resolution | pixels per millimetre on the face |
-| noise | signal-to-noise ratio on the skin |
-| expression | coordinated smile score (FACS AU12: lateral mouth widening + corner elevation above the stomion contact line; smiling creases cheeks) |
+| Condition | Measured from | Factor |
+|---|---|---|
+| resolution | px/mm on the face | 0.35 → 1 across the metric's range (e.g. texture 2.4–4.2 px/mm) |
+| coverage | share of the region's skin that was measurable | 0.3 → 1 from 20 % to 60 % |
+| expression | smile score from the landmarks | 1 − weight × smile |
+| sharpness | fine detail at the eye edges | 1 − weight below 0.3 |
+| noise | noise of the shading map | 1 − weight from 2 to 8 |
+| clipped | share of skin clipped | 1 − 0.5 from 1 % to 10 % |
+| side light | cheek brightness log ratio | 1 − weight from 50 to 135 |
+| colour cast | strength of the light's colour | 1 − weight from 0.15 to 0.4 |
+| compression | JPEG block-edge ratio | 1 − weight from 1.15 to 1.5 |
+| head turn | yaw | 1 − 0.3 from 8° to 20° |
+| eyes open (under-eye only) | eye-opening ratio | 0.6 → 1 from 0.12 to 0.22 |
 
-Weights wᵢ per metric are in `confidence.ts` (e.g. texture depends mostly on
-sharpness and resolution; under-eye mostly on lighting; pigmentation, texture
-and under-eye are reduced when the person is smiling, and the explanation
-then asks for a neutral expression).
+Bases: redness 0.92, pigmentation 0.88, blemishes 0.88, texture 0.86,
+under-eye 0.82, shine 0.78. Weights per metric are in `PROFILES`
+(`calibration.ts`). A metric is withheld outright when the face is below its
+minimum resolution, under 20 % of its skin is measurable, the eyes are
+nearly closed (under-eye), or, for spots only, the photo is so compressed
+(block-edge ratio > 1.75) that 8×8 JPEG blocks look like marks. When a
+result is withheld for low confidence, the condition that cost most is
+given as the reason.
 
 ## Quality gate (photos are rejected, not scored)
 
-| Check | Rule (see `QUALITY_THRESHOLDS` in `quality.ts`) |
+| Check | Rule (`quality.ts`) |
 |---|---|
-| No face / several faces | BlazeFace; a second face scoring ≥ 0.6 and ≥ 20% of the main face's area |
-| Face too small | inter-ocular distance < 70 px |
-| Face cut off | an eye corner, outer brow, nose tip, mouth corner or the lower lip outside the photo, > 50% of face-outline landmarks outside, or > 5% of the measured skin outside |
-| Head angle | yaw > 24°, pitch > 25° (measured from level: 7.5° is subtracted) or roll > 30° |
-| Too dark | > 20% of skin pixels near-black, eye whites L* < 32 (sharp photos only), skin L* < 10, or SNR < 5 |
-| Too bright | > 15% of skin pixels clipped with the colour lost (two or more channels near the limit, or red clipped and not recoverable), or > 60% of skin with a recovered red channel |
-| Uneven lighting | cheek luminance ratio > 3.5 |
-| Blurry | re-blur index > 0.62 |
-| Filter / heavy edit | noise-corrected fine detail < 0.7% (smoothing) or > 9% (sharpening/HDR) |
-| Not a colour photo | skin chroma < 4 or skin hue outside 5–95° |
-| Glasses / sunglasses | segmenter "accessory" pixels around / inside the eyes |
-| Face covered | > 30% of the face interior vetoed by the segmenter |
-| Not enough skin | < 35% of the analysis regions usable |
+| No face / several faces | BlazeFace; a second face scoring ≥ 0.6 and ≥ 25 % of the main face's area |
+| Face too small | < 80 px between the eye centres in the photo |
+| Face cut off | more than one face-outline point outside the photo |
+| Head angle | yaw > 20° or pitch > 25° |
+| Sunglasses / glasses | segmenter accessory class over the eyes with dark eyes / around the eyes (> 4 %) |
+| Too bright | > 12 % of the skin clipped |
+| Too dark | skin median below sRGB 28, or below 55 with the eyes almost black (median luminance < 0.05) |
+| Not a colour photo | mean skin saturation < 0.04 |
+| Blurry | fine detail at the eye edges < 0.1 |
+| Uneven lighting | cheek brightness log ratio > 135 (one side ≈ 3.9× brighter) |
+| Filter / heavy edit | skin fine detail relative to the eyes' < 0.13 (smoothing; not when the photo is heavily JPEG-compressed, block-edge ratio ≥ 1.6) or > 0.75 with low noise (sharpening); only from 2.6 px/mm |
+| Face covered | two or more of cheeks, nose and chin less than half visible |
+| Not enough skin | < 25 % of the core regions measurable |
 
-None of these thresholds depends on how light or dark the skin is.
+None of these thresholds depends on how light or dark the skin is. An
+ITA° skin-tone value is computed for the fairness report only and is never
+used for scoring.
 
-## Experimental extensions (methodology 2.1)
+## Experimental extensions
 
-These are reported in separate response sections (`acne`, `pores`) and are
-clearly labelled *experimental* in the interface. They never change the six
-core scores above.
+Reported in separate response sections and labelled *experimental*. They
+never change the six scores.
 
-### Spot & acne-like mark candidates (`extensions/acne.ts`)
+### Spot & acne-like mark candidates (`SKINSCAN_ACNE_LESIONS`)
+The spots found for the blemish score (forehead, nose, cheeks, chin, jaw),
+with positions and radii for the overlay, red-toned vs darker counts and
+per-region counts (regions covered by hair are "not visible", not 0).
+Withheld whenever the blemish score is withheld. Not a trained acne
+detector: it cannot distinguish blackheads, whiteheads, papules, pustules,
+nodules or scars, nor tell acne from freckles or moles.
 
-- **Method:** the blemish detector's spots (forehead, nose, cheeks, chin) plus
-  the same detector run on the jawline, then a Hessian shape test: a
-  candidate is kept only if the smaller/larger eigenvalue ratio of the L*
-  (darker spots) or a* (redder spots) map at its scale is ≥ 0.3. Folds and
-  creases give one near-zero eigenvalue and are dropped.
-- **Outputs:** approximate count, red-toned vs darker-toned counts, positions
-  and radii (normalised to the photo) for the overlay, per-region counts with
-  a *visible* flag (regions < 30% visible are "not visible", not 0).
-- **What it is not:** not a trained acne detector; it cannot distinguish
-  blackheads, whiteheads, papules, pustules, nodules or scars, nor tell acne
-  from freckles or moles. "Red-toned" and "darker" are visual descriptions.
+### Acne severity estimate
+Red-toned spots halved to a half-face equivalent and placed on the Hayashi
+count bands (mild 0–5, moderate 6–20, severe 21–50, very severe > 50 per
+half face; Hayashi et al., J Dermatol 2008), with a log-normal counting
+uncertainty (σ 0.45) giving a probability per level. Confidence = blemish
+confidence × the winning level's probability, never above 0.6. No image
+classifier is used. The engine's count is a rough guide, not a lesion
+count by a clinician.
 
-### Acne severity estimate (`extensions/acne-grade.ts`)
+### Estimated skin age (`SKINSCAN_SKIN_AGE`)
+FairFace ViT age classifier (balanced across seven ethnic groups) on an
+aligned crop of the face; shown as a range with its confidence.
 
-Two models on one four-level scale (level0 none/minimal … level3 severe):
+## How the anchors were set
 
-1. **SkinScan spot-count grader** (always on): the number of red-toned
-   (inflammatory-looking) spot candidates, halved to a half-face equivalent
-   and placed on the Hayashi count bands (≤5, 6–20, 21–50, >50 per half
-   face; Hayashi et al., J Dermatol 2008). Counting uncertainty is modelled
-   as a log-normal (σ = 0.45), giving a probability per level.
-2. **Optional image classifier** (`extensions/acne-severity.ts`, ResNet-50
-   from Hugging Face afscomercial/dermatologic, classes level0–level3; off by
-   default — training-data licence unresolved, see docs/AI_SOURCES.md).
+From the accepted reference portraits of the evaluation set
+(`npx tsx scripts/evaluate.ts --engine v5`, docs/TESTING.md) so that
+ordinary, healthy-looking faces land in minimal–mild and the synthetic marks
+the harness adds move scores clearly upward. The calibration is
+**provisional**: it must be redone on consented photos taken with the scan
+itself, ideally rated by the clinic's dermatologists. Re-calibrating
+changes only `CALIBRATION_V5` in `calibration.ts`; bump the methodology
+version when doing so.
 
-When both are available their probability vectors are averaged with weights
-0.7 (grader) and 0.3 (classifier): the evaluation found the classifier
-unstable (up to 31 points change for a mirrored photo) and insensitive to
-added acne-like spots. Without the classifier the grader is used alone
-(`method: "count_grader"`). Confidence = the winning level's probability ×
-0.7 when the two models disagree × photo sharpness/exposure/resolution
-factors, capped at 0.62 ("moderate"). Not a clinical grade: red-toned spots
-are not always acne.
+## Not produced by v5
 
-### Pore visibility (`extensions/pores.ts`) — removed, kept for reference
-
-Not reported since v3.5 and removed from the zone results in v4.0: the
-estimate changed by up to 17 points with mild camera noise (docs/TESTING.md).
-The method was:
-
-- **Task-specific quality gate** (stricter than the core gate): ≥ 6 px/mm on
-  the face (inter-ocular distance ≥ ~380 px — a close phone selfie), blur
-  index ≤ 0.45, SNR ≥ 60, no smoothing/heavy edit detected, ≥ 40% of
-  nose/forehead/upper-cheek skin visible. Otherwise
-  `status: insufficient_quality` with the reasons. (The gate was tightened
-  after evaluation at 5–5.5 px/mm showed ±15-point changes under mild noise.)
-- **Regions:** nose, forehead, upper 60% of the cheeks (lower cheeks, chin and
-  jaw are skipped because stubble looks like pores). Spots from the blemish
-  detector (with a 2.5σ margin), brows, hair, lips and overexposed pixels are
-  excluded.
-- **Detection:** multi-scale difference of Gaussians on log luminance at
-  σ ≈ 0.08 / 0.12 / 0.17 mm; a pore must be ≥ 4% darker than its surroundings
-  and ≥ 5× the camera-noise level of the same filter.
-- **Raw value:** contrast-weighted visible pores per cm². **Index:** anchors
-  0 / 6 / 18 / 40 / 75 → 0 / 25 / 50 / 75 / 100.
-- **Heatmap:** detections smoothed over 1.5 mm, mapped through the same
-  calibration and rendered onto the full photo.
-- **Confidence:** capped at 0.62 (never "high"); reduced by blur, noise and
-  editing.
-- **Not measured:** pore size or diameter, sebum, hydration, barrier function.
-
-## Anatomical zones (Dr Maher Vision AI v4.0)
-
-Results are also reported over 27 anatomical zones (`regionsV3` in the API
-response), so the interface can show *where* on the face a characteristic
-was seen. The zones are **not measured separately** (v3.0–v3.5 did, with
-simplified copies of the metrics that ignored expression, lighting and
-exposure correction and labelled the results "calibrated"; 4.0 removed that
-engine). Instead (`lib/skin-analysis/aggregation-v3.ts`):
-
-1. Each characteristic is measured once over the face by its metric module,
-   exactly as described above.
-2. Inside each zone, the metric's own per-pixel evidence is summarised with
-   the same statistic as the face-wide score (pigmentation: most affected
-   15%; redness: most affected 20%; texture and shine: mean of the local map;
-   blemishes: contrast-weighted spots per 10 cm²; under-eye darkness: the
-   value of that side) and calibrated with the same anchors.
-3. A zone's confidence is the face-wide confidence, lowered for small zones
-   (< 150 mm² analysed) and for zones only partly covered by the analysed
-   skin. A zone is scored only when that confidence is at least 0.40.
-4. If the face-wide score was withheld, no zone gets a score for it
-   (`insufficient_confidence`). Zones where a characteristic is not measured
-   at all (for example redness on the lips' surroundings, under-eye darkness
-   on the forehead) say `not_supported`.
-
-Zone scores are provisional, like the headline scores
-(`calibrationStatus: "provisional"`), and are noisier than them because
-they summarise less skin. The zones are mutually exclusive (every pixel
-belongs to at most one zone): forehead centre/left/right, temples,
-glabella, upper and under eyelids, nose bridge/tip/sidewalls/alar skin,
-cheeks, four perioral zones, chin centre/left/right and the jawline (27 in all; the public pages say 24).
-
-Each zone also reports its own image quality (sharpness, clipped/crushed
-pixels, hair/accessory cover, usable skin) for transparency.
-
-## Measurement regions
-
-The six metrics are measured on seven regions placed from the landmarks
-(`lib/skin-analysis/regions.ts`): forehead (above the raised brow line),
-nose (a trapezoid along the midline, below the eyes), under-eye bands
-(0.06–0.26 IOD below the lower lid), cheeks (from 0.3 IOD below the lid,
-outside the nose line, down to the mouth corners), chin and, for the acne
-summary only, the jawline. This geometry keeps the nasolabial fold, the
-smile crease and the inner-eye shadows out of the cheeks. v3.0–v3.5 had
-replaced it with raw landmark contours whose cheeks reached the eyes and
-included the folds; 4.0 restored the validated geometry (docs/TESTING.md §3).
-
-The aligned face is analysed at no more than 320 px between the eye centres
-(≈ 5.1 px/mm), the top of the resolution range the calibration was set on;
-closer photos are scaled down to it.
-
-## Not measured
-
-- **Pore size / sebum / hydration** — not measurable from a normal photo; pore
-  *visibility* was tried and removed (above).
-- **Dryness / hydration** — no valid visual correlate in a normal photo.
-- **Acne severity, rosacea, melasma or any condition** — these are medical
-  diagnoses and out of scope.
+- **Skin-tone uniformity, pore visibility, skin type, the 27 anatomical
+  zones** — v4-only sections; the interface hides them when the engine does
+  not return them.
+- **Pore size, sebum, hydration, dryness** — not measurable from a normal
+  photo.
+- **Acne, rosacea, melasma or any condition** — medical diagnoses, out of
+  scope.

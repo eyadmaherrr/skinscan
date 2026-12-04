@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { warmUp } from '@/lib/skin-analysis/models/runtime';
+import { warmUpV5 as warmUp } from '@/lib/vision-v5/models';
 
 export const runtime = 'nodejs';
 
