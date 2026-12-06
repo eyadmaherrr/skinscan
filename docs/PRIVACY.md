@@ -96,9 +96,15 @@ expire after the rate-limit window.
   `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set. Enhanced measurement must stay off
   because it runs inside gtag.js beyond our control: it would report outbound
   link addresses (the Open Beauty Facts link contains the barcode), `?q=`
-  search terms and form details. Page views are sent by our code with the
-  path only (`send_page_view: false`; page and referrer without query string
-  or fragment);
+  search terms and form details. Page views carry the path only: the page
+  and referrer without query string or fragment, and the Signals / ad flags,
+  are set with `gtag('set', …)` so they cover every hit. The stream's Google
+  tag is a Tag Manager container (GTM-PCG26MNM) that ignores on-page config,
+  so it is configured to match: its GA tag fires only on our custom event
+  `skinscan_ga_start` (pushed after the fields above; at "Initialization" it
+  sent `?q=…` with `npa=0`), and "Manage automatic event detection" has all
+  six detections off (history page views, scrolls, outbound clicks, forms,
+  video, downloads);
   the product events above go to GA under the same names (not `$exception`).
   Google Signals and ad personalisation off. `_ga` cookies are set on
   skinscan.drmahermahmoud.com only (`cookie_domain`), so "Essential only"

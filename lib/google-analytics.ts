@@ -16,8 +16,9 @@ import { isLiveSite, readAnalyticsConsent } from './cookie-consent';
  * on the live site, and only when NEXT_PUBLIC_GA_MEASUREMENT_ID is set.
  *
  * Privacy (docs/PRIVACY.md):
- * - Page views are sent by us, with the page path only: no query string or
- *   fragment (sign-in return addresses), never the photo or results.
+ * - Page views carry the page path only: no query string or fragment
+ *   (sign-in return addresses), never the photo or results. The clean
+ *   address is set globally ('set'), so it covers every hit.
  * - Events are the same reason codes and counts as PostHog (lib/posthog.ts
  *   trackEvent calls gaEvent); nothing medical, no names or barcodes.
  * - Google Signals and ad personalisation are off.
@@ -43,6 +44,11 @@ function state(): GaState {
   holder.__skinScanGA ??= { loaded: false, enabled: false, lastPath: '' };
   return holder.__skinScanGA;
 }
+
+/** Custom event that fires the GA tag in the stream's Tag Manager container. */
+const START_EVENT = 'skinscan_ga_start';
+
+const PRIVACY_FIELDS = { allow_google_signals: false, allow_ad_personalization_signals: false } as const;
 
 /** The current page without query string or fragment. */
 function pageLocation(): string {
@@ -77,24 +83,34 @@ export function loadGoogleAnalytics(): void {
     w.dataLayer!.push(arguments);
   };
   w.gtag('js', new Date());
-  w.gtag('config', GA_MEASUREMENT_ID, {
-    send_page_view: false,
-    page_location: pageLocation(),
-    page_referrer: referrerWithoutQuery(),
+  // The SkinScan stream's Google tag is a Tag Manager container (GTM-PCG26MNM)
+  // whose GA tag ignores on-page config ("Ignore duplicate instances of
+  // on-page configuration"), and its own first page_view carried ?q=… with
+  // npa=0 when it fired at Initialization (seen 2026-12-06). So: the clean
+  // address and the privacy flags go in global fields ('set'), the container's
+  // GA tag fires only on our START_EVENT pushed after them, its automatic
+  // event detection is off, and its first page_view is the one we count.
+  const location = pageLocation();
+  w.gtag('set', {
+    ...PRIVACY_FIELDS,
     cookie_domain: window.location.hostname,
-    allow_google_signals: false,
-    allow_ad_personalization_signals: false,
+    page_location: location,
+    page_referrer: referrerWithoutQuery(),
   });
+  // Also as config, for a plain gtag.js destination (no container).
+  w.gtag('config', GA_MEASUREMENT_ID, { ...PRIVACY_FIELDS, cookie_domain: window.location.hostname });
+  // Fires the container's GA tag (trigger "SkinScan GA start (after consent)"),
+  // which sends the first page view; route changes send theirs in gaPageView.
+  w.dataLayer.push({ event: START_EVENT });
+  s.lastPath = location;
 
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`;
   document.head.appendChild(script);
-
-  gaPageView();
 }
 
-/** Send one page view for the current path (called on load and on each route change). */
+/** Send one page view for the current path after a route change (config sent the first). */
 export function gaPageView(): void {
   const s = state();
   const w = window as unknown as GaWindow;
@@ -104,6 +120,8 @@ export function gaPageView(): void {
   // After a client-side navigation the referrer is our previous page (path only).
   const referrer = s.lastPath || referrerWithoutQuery();
   s.lastPath = location;
+  // Later hits on this page (events, anything automatic) use the clean address too.
+  w.gtag('set', { page_location: location, page_referrer: referrer });
   w.gtag('event', 'page_view', { page_location: location, page_referrer: referrer, page_title: document.title });
 }
 

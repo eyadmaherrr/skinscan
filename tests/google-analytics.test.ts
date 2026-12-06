@@ -32,7 +32,10 @@ g.document = {
   createElement: () => ({}),
 };
 // gtag pushes onto window.dataLayer; the module uses the window object we gave it.
-const calls = () => ((win.dataLayer as Entry[]) ?? []).map((a) => Array.from(a as ArrayLike<unknown>));
+const calls = () =>
+  ((win.dataLayer as Entry[]) ?? [])
+    .filter((a) => Object.prototype.toString.call(a) !== '[object Object]')
+    .map((a) => Array.from(a as ArrayLike<unknown>));
 
 describe('Google Analytics privacy', async () => {
   const ga = await import('../lib/google-analytics');
@@ -46,37 +49,52 @@ describe('Google Analytics privacy', async () => {
     assert.equal(scripts.length, 0);
   });
 
-  it('after consent: path-only page view, no Google Signals or ad personalisation, cookies on this subdomain', () => {
+  it('after consent: path-only addresses on every hit, no Google Signals or ad personalisation, cookies on this subdomain', () => {
     location.pathname = '/en/products';
     (win as { location: unknown }).location = { ...location, href: 'https://skinscan.drmahermahmoud.com/en/products?q=retinol#x' };
     saveAnalyticsConsent('granted');
     ga.loadGoogleAnalytics();
     assert.match(scripts[0], /^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-TEST123$/);
-    const config = calls().find((c) => c[0] === 'config');
-    assert.deepEqual(config?.[2], {
-      send_page_view: false,
-      page_location: 'https://skinscan.drmahermahmoud.com/en/products',
-      page_referrer: 'https://www.google.com/search',
-      cookie_domain: 'skinscan.drmahermahmoud.com',
+    // Every hit (including any gtag.js sends by itself) gets the clean address and the privacy flags.
+    const set = calls().find((c) => c[0] === 'set');
+    assert.deepEqual(set?.[1], {
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
-    });
-    const views = calls().filter((c) => c[0] === 'event' && c[1] === 'page_view');
-    assert.equal(views.length, 1);
-    assert.deepEqual(views[0][2], {
+      cookie_domain: 'skinscan.drmahermahmoud.com',
       page_location: 'https://skinscan.drmahermahmoud.com/en/products',
       page_referrer: 'https://www.google.com/search',
-      page_title: 'Product check',
     });
+    const config = calls().find((c) => c[0] === 'config');
+    assert.deepEqual(config?.[2], {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      cookie_domain: 'skinscan.drmahermahmoud.com',
+    });
+    // The container's GA tag starts only after the fields above are set.
+    const pushes = (win.dataLayer as unknown[]).filter((e) => Object.prototype.toString.call(e) === '[object Object]');
+    assert.deepEqual(pushes, [{ event: 'skinscan_ga_start' }]);
+    const order = (win.dataLayer as unknown[]).findIndex((e) => (e as { event?: string })?.event === 'skinscan_ga_start');
+    assert.ok(order > (win.dataLayer as unknown[]).findIndex((e) => Array.from(e as ArrayLike<unknown>)[0] === 'set'));
+    // The tag sends the first page view itself: no second one from us.
+    assert.equal(calls().filter((c) => c[1] === 'page_view').length, 0);
     // The same path again (a re-render) is not counted twice.
     ga.gaPageView();
-    assert.equal(calls().filter((c) => c[1] === 'page_view').length, 1);
+    assert.equal(calls().filter((c) => c[1] === 'page_view').length, 0);
     // A client-side navigation: the referrer is the previous path, still without a query.
     (win as { location: typeof location }).location = { ...location, pathname: '/en/scan' };
     ga.gaPageView();
-    const next = calls().filter((c) => c[1] === 'page_view')[1][2] as Record<string, string>;
-    assert.equal(next.page_location, 'https://skinscan.drmahermahmoud.com/en/scan');
-    assert.equal(next.page_referrer, 'https://skinscan.drmahermahmoud.com/en/products');
+    const views = calls().filter((c) => c[1] === 'page_view');
+    assert.equal(views.length, 1);
+    assert.deepEqual(views[0][2], {
+      page_location: 'https://skinscan.drmahermahmoud.com/en/scan',
+      page_referrer: 'https://skinscan.drmahermahmoud.com/en/products',
+      page_title: 'Product check',
+    });
+    // ...and later hits on that page use it too.
+    assert.deepEqual(calls().filter((c) => c[0] === 'set').at(-1)?.[1], {
+      page_location: 'https://skinscan.drmahermahmoud.com/en/scan',
+      page_referrer: 'https://skinscan.drmahermahmoud.com/en/products',
+    });
   });
 
   it('product events reach GA with their props; PostHog-only $ events do not', () => {
