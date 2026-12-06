@@ -1,5 +1,6 @@
 import type { PostHog } from 'posthog-js';
 import { isLiveSite, readAnalyticsConsent } from './cookie-consent';
+import { gaEvent } from './google-analytics';
 
 /**
  * PostHog product analytics in the browser, the same project and rules as
@@ -16,6 +17,9 @@ import { isLiveSite, readAnalyticsConsent } from './cookie-consent';
  * never the photo, scores, explanations, barcodes, names, emails or anything
  * medical. Add events only through this module. Hosts must stay in step with
  * the CSP in next.config.ts.
+ *
+ * Every event below except $pageview/$pageleave/$exception also goes to
+ * Google Analytics (lib/google-analytics.ts) under the same name.
  *
  * Events:
  *   $pageview / $pageleave   automatic
@@ -119,6 +123,11 @@ export function stopPostHog(): void {
 }
 
 export function trackEvent(event: string, props?: Props): void {
+  const clean = props
+    ? (Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) as Record<string, string | number | boolean | null>)
+    : undefined;
+  // Google Analytics gets the same event when the visitor accepted analytics (it checks that itself).
+  gaEvent(event, clean);
   const s = state();
   // A page's event can come before the layout's consent effect has started
   // PostHog; if the visitor already said yes, start it here.
@@ -127,7 +136,6 @@ export function trackEvent(event: string, props?: Props): void {
     startPostHog();
     if (!s.consented) return;
   }
-  const clean = props ? Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) : undefined;
   try {
     if (s.client) s.client.capture(event, clean);
     else if (s.queue.length < 50) s.queue.push([event, clean]);

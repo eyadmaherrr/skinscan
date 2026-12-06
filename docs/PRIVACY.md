@@ -90,7 +90,21 @@ expire after the rate-limit window.
   uncaught errors. "Essential only" opts out and resets. Consent is kept in
   local storage (`skinscan_analytics_consent`); "Cookie settings" on the
   privacy page reopens the banner.
-- No advertising pixels, tag managers or session recorders are included.
+- **Google Analytics 4** (`lib/google-analytics.ts`, same property as
+  drmahermahmoud.com but SkinScan's **own web data stream with Enhanced
+  measurement off**): same consent and live-site rules, only when
+  `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set. Enhanced measurement must stay off
+  because it runs inside gtag.js beyond our control: it would report outbound
+  link addresses (the Open Beauty Facts link contains the barcode), `?q=`
+  search terms and form details. Page views are sent by our code with the
+  path only (`send_page_view: false`; page and referrer without query string
+  or fragment);
+  the product events above go to GA under the same names (not `$exception`).
+  Google Signals and ad personalisation off. `_ga` cookies are set on
+  skinscan.drmahermahmoud.com only (`cookie_domain`), so "Essential only"
+  deletes them without touching the clinic website's cookies.
+- No advertising pixels or session recorders are included. gtag.js is
+  loaded only for GA above.
 - Fonts are self-hosted at build time (`next/font`), so the visitor's browser
   makes no requests to Google.
 - The only external links are to drmahermahmoud.com (booking/clinic pages),
@@ -136,6 +150,6 @@ on screen; the photo is drawn into it locally and is not uploaded again.
 
 The only cookie is the clinic sign-in (`patient_session`, set by
 drmahermahmoud.com for the whole domain). PostHog's cookie
-(`ph_<key>_posthog`) and local storage exist only after the visitor accepts
-analytics. There are no advertising cookies; the browser remembers the
+(`ph_<key>_posthog`), Google Analytics' cookies (`_ga`, `_ga_<id>`) and
+PostHog's local storage exist only after the visitor accepts analytics. There are no advertising cookies; the browser remembers the
 cookie choice in local storage.

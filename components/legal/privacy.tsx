@@ -104,6 +104,13 @@ const en: LegalContent = {
           “Essential only” it stays off.
         </>,
         <>
+          <strong>Google Analytics, only if you accept:</strong> with “Accept all”, Google Analytics also counts visits
+          and the same events (the page address without anything after “?”, scan started or finished, why a photo was
+          refused, whether a product was found). It sets the <code>_ga</code> cookies on skinscan.drmahermahmoud.com
+          only. Google Signals and ad personalisation are off, and it never receives your photo, your scores, barcodes,
+          product names, your name or your email. “Essential only” turns it off and deletes its cookies.
+        </>,
+        <>
           <strong>Page counts without cookies:</strong> Vercel Web Analytics counts visits to each page without cookies.
           It keeps the page address (without anything after “?”), the referring site, the country, browser and device
           type, and cannot recognise you on another day or site.
@@ -232,6 +239,13 @@ const ar: LegalContent = {
           تعذّر قياسها، وسبب رفض الصورة (مثل «مظلمة جدًا»)، والأخطاء، وما إذا عُثر على المنتج. ويضع ملف تعريف ارتباط وتخزينًا
           في المتصفح للتعرّف على المتصفح عند العودة. ولا تصله أبدًا صورتك ولا درجاتك أو شروحها ولا الباركود ولا أسماء
           المنتجات ولا اسمك ولا بريدك الإلكتروني. ومع اختيار «الضرورية فقط» يبقى متوقفًا.
+        </>,
+        <>
+          <strong>Google Analytics بموافقتك فقط:</strong> مع «قبول الكل» تعدّ Google Analytics أيضًا الزيارات ونفس
+          الأحداث (عنوان الصفحة بدون ما بعد «?»، وبدء الفحص وانتهاؤه، وسبب رفض الصورة، وما إذا عُثر على المنتج). وتضع ملفات
+          <code>_ga</code> على skinscan.drmahermahmoud.com فقط. وخاصية Google Signals وتخصيص الإعلانات متوقفان، ولا تصلها
+          أبدًا صورتك ولا درجاتك ولا الباركود ولا أسماء المنتجات ولا اسمك ولا بريدك الإلكتروني. واختيار «الضرورية فقط»
+          يوقفها ويحذف ملفاتها.
         </>,
         <>
           <strong>عدّ الزيارات بدون ملفات تعريف ارتباط:</strong> تعدّ Vercel Web Analytics زيارات كل صفحة بدون ملفات تعريف

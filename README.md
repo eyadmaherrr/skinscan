@@ -91,6 +91,7 @@ Copy `.env.example` to `.env.local`. All are optional.
 | `NEXT_PUBLIC_CLINIC_URL` | `https://www.drmahermahmoud.com` | Clinic website: sign-in, account, footer link |
 | `NEXT_PUBLIC_POSTHOG_KEY` | *(empty: PostHog off)* | PostHog project key (`phc_…`, same project as drmahermahmoud.com). Runs only after the visitor accepts analytics, on the live site (docs/PRIVACY.md). Built into the page: redeploy after changing it |
 | `NEXT_PUBLIC_POSTHOG_HOST` | `https://eu.i.posthog.com` | PostHog region; the CSP follows it |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | *(empty: GA off)* | Google Analytics 4 measurement ID (`G-…`) of SkinScan's **own** web data stream (same property as drmahermahmoud.com) with **Enhanced measurement off** — never the website's stream (docs/PRIVACY.md). Runs only after the visitor accepts analytics, on the live site. Built into the page: redeploy after changing it |
 | `SKINSCAN_REQUIRE_AUTH` | `true` | Scans require a signed-in clinic patient (`false` for local development) |
 | `CLINIC_URL` | `NEXT_PUBLIC_CLINIC_URL` | Clinic website the server checks sessions with |
 | `SKIN_SCAN_MODEL_DIR` | `./models` | Model folder |
