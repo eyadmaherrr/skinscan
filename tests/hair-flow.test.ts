@@ -23,6 +23,7 @@ type Repo = {
   sharing: typeof import('@/lib/hair/repo/sharing');
   rx: typeof import('@/lib/hair/repo/prescriptions');
   capture: typeof import('@/lib/hair/repo/capture');
+  quick: typeof import('@/lib/hair/repo/quick');
   staff: typeof import('@/lib/hair/repo/staff');
   auth: typeof import('@/lib/hair/auth');
 };
@@ -56,6 +57,7 @@ describe('hair flow (database)', { skip }, () => {
       sharing: await import('@/lib/hair/repo/sharing'),
       rx: await import('@/lib/hair/repo/prescriptions'),
       capture: await import('@/lib/hair/repo/capture'),
+      quick: await import('@/lib/hair/repo/quick'),
       staff: await import('@/lib/hair/repo/staff'),
       auth: await import('@/lib/hair/auth'),
     };
@@ -288,6 +290,34 @@ describe('hair flow (database)', { skip }, () => {
     const row = await r.staff.staffRow('a@drmahermahmoud.com');
     assert.equal(r.auth.decideRole({ email: 'a@drmahermahmoud.com', emailVerified: true }, row, admins), null);
     await assert.rejects(r.staff.setStaff('boss@drmahermahmoud.com', { email: 'x@gmail.com', role: 'doctor', active: true }), /Only @drmahermahmoud\.com/);
+  });
+
+  it('quick report: two visits, Send publishes photos, results, note and a before/after', async () => {
+    const meta = { region: 'vertex', customRegion: null, source: 'upload', capturedAt: null, fieldOfViewMm: 8, treatmentMonth: null, label: null, note: null, captureMeta: {}, replaces: null };
+    const p = await r.patients.createPatient(doctor.email, { name: 'Quick Test', phone: '201000000009', countryCode: 'EG', birthYear: null, sex: null, notes: null, attachAccount: false });
+    const send = async (date: string, note: string) => {
+      const a = await r.assessments.createAssessment(doctor, { patientId: p.id, date, treatmentMonth: null, previousAssessmentId: null });
+      const img = await r.assessments.addImage(doctor.email, doctor.email, a, png, meta);
+      await r.assessments.analyseImage(doctor.email, img.id, null);
+      return { a, img, out: await r.quick.quickSend(doctor.email, a, { summary: note, followUpDate: null, origin: 'https://example.test' }) };
+    };
+    const first = await send('2026-11-01', 'First visit');
+    assert.match(first.out.link ?? '', /^https:\/\/example\.test\/hair\/track\/[A-Za-z0-9_-]{43}$/);
+    assert.equal((await r.assessments.getAssessment(first.a)).status, 'published');
+    const second = await send('2026-12-01', 'Second visit');
+    const reports = await r.sharing.publishedReports([p.id]);
+    assert.equal(reports.length, 2);
+    const snap = (await r.sharing.getReport(second.out.reportId)).published_snapshot as import('@/lib/hair/repo/sharing').PatientSnapshot;
+    assert.equal(snap.summary, 'Second visit');
+    assert.equal(snap.snapshots.length, 1);
+    assert.ok(snap.findings.length > 0);
+    assert.equal(snap.comparisons.length, 1);
+    assert.equal(snap.comparisons[0].before.imageId, first.img.id);
+    assert.equal(snap.comparisons[0].after.imageId, second.img.id);
+    // Sending again is harmless: same report, still one comparison.
+    const again = await r.quick.quickSend(doctor.email, second.a, { summary: null, followUpDate: null, origin: 'https://example.test' });
+    assert.equal(again.reportId, second.out.reportId);
+    assert.equal((await r.sharing.listComparisons(p.id)).length, 1);
   });
 
   it('audits actions without names or phone numbers', async () => {

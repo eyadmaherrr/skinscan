@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, ClipboardList, LayoutDashboard, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
+import { AlertTriangle, Camera, ClipboardList, LayoutDashboard, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import BrandHeader from '../BrandHeader';
 import { useAuth } from '@/lib/client/use-auth';
@@ -68,6 +68,9 @@ export function StaffGate({ children, admin = false, wide = false }: { children:
         <nav className="hair-subnav" aria-label={tr('Hair Analysis', 'تحليل الشعر')}>
           <a href={href('/hair')}>
             <LayoutDashboard size={16} aria-hidden /> {tr('Dashboard', 'لوحة المتابعة')}
+          </a>
+          <a href={href('/hair/new-report')}>
+            <Camera size={16} aria-hidden /> {tr('New report', 'تقرير جديد')}
           </a>
           <a href={href('/hair/patients/new')}>
             <UserPlus size={16} aria-hidden /> {tr('New patient', 'مريض جديد')}

@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarClock, ClipboardCheck, FileText, Images, Search, UserPlus, Users } from 'lucide-react';
+import { CalendarClock, Camera, ClipboardCheck, FileText, Images, Search, UserPlus, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { regionName } from '@/lib/hair/regions';
 import { STATUSES, STATUS_LABELS } from '@/lib/hair/status';
@@ -60,9 +60,14 @@ function Dashboard() {
     <>
       <div className="hair-row between">
         <h1>{tr('Hair Analysis', 'تحليل الشعر')}</h1>
-        <a className="btn btn-primary" href={href('/hair/patients/new')}>
-          <UserPlus size={16} aria-hidden /> {tr('New patient', 'مريض جديد')}
-        </a>
+        <div className="hair-row">
+          <a className="btn btn-ghost" href={href('/hair/patients/new')}>
+            <UserPlus size={16} aria-hidden /> {tr('New patient', 'مريض جديد')}
+          </a>
+          <a className="btn btn-primary" href={href('/hair/new-report')}>
+            <Camera size={16} aria-hidden /> {tr('New report', 'تقرير جديد')}
+          </a>
+        </div>
       </div>
 
       {error && !data && <ErrorState message={error.message} onRetry={reload} />}

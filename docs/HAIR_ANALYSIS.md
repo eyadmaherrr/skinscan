@@ -79,6 +79,7 @@ All are `noindex` and disallowed in `robots.txt`.
 | Page | Who | Component |
 |---|---|---|
 | `/hair` | staff | `HairDashboard` (search, filters, awaiting review, follow-ups, published reports) |
+| `/hair/new-report` | staff | `QuickReport` — the everyday flow on one screen: find or add the patient, add photos (upload or phone QR; each is analysed automatically), check the draft (results per photo, a note pre-written from them, next visit), Send. `?visit=<assessment id>` resumes. Send = `POST assessments/:id/send` (`lib/hair/repo/quick.ts`): accepts the AI values the doctor left, shares photos and kept results, approves, compares each region with the last visit, publishes one report per visit and returns a new private link. The detailed screens below stay for anything else (“Advanced”). |
 | `/hair/patients/new` | staff | `NewPatient` (phone lookup before creating, optional verified-account link) |
 | `/hair/patients/[id]` | staff | `PatientPage` (visits, images by region, comparisons, reports, tracking link, prescriptions, admin merge) |
 | `/hair/assessments/[id]` | staff | `AssessmentWorkspace` (Capture, Review, Prescription, Notes & follow-up, Patient report) |
@@ -102,7 +103,7 @@ carry a code and a plain message, never patient data.
   (POST, so the phone is not in a URL), `patients/[id]` (GET, PATCH),
   `patients/[id]/{attach-account,tracking,merge,share-images}`,
   `tracking/[id]` (DELETE), `assessments`, `assessments/[id]`,
-  `assessments/[id]/{images,approve,reopen,accept-remaining,findings,capture}`,
+  `assessments/[id]/{images,approve,reopen,accept-remaining,findings,capture,send}`,
   `images/[id]`, `images/[id]/{analyse,transform,detections}`,
   `detections/[id]`, `findings/[id]`, `comparisons`, `comparisons/[id]`,
   `prescriptions`, `prescriptions/[id]`, `prescriptions/[id]/{approve,revoke}`,
