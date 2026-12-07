@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Camera, ClipboardList, LayoutDashboard, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
+import { AlertTriangle, Camera, ClipboardList, LayoutDashboard, Loader2, LogIn, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import BrandHeader from '../BrandHeader';
 import { useAuth } from '@/lib/client/use-auth';
@@ -67,17 +67,14 @@ export function StaffGate({ children, admin = false, wide = false }: { children:
       <>
         <nav className="hair-subnav" aria-label={tr('Hair Analysis', 'تحليل الشعر')}>
           <a href={href('/hair')}>
-            <LayoutDashboard size={16} aria-hidden /> {tr('Dashboard', 'لوحة المتابعة')}
+            <LayoutDashboard size={16} aria-hidden /> {tr('Reports', 'التقارير')}
           </a>
           <a href={href('/hair/new-report')}>
             <Camera size={16} aria-hidden /> {tr('New report', 'تقرير جديد')}
           </a>
-          <a href={href('/hair/patients/new')}>
-            <UserPlus size={16} aria-hidden /> {tr('New patient', 'مريض جديد')}
-          </a>
           {me.role === 'admin' && (
             <a href={href('/hair/admin')}>
-              <ShieldCheck size={16} aria-hidden /> {tr('Access & audit', 'الصلاحيات والسجل')}
+              <ShieldCheck size={16} aria-hidden /> {tr('Access', 'الصلاحيات')}
             </a>
           )}
           <span className="hair-subnav-who">

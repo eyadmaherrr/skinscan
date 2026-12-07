@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import PatientPage from '@/components/hair/PatientPage';
+import { HairPatientSimple } from '@/components/hair/SimpleHair';
 
-export const metadata: Metadata = { title: 'ملف الشعر', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'مريض الشعر', robots: { index: false, follow: false } };
 
-export default async function ArHairPatientPageRoute({ params }: { params: Promise<{ id: string }> }) {
+export default async function ArHairPatientRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <PatientPage id={id} />;
+  return <HairPatientSimple id={id} />;
 }

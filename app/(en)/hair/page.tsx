@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import HairDashboard from '@/components/hair/HairDashboard';
+import { HairHome } from '@/components/hair/SimpleHair';
 
-export const metadata: Metadata = { title: 'Hair analysis', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Hair reports', robots: { index: false, follow: false } };
 
-export default function HairHairDashboardRoute() {
-  return <HairDashboard />;
+export default function HairHomeRoute() {
+  return <HairHome />;
 }

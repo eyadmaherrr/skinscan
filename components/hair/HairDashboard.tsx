@@ -59,7 +59,7 @@ function Dashboard() {
   return (
     <>
       <div className="hair-row between">
-        <h1>{tr('Hair Analysis', 'تحليل الشعر')}</h1>
+        <h1>{tr('Advanced', 'متقدم')}</h1>
         <div className="hair-row">
           <a className="btn btn-ghost" href={href('/hair/patients/new')}>
             <UserPlus size={16} aria-hidden /> {tr('New patient', 'مريض جديد')}

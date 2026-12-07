@@ -284,8 +284,8 @@ function Visit({ assessmentId }: { assessmentId: string }) {
           <h2>
             {data.patient.name} <span className="dim hair-small">· {fmtDate(data.assessment.date, locale)}</span>
           </h2>
-          <a className="hair-small" href={href(`/hair/assessments/${assessmentId}`)}>
-            {tr('Advanced', 'متقدم')}
+          <a className="dim hair-small" href={href(`/hair/patients/${data.patient.id}`)}>
+            {tr('Patient', 'المريض')}
           </a>
         </div>
         <h3>{tr('2. Photos', '٢. الصور')}</h3>
@@ -572,7 +572,7 @@ function Draft({
 
           {findings.length > 0 && (
             <div style={{ marginTop: 10 }}>
-              <p className="dim hair-small">{tr('Results per photo (edit or remove any line):', 'النتائج لكل صورة (عدّل أو احذف أي سطر):')}</p>
+              <p className="dim hair-small">{tr('Results — you can change or remove any line.', 'النتائج — يمكنك تعديل أو حذف أي سطر.')}</p>
               {data.images.map((img, n) => {
                 const mine = findings.filter((f) => f.image_id === img.id);
                 if (!mine.length) return null;
@@ -611,10 +611,10 @@ function Draft({
           <Field label={tr('Next visit (optional)', 'الزيارة القادمة (اختياري)')}>
             <input type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
           </Field>
-          <p className="dim hair-small">{tr('Sending approves this visit and shares the photos, results and note with the patient.', 'الإرسال يعتمد الزيارة ويشارك الصور والنتائج والملاحظة مع المريض.')}</p>
+          <p className="dim hair-small">{tr('The patient gets a text with a link to this report.', 'سيصل للمريض رسالة فيها رابط هذا التقرير.')}</p>
           <InlineError error={error} />
-          <div className="hair-row end">
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={send}>
+          <div>
+            <button type="button" className="btn btn-primary hair-big" disabled={busy} onClick={send}>
               {busy ? <Loader2 className="hair-spin" size={16} aria-hidden /> : <Send size={16} aria-hidden />} {tr('Send report', 'إرسال التقرير')}
             </button>
           </div>
@@ -657,46 +657,42 @@ function Done({ data, sent }: { data: Full; sent: Sent | null }) {
       {link ? (
         <>
           {sent?.texted ? (
-            <p className="hair-ok">
-              <Check size={16} aria-hidden /> {tr('The report link was sent to the patient’s phone (WhatsApp, or SMS if they have no WhatsApp).', 'تم إرسال رابط التقرير إلى هاتف المريض (واتساب، أو رسالة نصية إن لم يكن لديه واتساب).')}
-            </p>
+            <p>{tr('The patient will get a text with the link to the report.', 'سيصل للمريض رسالة فيها رابط التقرير.')}</p>
           ) : (
-            <p className="hair-warn">{tr('The link could not be texted. Send it yourself:', 'تعذّر إرسال الرابط برسالة. أرسله بنفسك:')}</p>
+            <p className="hair-warn">{tr('The text could not be sent. Share the link below instead.', 'تعذّر إرسال الرسالة. شارك الرابط بالأسفل بدلاً من ذلك.')}</p>
           )}
-          <p className="dim hair-small">{tr('If needed, share it again or let the patient scan the code:', 'عند الحاجة، شاركه مرة أخرى أو دع المريض يمسح الرمز:')}</p>
-          <div className="hair-row">
-            <input readOnly value={link} dir="ltr" style={{ flex: '1 1 260px' }} onFocus={(e) => e.target.select()} aria-label={tr('Report link', 'رابط التقرير')} />
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => {})}
-            >
-              <Copy size={16} aria-hidden /> {copied ? tr('Copied', 'تم النسخ') : tr('Copy', 'نسخ')}
-            </button>
-            <a className="btn btn-primary" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={16} aria-hidden /> WhatsApp
-            </a>
-          </div>
-          <div className="hair-qr" style={{ marginTop: 10 }}>
-            <QRCode value={link} size={150} />
-            <p className="dim hair-small">{tr('Or let the patient scan this in the clinic.', 'أو دع المريض يمسح هذا الرمز في العيادة.')}</p>
-          </div>
+          <details open={!sent?.texted}>
+            <summary className="dim hair-small">{tr('Share another way', 'المشاركة بطريقة أخرى')}</summary>
+            <div className="hair-row" style={{ marginTop: 8 }}>
+              <input readOnly value={link} dir="ltr" style={{ flex: '1 1 260px' }} onFocus={(e) => e.target.select()} aria-label={tr('Report link', 'رابط التقرير')} />
+              <button type="button" className="btn btn-ghost" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => {})}>
+                <Copy size={16} aria-hidden /> {copied ? tr('Copied', 'تم النسخ') : tr('Copy', 'نسخ')}
+              </button>
+              <a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} aria-hidden /> WhatsApp
+              </a>
+            </div>
+            <div className="hair-qr" style={{ marginTop: 10 }}>
+              <QRCode value={link} size={150} />
+              <p className="dim hair-small">{tr('The patient can scan this.', 'يمكن للمريض مسح هذا الرمز.')}</p>
+            </div>
+          </details>
         </>
       ) : (
-        !data.patient.accountLinked && (
+        sent && !sent.hasPhone && !data.patient.accountLinked && (
           <p className="hair-warn">
             {tr('This patient has no phone number, so no private link could be made. Add a phone on the patient page.', 'لا يوجد رقم هاتف لهذا المريض، فلم يُنشأ رابط خاص. أضف رقماً من صفحة المريض.')}{' '}
             <a href={href(`/hair/patients/${data.patient.id}`)}>{tr('Patient page', 'صفحة المريض')}</a>
           </p>
         )
       )}
-      {!sent && <p className="dim hair-small">{tr('This visit was already sent. To send the link again, open the patient page.', 'تم إرسال هذه الزيارة. لإرسال الرابط مرة أخرى افتح صفحة المريض.')}</p>}
+      {!sent && <p className="dim hair-small">{tr('This report was already sent. To send it again, open the patient.', 'تم إرسال هذا التقرير. لإرساله مرة أخرى افتح صفحة المريض.')}</p>}
       <div className="hair-row" style={{ marginTop: 12 }}>
         <a className="btn btn-primary" href={href('/hair/new-report')}>
           <Camera size={16} aria-hidden /> {tr('Next patient', 'المريض التالي')}
         </a>
-        <a className="btn btn-ghost" href={href(`/hair/patients/${data.patient.id}`)}>
-          {tr('Open patient', 'فتح ملف المريض')}
+        <a className="btn btn-ghost" href={href('/hair')}>
+          {tr('All reports', 'كل التقارير')}
         </a>
       </div>
     </section>

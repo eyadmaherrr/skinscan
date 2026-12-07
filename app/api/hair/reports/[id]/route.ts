@@ -1,4 +1,5 @@
 import { json, readJson, withStaff } from '@/lib/hair/http';
+import { deleteReport } from '@/lib/hair/repo/quick';
 import { buildSnapshot, updateReport, type Selection } from '@/lib/hair/repo/sharing';
 import type { Params } from '@/lib/hair/routing';
 import { date, id, ids, text } from '@/lib/hair/validate';
@@ -49,6 +50,14 @@ export async function PATCH(request: Request, ctx: Params<'id'>) {
       title: 'title' in b ? (text(b.title, 'title', 120, { required: true }) ?? undefined) : undefined,
       selection,
     });
+    return json({ ok: true });
+  });
+}
+
+/** Deletes the report: gone for the patient and from the list; the visit's photos stay in the file. */
+export async function DELETE(request: Request, ctx: Params<'id'>) {
+  return withStaff(request, async (staff) => {
+    await deleteReport(staff.email, id((await ctx.params).id));
     return json({ ok: true });
   });
 }
