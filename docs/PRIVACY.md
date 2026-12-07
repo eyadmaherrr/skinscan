@@ -4,6 +4,11 @@ Facial photos are sensitive personal data (biometric and potentially
 health-related). The scan is designed so that we process as little as
 possible and keep nothing.
 
+**Hair Analysis is different:** it is a clinical record kept by the clinic,
+so its scalp images and results **are stored**. See
+[Hair Analysis](#hair-analysis-clinic-records) below. Everything else on this
+page is about the skin scan and the product check.
+
 ## What happens to a photo
 
 1. **On the device.** The browser re-draws the photo onto a canvas, limits it
@@ -152,10 +157,44 @@ published in the clinic privacy policy.
 The PDF report is generated in the patient's browser from the result already
 on screen; the photo is drawn into it locally and is not uploaded again.
 
+## Hair Analysis (clinic records)
+
+Doctors use `/hair` to keep a hair and scalp record for a patient
+([HAIR_ANALYSIS.md](HAIR_ANALYSIS.md)). Unlike the skin scan:
+
+- **Stored:** the patient's name, phone and optional birth year and sex;
+  scalp images (the validated original, a processed copy without metadata, a
+  thumbnail, and any rotated or cropped versions); analysis results, doctor
+  corrections, notes, prescriptions and reports. Records are kept, never
+  overwritten, in the clinic's database; images are in a **private** Blob
+  store and are served only through an endpoint that checks the caller on
+  every request (`Cache-Control: private, no-store`).
+- **Who sees what:** clinic doctors (verified `@drmahermahmoud.com`
+  accounts, unless revoked by an admin) see the clinic's hair records. A
+  patient sees only what a doctor **published** for them: a frozen copy of
+  the chosen images, reviewed findings and approved prescriptions. Raw AI
+  output and private notes are never shown to patients.
+- **Links:** tracking links and phone-capture QR codes contain only random
+  tokens, stored hashed. No phone number or name is in any URL. A tracking
+  link opens only after a 6-digit code sent to the record's phone. A capture
+  QR works for one phone, one assessment, and at most 2 hours, and shows no
+  patient details.
+- **Codes** are sent through the clinic website's WhatsApp/SMS accounts and
+  are never logged.
+- **Logs and audit:** the audit log records who did what to which record id;
+  it never contains names, phone numbers, codes or images.
+- **Accounts** are linked to a hair record only after a code sent to the
+  record's phone, or by a doctor confirming identity in person (audited).
+  Duplicate records are merged only by an admin.
+- Hair pages are `noindex` and excluded from `robots.txt`.
+
 ## Cookies
 
-The only cookie is the clinic sign-in (`patient_session`, set by
-drmahermahmoud.com for the whole domain). PostHog's cookie
+The only cookie on the skin scan is the clinic sign-in (`patient_session`, set by
+drmahermahmoud.com for the whole domain). Hair Analysis adds two httpOnly
+cookies on SkinScan's own domain, only when used: `hair_track` (a verified
+tracking-link session, 12 hours) and `hair_device` (the phone in a QR capture
+session). PostHog's cookie
 (`ph_<key>_posthog`), Google Analytics' cookies (`_ga`, `_ga_<id>`) and
 PostHog's local storage exist only after the visitor accepts analytics. There are no advertising cookies; the browser remembers the
 cookie choice in local storage.

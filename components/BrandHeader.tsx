@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronRight,
   Globe,
+  HeartPulse,
+  Stethoscope,
   Info,
   LogIn,
   LogOut,
@@ -157,6 +159,8 @@ export default function BrandHeader({ onHome, scanActive = true, productsActive 
                 name={patient.name}
                 email={patient.email}
                 accountHref={accountHref}
+                hairHref={href('/hair/progress')}
+                staffHref={/@drmahermahmoud\.com$/i.test(patient.email) ? href('/hair') : null}
                 onSignOut={logout}
                 tr={tr}
               />
@@ -273,12 +277,17 @@ function AccountMenu({
   name,
   email,
   accountHref,
+  hairHref,
+  staffHref,
   onSignOut,
   tr,
 }: {
   name: string;
   email: string;
   accountHref: string;
+  hairHref: string;
+  /** Shown to clinic emails as a shortcut only; the hair APIs check access on the server. */
+  staffHref: string | null;
   onSignOut: () => Promise<void>;
   tr: (en: string, ar: string) => string;
 }) {
@@ -332,6 +341,14 @@ function AccountMenu({
           <a role="menuitem" href={accountHref}>
             <CalendarDays size={16} aria-hidden /> {tr('My account & bookings', 'حسابي وحجوزاتي')}
           </a>
+          <a role="menuitem" href={hairHref}>
+            <HeartPulse size={16} aria-hidden /> {tr('My hair progress', 'متابعة شعري')}
+          </a>
+          {staffHref && (
+            <a role="menuitem" href={staffHref}>
+              <Stethoscope size={16} aria-hidden /> {tr('Hair analysis (clinic)', 'تحليل الشعر (العيادة)')}
+            </a>
+          )}
           <button
             type="button"
             role="menuitem"

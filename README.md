@@ -25,6 +25,13 @@ is still in the repository but no longer called by the API.
   "Insufficient confidence" instead of a number.
 - Bad photos (dark, blurry, filtered, glasses, turned head, several faces…)
   are rejected with clear retake advice.
+- **Hair Analysis** (`/hair`, clinic doctors only): scalp image capture
+  (upload, camera or a phone via QR), a hair/scalp image analysis the doctor
+  reviews and corrects, visit comparisons, prescriptions through Rosheta, and
+  reports the doctor publishes to the patient (`/hair/progress`, or a private
+  link opened with a phone code). Unlike the skin scan, these are stored
+  clinic records. See [docs/HAIR_ANALYSIS.md](docs/HAIR_ANALYSIS.md) and
+  [docs/HAIR_AI.md](docs/HAIR_AI.md).
 - **Product check** (`/products`): scan a skincare product's barcode, or type
   its number or name (English or Arabic), to see what its well-established
   ingredients are commonly used for, from Open Beauty Facts, a bundled list of
@@ -40,6 +47,8 @@ is still in the repository but no longer called by the API.
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What happens to a photo, logging, analytics rules |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, evaluation results, skin-tone checks, limitations |
 | [docs/UX_RULES.md](docs/UX_RULES.md) | UX rules every screen and the results page must follow, and how to check them |
+| [docs/HAIR_ANALYSIS.md](docs/HAIR_ANALYSIS.md) | Hair Analysis: data model, pages, API, access, sharing, tokens, environment |
+| [docs/HAIR_AI.md](docs/HAIR_AI.md) | The hair image engine: models researched and rejected, method, limitations, evaluation still needed |
 | [docs/PRODUCT_SCAN.md](docs/PRODUCT_SCAN.md) | Product check: barcode scanning, name search, Open Beauty Facts and the Egyptian pharmacy listing, the cited ingredient table, its rules |
 
 ## Requirements
@@ -210,6 +219,10 @@ components/          the scan flow (landing, photo step, camera, analysing, resu
 lib/products/        barcode checks, Open Beauty Facts + Egyptian listing lookup, name search, cited ingredient table
 data/eg-products.json Egyptian pharmacy skincare listing (scripts/import-eg-products.mjs; eg-drugs, CC BY 4.0)
 lib/skin-analysis/   the analysis pipeline (see docs/ARCHITECTURE.md)
+lib/hair/            Hair Analysis: auth, storage, images, repositories (shared database)
+lib/hair-ai/         the hair image engine (docs/HAIR_AI.md)
+components/hair/     Hair Analysis pages (doctor workspace, patient progress, phone capture)
+db/                  additive SQL for the hair_* tables (applied by hand; never prisma db push)
 lib/client/          browser-side image preparation and API client
 models/              ONNX models, manifest with checksums, licence
 scripts/             evaluation, diagnostics, model conversion
