@@ -57,7 +57,7 @@ export async function POST(request: Request, ctx: Params<'id' | 'action'>) {
       }
       case 'send': {
         const b = await readJson(request);
-        return json(await quickSend(staff.email, assessmentId, { summary: checkSummary(b.summary), followUpDate: date(b.followUpDate, 'follow-up date'), origin: origin(request) }));
+        return json(await quickSend(staff.email, assessmentId, { summary: checkSummary(b.summary), followUpDate: date(b.followUpDate, 'follow-up date'), origin: origin(request), locale: b.locale === 'ar' ? 'ar' : 'en' }));
       }
       default:
         throw notFound();

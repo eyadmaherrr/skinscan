@@ -1,5 +1,6 @@
 import { audit } from '../audit';
 import { query, queryOne } from '../db';
+import { deliverReportLink } from '../delivery';
 import { badRequest } from '../http';
 import { sameLocation } from '../regions';
 import { statusIndex } from '../status';
@@ -18,7 +19,7 @@ import { createReport, createTrackingLink, getReport, publishReport, updateRepor
 export async function quickSend(
   actor: string,
   assessmentId: string,
-  input: { summary: string | null; followUpDate: string | null; origin: string },
+  input: { summary: string | null; followUpDate: string | null; origin: string; locale?: 'en' | 'ar' },
 ) {
   let a = await getAssessment(assessmentId);
   const patient = await getLivePatient(a.patient_id);
@@ -95,10 +96,19 @@ export async function quickSend(
   await publishReport(actor, reportId);
 
   // A patient with a clinic account sees it under "My hair progress"; others get a private link.
+  // The link is also texted to the patient (WhatsApp button, SMS fallback).
   let link: string | null = null;
-  if (patient.phone) link = (await createTrackingLink(actor, patient.id, input.origin)).url;
-  await audit({ actor, action: 'report.quick_send', entity: 'report', entityId: reportId, patientId: patient.id });
-  return { reportId, link, accountLinked: Boolean(patient.account_id), hasPhone: Boolean(patient.phone) };
+  let texted = false;
+  if (patient.phone) {
+    link = (await createTrackingLink(actor, patient.id, input.origin)).url;
+    const locale = input.locale ?? 'en';
+    const visitDate = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+      new Date(`${a.assessment_date}T12:00:00Z`),
+    );
+    texted = await deliverReportLink(patient.phone, { name: patient.name.trim().split(/\s+/)[0] ?? '', visitDate, token: link.slice(link.lastIndexOf('/') + 1), locale });
+  }
+  await audit({ actor, action: 'report.quick_send', entity: 'report', entityId: reportId, patientId: patient.id, details: { texted } });
+  return { reportId, link, texted, accountLinked: Boolean(patient.account_id), hasPhone: Boolean(patient.phone) };
 }
 
 export function checkSummary(value: unknown): string | null {

@@ -48,6 +48,7 @@ interface Full {
 interface Sent {
   reportId: string;
   link: string | null;
+  texted: boolean;
   accountLinked: boolean;
   hasPhone: boolean;
 }
@@ -533,7 +534,7 @@ function Draft({
     setBusy(true);
     setError(null);
     try {
-      onSent(await api<Sent>(`/assessments/${data.assessment.id}/send`, { body: { summary, followUpDate: followUp || null } }));
+      onSent(await api<Sent>(`/assessments/${data.assessment.id}/send`, { body: { summary, followUpDate: followUp || null, locale } }));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -655,7 +656,14 @@ function Done({ data, sent }: { data: Full; sent: Sent | null }) {
       {data.patient.accountLinked && <p>{tr('The patient sees it in their clinic account under “My hair progress”.', 'يراه المريض في حسابه بالعيادة تحت «متابعة شعري».')}</p>}
       {link ? (
         <>
-          <p>{tr('Send this link to the patient. They open it and enter the code we text to their phone.', 'أرسل هذا الرابط للمريض. يفتحه ويُدخل الرمز الذي نرسله إلى هاتفه.')}</p>
+          {sent?.texted ? (
+            <p className="hair-ok">
+              <Check size={16} aria-hidden /> {tr('The report link was sent to the patient’s phone (WhatsApp, or SMS if they have no WhatsApp).', 'تم إرسال رابط التقرير إلى هاتف المريض (واتساب، أو رسالة نصية إن لم يكن لديه واتساب).')}
+            </p>
+          ) : (
+            <p className="hair-warn">{tr('The link could not be texted. Send it yourself:', 'تعذّر إرسال الرابط برسالة. أرسله بنفسك:')}</p>
+          )}
+          <p className="dim hair-small">{tr('If needed, share it again or let the patient scan the code:', 'عند الحاجة، شاركه مرة أخرى أو دع المريض يمسح الرمز:')}</p>
           <div className="hair-row">
             <input readOnly value={link} dir="ltr" style={{ flex: '1 1 260px' }} onFocus={(e) => e.target.select()} aria-label={tr('Report link', 'رابط التقرير')} />
             <button

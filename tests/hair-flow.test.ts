@@ -304,6 +304,7 @@ describe('hair flow (database)', { skip }, () => {
     const first = await send('2026-11-01', 'First visit');
     assert.match(first.out.link ?? '', /^https:\/\/example\.test\/hair\/track\/[A-Za-z0-9_-]{43}$/);
     assert.equal((await r.assessments.getAssessment(first.a)).status, 'published');
+    assert.equal(first.out.texted, true);
     const second = await send('2026-12-01', 'Second visit');
     const reports = await r.sharing.publishedReports([p.id]);
     assert.equal(reports.length, 2);
