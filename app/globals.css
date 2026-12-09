@@ -344,6 +344,26 @@ html[dir='rtl'] :is(h1, h2, h3) {
   background: var(--text);
 }
 
+/* The face scan's side photos under the front photo (components/PhotoPreview.tsx). */
+.previewSides {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previewSides img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-tile);
+  background: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
 /* ---------- Analysing ---------- */
 .analyzing {
   text-align: center;
@@ -708,6 +728,196 @@ html[dir='rtl'] :is(h1, h2, h3) {
   inset: 0;
   z-index: 5;
   background: #fff;
+}
+
+/* ---------- Face scan (components/FaceScan.tsx) ---------- */
+.faceScanOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.faceScanSurround {
+  fill: rgba(7, 28, 49, 0.55);
+  transition: fill 0.3s ease;
+}
+
+/* Screen light: a bright surround lights the face evenly for all three photos. */
+.faceScan.lit .faceScanSurround {
+  fill: rgba(255, 255, 255, 0.95);
+}
+
+.faceScanOval {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  transition: stroke 0.2s ease;
+}
+
+.faceScan.lit .faceScanOval {
+  stroke: rgba(11, 45, 77, 0.55);
+}
+
+.faceScanOval.ready {
+  stroke: #34d399;
+  stroke-dasharray: none;
+}
+
+.faceScanProgress {
+  fill: none;
+  stroke: #34d399;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.12s linear;
+}
+
+.faceScanSteps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 45, 77, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.faceScanSteps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.faceScanSteps li.current {
+  background: #fff;
+  color: var(--text);
+}
+
+.faceScanSteps li.done {
+  color: #fff;
+}
+
+.faceScanStepMark {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+.faceScanSteps li.done .faceScanStepMark {
+  border-color: #34d399;
+  background: #34d399;
+  color: var(--text);
+}
+
+.faceScanTip {
+  position: absolute;
+  /* Placed just under the oval by the component; this is the fallback. */
+  top: 72%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 45, 77, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.2s ease;
+}
+
+.faceScanTip.good {
+  background: rgba(6, 118, 71, 0.9);
+}
+
+.faceScanBottom {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 18px;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.faceScanPrivacy {
+  max-width: 420px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.faceScanLink {
+  padding: 4px 8px;
+  border: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.faceScan.lit .faceScanPrivacy,
+.faceScan.lit .faceScanLink {
+  color: var(--text);
+  text-shadow: none;
+}
+
+.faceScanSkip {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.iconBtn.faceScanLightOn {
+  background: #facc15;
+  border-color: #facc15;
+  color: var(--text);
+}
+
+.iconBtn.attention {
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85);
+}
+
+.faceScanErrorClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+@media (max-width: 420px) {
+  .faceScanSteps li:not(.current) .faceScanStepLabel {
+    display: none;
+  }
 }
 
 /* ---------- Results ---------- */

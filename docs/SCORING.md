@@ -1,10 +1,14 @@
-# Scoring methodology (Dr Maher Vision AI v5.0, methodology 5.0.0)
+# Scoring methodology (Dr Maher Vision AI v5.5, methodology 5.5.0)
 
 **Read this first:** the scores are *visibility indices* computed from one
 photo. They describe how visible a characteristic is in that photo. They
 are **not** clinically validated measurements, medical grades or diagnoses,
 and no scientifically validated thresholds exist for them. Lighting, camera,
 make-up and expression change them.
+
+v5.5 adds the guided face scan (front + both sides); see
+[Three photos](#three-photos-v55) at the end. With one photo the scores are
+exactly v5.0's.
 
 The engine is in `lib/vision-v5/`. Version 4.0
 (`lib/skin-analysis/`) is still in the repository but is not called by the
@@ -242,3 +246,34 @@ version when doing so.
   photo.
 - **Acne, rosacea, melasma or any condition** — medical diagnoses, out of
   scope.
+
+## Three photos (v5.5)
+
+With the guided face scan the front photo is measured as above, and up to
+two side photos (head turned 18–55°) add evidence for the skin they see
+face-on. The score is still computed from one raw value per metric with the
+same anchors; only the raw value changes:
+
+- **Pigmentation, redness:** per region, the photos' values are averaged
+  with weights cos² × area (cos: how squarely that photo faced the region;
+  a side photo counts only where cos ≥ 0.5). Each side photo is first scaled
+  so that its forehead, chin and nose read as in the front photo; if that
+  needs more than ×2 either way, the photos disagree and the side photo is
+  left out for that measurement. The front raw value is then shifted by the
+  difference between the combined and the front face-wide means.
+- **Texture:** the same in relief power (raw²), then back to raw.
+- **Blemishes:** spots are matched between photos within 4 mm. A spot's
+  strength is the mean over the photos that saw its place clearly (a photo
+  that saw it but found nothing counts as the detection threshold, 1). A
+  faint spot (strength < 2) found in one photo but seen clearly by two is
+  dropped; spots only a side photo found are added. The blemish area also
+  counts the cheek skin a side photo measured beyond the front photo.
+- **Shine, under-eye:** front photo only (shine depends on the light's
+  angle; the under-eye area is seen best straight on).
+
+Scores from three photos are **not directly comparable** with one-photo
+scores: blemish scores in particular tend to be lower, because faint
+one-photo detections are checked and dropped. Combining was tuned and
+checked on synthetic head turns (docs/TESTING.md §3c), not yet on real
+phone captures.
+

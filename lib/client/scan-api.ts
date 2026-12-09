@@ -9,11 +9,14 @@ function networkFailure(locale: Locale): ScanFailure {
 
 /**
  * Upload a prepared photo for analysis; explanations come back in `locale`.
- * Never throws (except when aborted): failures come back as ScanFailure.
+ * `sides`: the face scan's photos of the head turned to each side (v5.5),
+ * analysed together with `photo` (the front). Never throws (except when
+ * aborted): failures come back as ScanFailure.
  */
-export async function requestScan(photo: Blob, locale: Locale = 'en', signal?: AbortSignal): Promise<ScanResponse> {
+export async function requestScan(photo: Blob, locale: Locale = 'en', signal?: AbortSignal, sides: Blob[] = []): Promise<ScanResponse> {
   const form = new FormData();
   form.append('image', photo, 'photo.jpg');
+  sides.forEach((side, i) => form.append('side', side, `side-${i + 1}.jpg`));
   form.append('locale', locale);
   try {
     const response = await fetch(`${publicConfig.apiBaseUrl}/api/skin-scan?locale=${locale}`, {

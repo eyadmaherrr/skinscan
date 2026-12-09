@@ -4,7 +4,7 @@ import { serverConfig } from '@/lib/config';
 import { getPatientSessionToken, verifyPatientSession } from '@/lib/auth';
 import { isLocale, type Locale } from '@/lib/i18n';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
-import { analyzeImageV5 as analyzeImage } from '@/lib/vision-v5';
+import { analyzeDetailedV5 } from '@/lib/vision-v5';
 import { SUPPORTED_MIME_TYPES } from '@/lib/vision-v5/decode';
 import { errorMessage, qualityIssue, ScanError } from '@/lib/vision-v5/errors';
 import type { ScanErrorCode, ScanFailure } from '@/lib/skin-analysis/types';
@@ -27,6 +27,8 @@ const STATUS: Record<ScanErrorCode, number> = {
 };
 
 const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' };
+/** Side photos of the guided face scan (v5.5): the head turned to each side. */
+const MAX_SIDES = 2;
 
 function failure(error: ScanError, locale: Locale, extraHeaders: Record<string, string> = {}): NextResponse<ScanFailure> {
   const body: ScanFailure = {
@@ -79,7 +81,10 @@ export async function POST(request: Request) {
     return failure(new ScanError('invalid_request'), locale);
   }
 
+  // "image": the photo (the front of the face); "side": up to two more from
+  // the guided face scan. All are analysed in memory and never stored.
   let file: File;
+  let sideFiles: File[] = [];
   try {
     const form = await request.formData();
     const formLocale = form.get('locale');
@@ -87,11 +92,14 @@ export async function POST(request: Request) {
     const value = form.get('image');
     if (!(value instanceof File) || value.size === 0) return failure(new ScanError('invalid_request'), locale);
     file = value;
+    sideFiles = form.getAll('side').filter((v): v is File => v instanceof File && v.size > 0);
+    if (sideFiles.length > MAX_SIDES) return failure(new ScanError('invalid_request'), locale);
   } catch {
     return failure(new ScanError('invalid_request'), locale);
   }
-  if (file.size > serverConfig.maxUploadBytes) return failure(new ScanError('file_too_large'), locale);
-  if (file.type && !SUPPORTED_MIME_TYPES[file.type.toLowerCase()]) return failure(new ScanError('unsupported_type'), locale);
+  const all = [file, ...sideFiles];
+  if (all.reduce((total, f) => total + f.size, 0) > serverConfig.maxUploadBytes) return failure(new ScanError('file_too_large'), locale);
+  if (all.some((f) => f.type && !SUPPORTED_MIME_TYPES[f.type.toLowerCase()])) return failure(new ScanError('unsupported_type'), locale);
 
   const release = tryAcquire(serverConfig.maxConcurrentScans);
   if (!release) {
@@ -105,11 +113,13 @@ export async function POST(request: Request) {
   let analysisOwnsSlot = false;
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const analysis = analyzeImage(buffer, {
+    const sides = await Promise.all(sideFiles.map(async (f) => Buffer.from(await f.arrayBuffer())));
+    const analysis = analyzeDetailedV5(buffer, {
       maxInputPixels: serverConfig.maxInputPixels,
       maxSide: serverConfig.maxAnalysisSide,
       deadline: startedAt + serverConfig.timeoutMs,
       locale,
+      sides,
     });
     // The slot is released only when the work has really stopped.
     analysis.then(release, release);
@@ -117,8 +127,12 @@ export async function POST(request: Request) {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new ScanError('timeout')), serverConfig.timeoutMs + 1000);
     });
-    const result = await Promise.race([analysis, timeout]);
-    log('ok', startedAt, { overallConfidence: result.overallConfidence });
+    const detailed = await Promise.race([analysis, timeout]);
+    const result = detailed.result;
+    log('ok', startedAt, {
+      overallConfidence: result.overallConfidence,
+      ...(sides.length ? { sidesSent: sides.length, sidesUsed: detailed.views.used.length, sidesDropped: detailed.views.dropped } : {}),
+    });
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (error) {
     if (error instanceof ScanError) {

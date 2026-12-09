@@ -11,6 +11,15 @@ page is about the skin scan and the product check.
 
 ## What happens to a photo
 
+0. **Guided face scan (v5.5).** The live guide (face finding, the oval, the
+   tips, automatic capture) runs entirely in the browser: onnxruntime-web
+   with the MediaPipe face models, served from our own origin
+   (`/vendor/ort`, `/vendor/face`). Camera frames are read into memory,
+   judged and dropped; no frame, landmark or video is sent or stored. Only
+   the three photos the guide takes (front, turned left, turned right;
+   cropped around the face, ≤ 1600 px) go through steps 1–5 below, each
+   exactly like a single photo. The server log records only how many side
+   photos were sent and used, and the reason codes for any left out.
 1. **On the device.** The browser re-draws the photo onto a canvas, limits it
    to 2560 px and re-encodes it as JPEG. This drops all metadata (EXIF,
    GPS location, camera serials). The original file never leaves the device.

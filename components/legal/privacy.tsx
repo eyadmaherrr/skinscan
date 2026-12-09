@@ -56,6 +56,12 @@ const en: LegalContent = {
           location.
         </>,
         <>
+          <strong>Guided face scan:</strong> the camera guide (finding your face, the oval and the tips) runs entirely in
+          your browser, with open-source models loaded from SkinScan’s own server. The camera video never leaves your
+          device: only the three photos the guide takes (straight on and turned to each side) are sent, and each is
+          handled exactly like a single photo.
+        </>,
+        <>
           <strong>In transit:</strong> it is sent over an encrypted HTTPS connection to SkinScan’s server.
         </>,
         <>
@@ -193,6 +199,12 @@ const ar: LegalContent = {
         <>
           <strong>في متصفحك:</strong> يتم تصغير صورتك وإعادة حفظها، مما يزيل البيانات الوصفية المخفية مثل الموقع
           الجغرافي.
+        </>,
+        <>
+          <strong>المسح الموجَّه للوجه:</strong> يعمل دليل الكاميرا (التعرّف على وجهك والإطار البيضاوي والإرشادات)
+          بالكامل في متصفحك، بنماذج مفتوحة المصدر تُحمَّل من خادم SkinScan نفسه. لا يغادر فيديو الكاميرا جهازك أبدًا: تُرسَل
+          فقط الصور الثلاث التي يلتقطها الدليل (من الأمام ومع إدارة الرأس إلى كل جانب)، وتُعامَل كل منها تمامًا مثل الصورة
+          الواحدة.
         </>,
         <>
           <strong>أثناء الإرسال:</strong> تُرسَل عبر اتصال HTTPS مشفّر إلى خادم SkinScan.

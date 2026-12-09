@@ -34,6 +34,7 @@ import {
   type Spot,
 } from './measure';
 import { computeOptics } from './optics';
+import { addSideViews, type SideDrop, type SideKey } from './multiview';
 import { assessQuality, type QualityFactors } from './quality';
 import { lengthToPhotoWidth, PALETTES, regionOutlines, renderHeatmap, toPhotoNorm } from './render';
 import { v5Text, type NoteCode, type RegionGroup } from './text';
@@ -54,6 +55,8 @@ export interface AnalyzeOptionsV5 {
   /** Epoch ms after which the scan is abandoned. */
   deadline: number;
   locale?: Locale;
+  /** v5.5 guided face scan: the side photos (head turned left and right), analysed with the front photo. */
+  sides?: Buffer[];
 }
 
 export interface DetailedAnalysisV5 {
@@ -62,6 +65,8 @@ export interface DetailedAnalysisV5 {
   quality: { diagnostics: Record<string, number>; factors: QualityFactors };
   face: { sourceIod: number; pxPerMm: number };
   timings: Record<string, number>;
+  /** v5.5: side photos used and left out, and what combining them changed. */
+  views: { used: SideKey[]; dropped: SideDrop[]; diagnostics: Record<string, number> };
 }
 
 const ISSUE_ORDER: QualityIssueCode[] = [
@@ -148,16 +153,27 @@ export async function analyzeDetailedV5(buffer: Buffer, options: AnalyzeOptionsV
     expression: quality.factors.expression,
     hairy: hairCoveredRegions(frame, anatomy, optics),
   };
-  const { spots, analysedPx } = detectSpots(ctx);
-  const measurements: Record<MetricKey, Measurement> = {
+  const front = detectSpots(ctx);
+  let spots: Spot[] = front.spots;
+  let measurements: Record<MetricKey, Measurement> = {
     pigmentation: measurePigmentation(ctx),
     redness: measureRedness(ctx),
     texture: frame.pxPerMm >= 2.2 ? measureTexture(ctx, spots) : { key: 'texture', raw: null, map: null, regionValues: {}, coverage: 1 },
-    blemishes: measureBlemishes(ctx, spots, analysedPx),
+    blemishes: measureBlemishes(ctx, spots, front.analysedPx),
     shine: measureShine(ctx),
     underEye: measureUnderEye(ctx),
   };
   await lap('measure');
+
+  // v5.5: the side photos of a guided face scan (multiview.ts).
+  let views: DetailedAnalysisV5['views'] = { used: [], dropped: [], diagnostics: {} };
+  if (options.sides?.length) {
+    const combined = await addSideViews({ ctx, spots, analysedPx: front.analysedPx, measurements }, options.sides, options);
+    measurements = combined.measurements;
+    spots = combined.spots;
+    views = { used: combined.used, dropped: combined.dropped, diagnostics: combined.diagnostics };
+    await lap('sides');
+  }
 
   // Scores, confidence and explanations.
   const analysis = {} as Record<MetricKey, MetricResult>;
@@ -213,6 +229,9 @@ export async function analyzeDetailedV5(buffer: Buffer, options: AnalyzeOptionsV
   await lap('age');
 
   const notes = photoNotes(quality.factors, ctx).map((c) => text.notes[c]);
+  if (views.used.length) notes.unshift(views.used.length >= 2 ? text.views.three : text.views.two);
+  if (views.dropped.length) notes.push(text.views.sideNotUsed);
+  const photos = 1 + views.used.length;
   const landmarks: [number, number][] = [];
   for (let i = 0; i < mesh.points.length / 3; i++) {
     landmarks.push([Math.round((mesh.points[i * 3] / photo.width) * 10000) / 10000, Math.round((mesh.points[i * 3 + 1] / photo.height) * 10000) / 10000]);
@@ -231,7 +250,11 @@ export async function analyzeDetailedV5(buffer: Buffer, options: AnalyzeOptionsV
     ...(acne ? { acne } : {}),
     skinAge,
     heatmaps,
-    analysisQuality: { imageQuality: 'acceptable', limitations: text.analysisLimitations },
+    analysisQuality: {
+      imageQuality: 'acceptable',
+      limitations: photos > 1 ? [text.views.limitationMulti, ...text.analysisLimitations.slice(1)] : text.analysisLimitations,
+    },
+    views: { photos },
     landmarks,
   };
   return {
@@ -240,6 +263,7 @@ export async function analyzeDetailedV5(buffer: Buffer, options: AnalyzeOptionsV
     quality: { diagnostics: quality.diagnostics, factors: quality.factors },
     face: { sourceIod: frame.sourceIod, pxPerMm: frame.pxPerMm },
     timings,
+    views,
   };
 }
 

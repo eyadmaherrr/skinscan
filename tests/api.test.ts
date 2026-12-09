@@ -7,6 +7,8 @@ import type { ScanFailure, ScanSuccess } from '../lib/skin-analysis/types';
 import { startClinicMock, VALID_TOKEN, type ClinicMock } from './clinic-mock';
 
 process.env.SKIN_SCAN_RATE_LIMIT = '1000';
+// The full suite runs test files in parallel; the analyses here check the contract, not speed.
+process.env.SKIN_SCAN_TIMEOUT_MS = '120000';
 process.env.SKINSCAN_REQUIRE_AUTH = 'true';
 
 let POST: (request: Request) => Promise<Response>;
@@ -79,6 +81,40 @@ describe('POST /api/skin-scan', () => {
   it('rejects unsupported declared types', async () => {
     const res = await POST(upload(new TextEncoder().encode('<svg/>'), 'image/svg+xml'));
     assert.equal(res.status, 415);
+  });
+
+  // v5.5 guided face scan: up to two side photos as "side" fields.
+  function withSides(front: Uint8Array, sides: { bytes: Uint8Array; type: string }[]): Request {
+    const form = new FormData();
+    form.append('image', new Blob([new Uint8Array(front)], { type: 'image/jpeg' }), 'photo');
+    for (const s of sides) form.append('side', new Blob([new Uint8Array(s.bytes)], { type: s.type }), 'side');
+    return new Request('http://localhost/api/skin-scan', { method: 'POST', body: form, headers: { 'x-patient-session': VALID_TOKEN } });
+  }
+
+  it('accepts at most two side photos', async () => {
+    const jpeg = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: '#c9b39c' } }).jpeg().toBuffer());
+    const res = await POST(withSides(jpeg, [0, 1, 2].map(() => ({ bytes: jpeg, type: 'image/jpeg' }))));
+    assert.equal(res.status, 400);
+    assert.equal(((await res.json()) as ScanFailure).error.code, 'invalid_request');
+  });
+
+  it('checks the side photos’ type and the size of all photos together', async () => {
+    const jpeg = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: '#c9b39c' } }).jpeg().toBuffer());
+    const svg = await POST(withSides(jpeg, [{ bytes: new TextEncoder().encode('<svg/>'), type: 'image/svg+xml' }]));
+    assert.equal(svg.status, 415);
+    // Each photo under the limit (8 MB), together over it.
+    const big = new Uint8Array(3 * 1024 * 1024);
+    const res = await POST(withSides(big, [{ bytes: big, type: 'image/jpeg' }, { bytes: big, type: 'image/jpeg' }]));
+    assert.equal(res.status, 413);
+    assert.equal(((await res.json()) as ScanFailure).error.code, 'file_too_large');
+  });
+
+  const front = path.join(process.cwd(), 'test-data', 'reference', 'kim.jpg');
+  it('analyses the front photo alone when a side photo is unusable', { skip: !existsSync(front) && 'run scripts/fetch-test-images.ts first' }, async () => {
+    const blank = new Uint8Array(await sharp({ create: { width: 600, height: 800, channels: 3, background: '#a0a0a0' } }).jpeg().toBuffer());
+    const body = (await (await POST(withSides(readFileSync(front), [{ bytes: blank, type: 'image/jpeg' }]))).json()) as ScanSuccess;
+    assert.equal(body.success, true);
+    assert.equal(body.views?.photos, 1);
   });
 
   it('asks for a retake when there is no face', async () => {

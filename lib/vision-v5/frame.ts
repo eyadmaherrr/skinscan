@@ -21,6 +21,26 @@ const LEFT = 1.4;
 const RIGHT = 1.4;
 const TOP = 1.3;
 const BOTTOM = 2.3;
+/** Left/right extent for a turned head (5.5 side views): the cheek turned to the camera reaches further out. */
+const SIDE_EXTENT = 1.9;
+
+export interface FrameOptions {
+  /**
+   * Side view (v5.5): widen the frame so the near cheek is not cut off, and
+   * do not take the scale from the eye distance on the photo, which turning
+   * the head shortens by about cos(yaw). Front views keep the v5.0 frame
+   * exactly.
+   */
+  side?: boolean;
+  /**
+   * The eye distance (photo pixels) the face would show if it faced the
+   * camera, worked out by the caller (multiview.ts: from a vertical face
+   * distance, which a head turn hardly changes, against the front photo).
+   * Without it a side view uses the landmark model's 3D eye distance, whose
+   * depth part is unreliable (it read 13–25% short on turned faces).
+   */
+  sourceIod?: number;
+}
 
 export interface FaceFrame {
   w: number;
@@ -50,15 +70,18 @@ export function eyeCentres(points: Float32Array): { a: [number, number]; b: [num
   };
 }
 
-export async function buildFrame(photo: Rgb8, points: Float32Array): Promise<FaceFrame> {
+export async function buildFrame(photo: Rgb8, points: Float32Array, options: FrameOptions = {}): Promise<FaceFrame> {
   const { a, b } = eyeCentres(points);
-  const sourceIod = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const dz = options.side ? points[IRIS_B * 3 + 2] - points[IRIS_A * 3 + 2] : 0;
+  const sourceIod = options.sourceIod ?? Math.hypot(b[0] - a[0], b[1] - a[1], dz);
   const roll = Math.atan2(b[1] - a[1], b[0] - a[0]);
   const iod = Math.min(MAX_IOD, sourceIod);
   const k = iod / sourceIod;
-  const w = Math.round((LEFT + RIGHT) * iod);
+  const left = options.side ? SIDE_EXTENT : LEFT;
+  const right = options.side ? SIDE_EXTENT : RIGHT;
+  const w = Math.round((left + right) * iod);
   const h = Math.round((TOP + BOTTOM) * iod);
-  const ox = LEFT * iod;
+  const ox = left * iod;
   const oy = TOP * iod;
   const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const cs = Math.cos(roll) / k;

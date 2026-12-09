@@ -15,7 +15,11 @@ Landing → tips + consent                   rate limit (per IP hash) → size/t
   ◀─────────────── results / retake advice  image bytes are discarded after the request
 ```
 
-## Pipeline: Dr Maher Vision AI v5.0 (`lib/vision-v5/`)
+## Pipeline: Dr Maher Vision AI v5.5 (`lib/vision-v5/`)
+
+v5.5 (methodology 5.5.0) adds the guided face scan to v5.0; see
+[Multiple photos (v5.5)](#multiple-photos-v55) below. The pipeline for the
+front photo is unchanged.
 
 v5 (methodology 5.0.0, December 2026) is a new engine written from scratch;
 it shares no measurement code with v4. The API serves v5. The v4 engine
@@ -84,6 +88,47 @@ and checks the scan deadline after each.
 | `render.ts` | Region outlines and heat maps in photo coordinates |
 | `age.ts` | Apparent age range (optional model) |
 | `text.ts` | English and Arabic wording |
+| `face-core.ts`, `geometry.ts` | Pure detector/mesh maths and pose, shared with the browser guide (no sharp, no onnxruntime-node) |
+| `mesh-map.ts` | Delaunay triangulation of the landmarks; which way each triangle faces; mapping a point between photos |
+| `multiview.ts` | v5.5: reading the side photos and combining them with the front photo |
+
+### Multiple photos (v5.5)
+
+```
+browser (components/FaceScan.tsx, lib/client/face-tracker.ts, face-guide.ts)
+   │  onnxruntime-web (WASM) + BlazeFace + Face Mesh on ≤ 480 px frames;
+   │  one tip at a time; auto-capture after 0.9 s (front) / 0.6 s (sides) held still;
+   │  square crop 2.2 × face, ≤ 1600 px, mirrored as seen, JPEG ≤ 1.2 MB
+   ▼
+POST /api/skin-scan   image = front, side = up to 2 (total ≤ SKIN_SCAN_MAX_UPLOAD_MB)
+   │
+FRONT PHOTO: the v5.0 pipeline, unchanged
+   │
+SIDE PHOTOS (multiview.ts, one after the other, each skipped 6 s before the deadline)
+   │  decode → detect → mesh → frame (scale from the forehead-to-nose height,
+   │  not the turned eyes) → regions → optics → quality → judgeSide:
+   │  18–55° turned, pitch ≤ 25°, no blocking quality issue, smile within 0.4
+   │  of the front photo's, near cheek ≥ 35 % visible, one photo per side
+   ▼
+COMBINE
+   │  landmark triangles of the front photo link the photos (same skin point
+   │  in every photo); each triangle's facing (cos) per photo
+   │  colour + texture: each side photo is first tied to the front through
+   │  forehead, chin and nose (gain within ×2, else left out for that
+   │  measurement); per region, weights cos² × area, side photos only where
+   │  cos ≥ 0.5; the front value shifts by fused − front face-wide mean
+   │  shine, under-eye: front photo only
+   │  spots: matched within 4 mm; strength = mean over the photos that saw
+   │  the place (a miss counts as 1); a faint spot (< 2) found once but
+   │  seen clearly by two photos is dropped; side-only spots are added
+   ▼
+SCORE + REPORT as v5.0, with a note "Measured from three/two photos"
+```
+
+The browser and server use the same model files and the same landmark
+maths (`face-core.ts`, `geometry.ts`), so "turned 22°" means the same in the
+guide and in `judgeSide`. The guide asks for 22–45°, inside the server's
+18–55°.
 
 ### Replacing or adding a model
 

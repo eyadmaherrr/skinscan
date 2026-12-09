@@ -9,6 +9,7 @@ import type { ScanFailure, ScanSuccess } from '@/lib/skin-analysis/types';
 import Analyzing from './Analyzing';
 import BrandHeader from './BrandHeader';
 import CameraCapture from './CameraCapture';
+import FaceScan from './FaceScan';
 import Landing from './Landing';
 import { useI18n } from './LocaleProvider';
 import PhotoPreview from './PhotoPreview';
@@ -17,14 +18,15 @@ import Results from './Results';
 import RetakeNotice from './RetakeNotice';
 import SiteFooter from './SiteFooter';
 
+/** `sides`: the face scan's photos of the head turned left and right (v5.5); none for an uploaded photo. */
 type Step =
   | { name: 'landing' }
   | { name: 'photo'; error?: string }
   | { name: 'camera' }
-  | { name: 'preview'; photo: PreparedImage }
-  | { name: 'analyzing'; photo: PreparedImage }
-  | { name: 'retake'; photo: PreparedImage; failure: ScanFailure }
-  | { name: 'results'; photo: PreparedImage; result: ScanSuccess };
+  | { name: 'preview'; photo: PreparedImage; sides: PreparedImage[] }
+  | { name: 'analyzing'; photo: PreparedImage; sides: PreparedImage[] }
+  | { name: 'retake'; photo: PreparedImage; sides: PreparedImage[]; failure: ScanFailure }
+  | { name: 'results'; photo: PreparedImage; sides: PreparedImage[]; result: ScanSuccess };
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
 
@@ -32,19 +34,22 @@ export default function ScanApp() {
   const { t, locale } = useI18n();
   const { authenticated, required, loading, openSignIn, whenReady, onResume } = useAuth();
   const [step, setStep] = useState<Step>({ name: 'landing' });
+  /** The face scan's guide could not start here (or was declined): use the simple camera. */
+  const [simpleCamera, setSimpleCamera] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
   const deviceCameraRef = useRef<HTMLInputElement>(null);
-  const photoUrlRef = useRef<string | null>(null);
+  const photoUrlsRef = useRef<string[]>([]);
   const mainRef = useRef<HTMLElement>(null);
   /** "Start" was pressed before the sign-in check finished. */
   const startWhenReady = useRef(false);
 
   const allowed = authenticated || !required;
 
-  // Free the previous photo's memory whenever it is replaced, and on unmount.
-  const trackPhoto = useCallback((photo: PreparedImage | null) => {
-    if (photoUrlRef.current && photoUrlRef.current !== photo?.url) URL.revokeObjectURL(photoUrlRef.current);
-    photoUrlRef.current = photo?.url ?? null;
+  // Free the previous photos' memory whenever they are replaced, and on unmount.
+  const trackPhoto = useCallback((photo: PreparedImage | null, sides: PreparedImage[] = []) => {
+    const keep = new Set([photo, ...sides].filter((p): p is PreparedImage => p !== null).map((p) => p.url));
+    for (const url of photoUrlsRef.current) if (!keep.has(url)) URL.revokeObjectURL(url);
+    photoUrlsRef.current = [...keep];
   }, []);
   useEffect(() => () => trackPhoto(null), [trackPhoto]);
 
@@ -105,7 +110,7 @@ export default function ScanApp() {
       try {
         const photo = await prepareImage(file);
         trackPhoto(photo);
-        setStep({ name: 'preview', photo });
+        setStep({ name: 'preview', photo, sides: [] });
       } catch {
         setStep({ name: 'photo', error: t.photo.unreadable });
       }
@@ -134,14 +139,24 @@ export default function ScanApp() {
     else openDeviceCamera();
   }, [requireSignIn, openDeviceCamera]);
 
+  const handleFaceScan = useCallback(
+    (photo: PreparedImage, sides: PreparedImage[]) => {
+      trackPhoto(photo, sides);
+      setStep({ name: 'preview', photo, sides });
+    },
+    [trackPhoto],
+  );
+
+  const switchToSimpleCamera = useCallback(() => setSimpleCamera(true), []);
+
   const analyze = useCallback(
-    async (photo: PreparedImage) => {
+    async (photo: PreparedImage, sides: PreparedImage[]) => {
       if (requireSignIn()) return;
-      setStep({ name: 'analyzing', photo });
-      trackEvent('scan_started');
+      setStep({ name: 'analyzing', photo, sides });
+      trackEvent('scan_started', { photos: 1 + sides.length });
       const started = Date.now();
       const [response] = await Promise.all([
-        requestScan(photo.blob, locale),
+        requestScan(photo.blob, locale, undefined, sides.map((s) => s.blob)),
         // Keep the progress view on screen briefly so the transition is not jarring.
         new Promise((resolve) => setTimeout(resolve, 1200)),
       ]);
@@ -151,7 +166,7 @@ export default function ScanApp() {
           withheld: Object.values(response.analysis).filter((m) => m.score === null).length,
           seconds: Math.round((Date.now() - started) / 1000),
         });
-        setStep({ name: 'results', photo, result: response });
+        setStep({ name: 'results', photo, sides, result: response });
       } else if (response.error.code === 'unauthenticated') {
         // The session ended meanwhile: sign in again, then the photo step opens.
         trackEvent('blocked', { reason: 'signed_out', where: 'scan' });
@@ -161,7 +176,7 @@ export default function ScanApp() {
         if (response.error.code === 'image_quality') {
           trackEvent('retake_requested', { reasons: (response.imageQuality?.issues ?? []).map((i) => i.code).join(',') || 'unknown' });
         } else trackEvent('scan_failed', { reason: response.error.code });
-        setStep({ name: 'retake', photo, failure: response });
+        setStep({ name: 'retake', photo, sides, failure: response });
       }
     },
     [requireSignIn, openSignIn, locale],
@@ -174,7 +189,12 @@ export default function ScanApp() {
         {step.name === 'landing' ? <Landing onStart={handleStartScan} signInNeeded={required} /> : null}
         {step.name === 'photo' ? <PhotoStep onTakePhoto={takePhoto} onUpload={openUpload} error={step.error} /> : null}
         {step.name === 'preview' ? (
-          <PhotoPreview url={step.photo.url} onAnalyze={() => analyze(step.photo)} onRetake={goToPhotoStep} />
+          <PhotoPreview
+            url={step.photo.url}
+            sideUrls={step.sides.map((s) => s.url)}
+            onAnalyze={() => analyze(step.photo, step.sides)}
+            onRetake={goToPhotoStep}
+          />
         ) : null}
         {step.name === 'analyzing' ? <Analyzing url={step.photo.url} /> : null}
         {step.name === 'retake' ? (
@@ -191,7 +211,16 @@ export default function ScanApp() {
         ) : null}
       </main>
 
-      {step.name === 'camera' ? (
+      {step.name === 'camera' && !simpleCamera ? (
+        <FaceScan
+          onComplete={handleFaceScan}
+          onCancel={goToPhotoStep}
+          onFallback={switchToSimpleCamera}
+          onUseDeviceCamera={openDeviceCamera}
+          onUpload={openUpload}
+        />
+      ) : null}
+      {step.name === 'camera' && simpleCamera ? (
         <CameraCapture
           onCapture={handleFile}
           onCancel={goToPhotoStep}

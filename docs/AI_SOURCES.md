@@ -6,10 +6,13 @@ against the official model cards and package metadata (October 2026). This
 is an engineering summary, not legal advice — have the clinic's counsel
 confirm before commercial launch.
 
-## Dr Maher Vision AI v5.0 — what it consists of
+## Dr Maher Vision AI v5.5 — what it consists of
 
-"Dr Maher Vision AI v5.0" (methodology 5.0.0, December 2026) is the name of
-SkinScan's analysis engine. It is made of:
+"Dr Maher Vision AI v5.5" (methodology 5.5.0, December 2026) is the name of
+SkinScan's analysis engine. v5.5 is v5.0 plus the guided face scan: up to
+two side photos combined with the front photo (`multiview.ts`), using the
+same models and measurements; with one photo it gives exactly v5.0's
+result. It is made of:
 
 1. the open-source models below, with unchanged weights: three Google
    MediaPipe models (Apache 2.0) for face detection, 478 facial landmarks and
@@ -20,6 +23,13 @@ SkinScan's analysis engine. It is made of:
    (surface reflection, melanin, hemoglobin and shading separated per
    pixel), the quality gate, the six measurements and their calibration,
    described in docs/SCORING.md.
+
+The guided face scan also runs two of the MediaPipe models (face detection
+and the 478 landmarks, the same files) **in the patient's browser**, through
+[onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.24 (MIT, WASM
+build, one thread), to guide the camera live. The files are served from our
+own origin (`/vendor/ort`, `/vendor/face`, copied at build by
+`scripts/copy-face-tracker.mjs`); nothing is fetched from a third party.
 
 The previous engine, v4.0 (`lib/skin-analysis/`), uses the same MediaPipe
 models with different measurement code; it is kept in the repository for

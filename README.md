@@ -2,12 +2,12 @@
 
 An informational, computer-vision based analysis of **visible** skin
 characteristics from a facial photo, powered by the clinic's analysis engine
-**Dr Maher Vision AI v5.0**. It is not a diagnosis and does not replace an
+**Dr Maher Vision AI v5.5**. It is not a diagnosis and does not replace an
 examination by a dermatologist.
 
 Production URL (planned): **https://skinscan.drmahermahmoud.com**
 
-**Dr Maher Vision AI v5.0** = three open-source Google MediaPipe models
+**Dr Maher Vision AI v5.5** = three open-source Google MediaPipe models
 (face detection, 478-point face landmarks, face/hair/skin segmentation;
 Apache-2.0), the FairFace apparent-age classifier (Apache-2.0, fetched at
 build) + the clinic's own image-quality gate and skin-optics measurement
@@ -16,6 +16,17 @@ on patient photos; see [docs/AI_SOURCES.md](docs/AI_SOURCES.md). How v5
 works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); how it was tested:
 [docs/TESTING.md](docs/TESTING.md). The previous engine (v4, `lib/skin-analysis/`)
 is still in the repository but no longer called by the API.
+
+**Guided face scan (v5.5).** The camera step is a live, guided selfie: an
+oval, one tip at a time ("move closer", "relax your face", "turn left") and
+automatic capture of three photos: straight on, turned left, turned right.
+The guide runs **in the browser** (the same MediaPipe face models through
+onnxruntime-web, served from `/vendor/`); only the three photos are sent.
+The server combines them (`lib/vision-v5/multiview.ts`): each cheek is
+measured where it faces the camera, and spots are checked in more than one
+photo. Side photos that do not qualify are left out and the front photo is
+analysed as before. An uploaded photo, or the simple camera, is analysed as
+one photo, exactly as in v5.0.
 
 - Real analysis of the uploaded image — no random or demo scores.
 - Open-source models (Google MediaPipe, Apache-2.0) running **on our own
@@ -65,7 +76,7 @@ npm run dev
 
 Open http://localhost:3000 (English) or http://localhost:3000/ar (Arabic).
 On a phone on the same network the live camera needs HTTPS; over plain HTTP
-the "Take a photo" button falls back to the phone's own camera app.
+the "Start face scan" button falls back to the phone's own camera app.
 
 Scans require a signed-in clinic patient. Sign-in happens on
 drmahermahmoud.com and is shared through a cookie on `.drmahermahmoud.com`,

@@ -2,29 +2,11 @@ import type { QualityIssueCode } from '../skin-analysis/types';
 import { CORE_REGIONS, type Anatomy, type V5Region } from './anatomy';
 import type { DecodedImage } from './decode';
 import type { Detection } from './face-models';
-import { pt, type FaceFrame } from './frame';
+import type { FaceFrame } from './frame';
+import { measureExpression, measurePose, type Expression, type Pose } from './geometry';
 import type { Optics } from './optics';
-import { andMask, applyAffine, blurArray, clamp, countMask, dilate, gather, median, noiseSigma, smoothstep, type Plane } from './raster';
-import {
-  CHEEK_EDGE_A,
-  CHEEK_EDGE_B,
-  EYE_INNER_A,
-  EYE_INNER_B,
-  EYE_OUTER_A,
-  EYE_OUTER_B,
-  FACE_OVAL,
-  INNER_LIP_BOTTOM,
-  INNER_LIP_TOP,
-  IRIS_A,
-  IRIS_B,
-  LID_BOTTOM_A,
-  LID_BOTTOM_B,
-  LID_TOP_A,
-  LID_TOP_B,
-  MOUTH_CORNER_A,
-  MOUTH_CORNER_B,
-  NOSE_TIP,
-} from './topology';
+import { andMask, applyAffine, blurArray, clamp, countMask, dilate, gather, median, noiseSigma, type Plane } from './raster';
+import { FACE_OVAL } from './topology';
 
 /**
  * Photo quality, expression and head pose. Every threshold is in units that
@@ -33,21 +15,7 @@ import {
  * sharpness from the eyes' edges (present on every face).
  */
 
-export interface Expression {
-  /** 0 (neutral) … 1 (broad smile). */
-  smile: number;
-  /** Lip gap in IOD. */
-  mouthOpen: number;
-  /** Eye opening (lid gap / eye width), the smaller of the two eyes. */
-  eyeOpen: number;
-}
-
-export interface Pose {
-  /** Degrees; sign is not meaningful to users. */
-  yaw: number;
-  pitch: number;
-  roll: number;
-}
+export type { Expression, Pose } from './geometry';
 
 export interface QualityFactors {
   pxPerMm: number;
@@ -79,32 +47,7 @@ export interface QualityReport {
 
 // ------------------------------------------------------------ geometry
 
-export function measureExpression(frame: FaceFrame): Expression {
-  const P = (i: number) => pt(frame, i);
-  const d = (a: number, b: number) => Math.hypot(P(a)[0] - P(b)[0], P(a)[1] - P(b)[1]);
-  const iod = frame.iod;
-  const mouthWidth = d(MOUTH_CORNER_A, MOUTH_CORNER_B) / iod;
-  const lipMidY = (P(INNER_LIP_TOP)[1] + P(INNER_LIP_BOTTOM)[1]) / 2;
-  const cornerLift = (lipMidY - (P(MOUTH_CORNER_A)[1] + P(MOUTH_CORNER_B)[1]) / 2) / iod;
-  const smile = clamp(Math.max(smoothstep(mouthWidth, 0.84, 1.02), smoothstep(cornerLift, 0.0, 0.07)), 0, 1);
-  const eye = (top: number, bottom: number, outer: number, inner: number) => d(top, bottom) / Math.max(1e-6, d(outer, inner));
-  const eyeOpen = Math.min(eye(LID_TOP_A, LID_BOTTOM_A, EYE_OUTER_A, EYE_INNER_A), eye(LID_TOP_B, LID_BOTTOM_B, EYE_OUTER_B, EYE_INNER_B));
-  return { smile, mouthOpen: d(INNER_LIP_TOP, INNER_LIP_BOTTOM) / iod, eyeOpen };
-}
-
-export function measurePose(frame: FaceFrame): Pose {
-  const P = (i: number) => pt(frame, i);
-  const z = (i: number) => frame.depth[i];
-  const a = P(CHEEK_EDGE_A);
-  const b = P(CHEEK_EDGE_B);
-  const yaw = (Math.atan2(z(CHEEK_EDGE_B) - z(CHEEK_EDGE_A), b[0] - a[0]) * 180) / Math.PI;
-  // Pitch from where the nose tip sits between the eye line and the mouth, relative to a frontal face (≈0.52).
-  const eyeY = (P(IRIS_A)[1] + P(IRIS_B)[1]) / 2;
-  const mouthY = (P(MOUTH_CORNER_A)[1] + P(MOUTH_CORNER_B)[1]) / 2;
-  const t = (P(NOSE_TIP)[1] - eyeY) / Math.max(1e-6, mouthY - eyeY);
-  const pitch = ((t - 0.6) / 0.3) * 30;
-  return { yaw, pitch, roll: (frame.roll * 180) / Math.PI };
-}
+export { measureExpression, measurePose };
 
 // ------------------------------------------------------------ image measures
 

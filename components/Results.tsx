@@ -205,6 +205,8 @@ export default function Results({ result, photo, onScanAgain }: Props) {
   const date = new Date(result.createdAt);
   const dateLocale = locale === 'ar' ? 'ar-EG' : undefined;
   const uniformity = result.skinToneUniformity;
+  // A face scan measured from more than one photo says "these photos" (v5.5).
+  const rt = (result.views?.photos ?? 1) > 1 ? { ...t.results, ...t.results.multi } : t.results;
   const uniformityOk = uniformity?.status === 'ok' && uniformity.uniformityScore !== null;
   const anyWithheld = METRIC_KEYS.some((k) => result.analysis[k].score === null);
 
@@ -255,7 +257,7 @@ export default function Results({ result, photo, onScanAgain }: Props) {
         {/* R5: the reminder comes before any score. */}
         <p className="resultsNotice">
           <ShieldAlert size={16} aria-hidden />
-          {t.results.shortDisclaimer}
+          {rt.shortDisclaimer}
         </p>
       </header>
 
@@ -292,7 +294,7 @@ export default function Results({ result, photo, onScanAgain }: Props) {
                 <h3 id="measurements-title" className="cardTitle">
                   {t.results.measurements}
                 </h3>
-                <p className="muted small">{t.results.scaleNote}</p>
+                <p className="muted small">{rt.scaleNote}</p>
               </div>
               <ul className="resultList">
                 {METRIC_KEYS.map((k) => {
@@ -355,13 +357,13 @@ export default function Results({ result, photo, onScanAgain }: Props) {
                     <strong>{t.results.overall}</strong>
                     <ScoreInfoButton onClick={() => openInfo('overallConfidence', Math.round(result.overallConfidence * 100))} />
                   </div>
-                  <p className="muted small">{t.results.overallSub}</p>
+                  <p className="muted small">{rt.overallSub}</p>
                 </div>
               </div>
               <div className="photoNote">
                 <Info size={15} aria-hidden />
                 <div>
-                  <p>{result.imageQuality.notes.length ? t.results.photoNotes : t.results.photoGood}</p>
+                  <p>{result.imageQuality.notes.length ? rt.photoNotes : rt.photoGood}</p>
                   {result.imageQuality.notes.length ? (
                     <ul>
                       {result.imageQuality.notes.map((n) => (
@@ -385,7 +387,7 @@ export default function Results({ result, photo, onScanAgain }: Props) {
       ) : (
         <div id="panel-details" role="tabpanel" aria-labelledby="tab-details" className="resultsPanel">
           <div className="glass panel resultsMain">
-            <p className="scaleNote">{t.results.scaleNote}</p>
+            <p className="scaleNote">{rt.scaleNote}</p>
             <ul className="metrics">
               {METRIC_KEYS.map((k) => (
                 <MetricRow key={k} k={k} result={result} onOpenInfo={openInfo} />

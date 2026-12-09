@@ -33,6 +33,10 @@ export interface Measurement {
   regionValues: Partial<Record<V5Region, number>>;
   /** Fraction of the metric's nominal skin that was measured (0–1). */
   coverage: number;
+  /** Skin measured per region (mm²): how much each region's value rests on (v5.5 view fusion). */
+  regionAreas?: Partial<Record<V5Region, number>>;
+  /** Texture only: per-region relief power above camera noise (raw unit squared), for view fusion. */
+  regionPower?: Partial<Record<V5Region, number>>;
   /** Extra detail for explanations. */
   detail?: { underEyeKind?: UnderEyeKind; spotTone?: 'red' | 'dark' | 'mixed' };
 }
@@ -61,7 +65,7 @@ const COLOUR_REGIONS: V5Region[] = ['forehead', 'nose', 'cheekL', 'cheekR', 'chi
 /** Smallest spot contrast counted (×100 OD, band-pass response): red (hemoglobin) and dark (melanin) spots. */
 const SPOT_MIN_RED = 5;
 const SPOT_MIN_DARK = 6;
-const SPOT_REGIONS: V5Region[] = ['forehead', 'nose', 'cheekL', 'cheekR', 'chin', 'jawL', 'jawR'];
+export const SPOT_REGIONS: V5Region[] = ['forehead', 'nose', 'cheekL', 'cheekR', 'chin', 'jawL', 'jawR'];
 
 function regionMask(ctx: MeasureContext, keys: V5Region[], extra?: Uint8Array): { mask: Uint8Array; nominal: number } {
   const { w, h } = ctx.frame;
@@ -91,6 +95,24 @@ function perRegion(ctx: MeasureContext, keys: V5Region[], values: Float32Array, 
     if (n >= 50) out[k] = s / n;
   }
   return out;
+}
+
+/** Measured skin per region in mm² (pixels of `mask` inside each region). */
+export function regionAreas(ctx: MeasureContext, keys: V5Region[], mask: Uint8Array): Partial<Record<V5Region, number>> {
+  const out: Partial<Record<V5Region, number>> = {};
+  const pxArea = ctx.frame.pxPerMm * ctx.frame.pxPerMm;
+  for (const k of keys) {
+    const r = ctx.anatomy.regions[k].shape;
+    let n = 0;
+    for (let i = 0; i < r.length; i++) if (r[i] && mask[i]) n++;
+    if (n >= 50) out[k] = n / pxArea;
+  }
+  return out;
+}
+
+/** The skin the spot search covers (spot regions, not hidden by hair). */
+export function spotMask(ctx: MeasureContext): Uint8Array {
+  return regionMask(ctx, SPOT_REGIONS).mask;
 }
 
 function meanOver(values: Float32Array, mask: Uint8Array): number {
@@ -216,6 +238,7 @@ export function measurePigmentation(ctx: MeasureContext): Measurement {
     map: { w: frame.w, h: frame.h, d: load },
     regionValues: perRegion(ctx, COLOUR_REGIONS, load, mask),
     coverage: n / Math.max(1, nominal),
+    regionAreas: regionAreas(ctx, COLOUR_REGIONS, mask),
   };
 }
 
@@ -245,6 +268,7 @@ export function measureRedness(ctx: MeasureContext): Measurement {
     map: { w: frame.w, h: frame.h, d: load },
     regionValues: perRegion(ctx, COLOUR_REGIONS, load, mask),
     coverage: n / Math.max(1, nominal),
+    regionAreas: regionAreas(ctx, COLOUR_REGIONS, mask),
   };
 }
 
@@ -295,6 +319,19 @@ export function measureTexture(ctx: MeasureContext, spots: Spot[]): Measurement 
   for (let i = 0; i < trimmed.length; i++) power += trimmed[i];
   power /= Math.max(1, trimmed.length);
   const raw = Math.sqrt(Math.max(0, power - noisePower));
+  // The same estimate per region (own 1% trim), for combining views in v5.5.
+  const regionPower: Partial<Record<V5Region, number>> = {};
+  const bandSq = band.map((v) => v * v);
+  for (const k of TEXTURE_REGIONS) {
+    const shape = ctx.anatomy.regions[k].shape;
+    const inRegion = Uint8Array.from(mask, (v, i) => (v && shape[i] ? 1 : 0));
+    const rsq = gather(bandSq, inRegion).sort();
+    if (rsq.length < 50) continue;
+    const kept = rsq.subarray(0, Math.floor(rsq.length * 0.99));
+    let p = 0;
+    for (let i = 0; i < kept.length; i++) p += kept[i];
+    regionPower[k] = Math.max(0, p / Math.max(1, kept.length) - noisePower);
+  }
   // Local relief energy for the map and the regions.
   const local = blurArray(band.map((v) => v * v), w, h, 1.2 * px);
   const map = new Float32Array(w * h);
@@ -305,6 +342,8 @@ export function measureTexture(ctx: MeasureContext, spots: Spot[]): Measurement 
     map: { w, h, d: map },
     regionValues: perRegion(ctx, TEXTURE_REGIONS, map, mask),
     coverage: countMask(base) / Math.max(1, nominal),
+    regionAreas: regionAreas(ctx, TEXTURE_REGIONS, mask),
+    regionPower,
   };
 }
 

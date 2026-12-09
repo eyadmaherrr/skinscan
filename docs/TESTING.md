@@ -6,9 +6,25 @@ made: there is no ground-truth dataset of dermatologist-rated photos yet.
 
 ## 1. Automated tests (`npm test`)
 
-`tests/*.test.ts` (Node's built-in test runner via tsx): **152 tests in 45
-suites, all passing** (5 December 2026, engine 5.0; 102 in 35 suites at
-v4.0). Engine 5.0 has its own file, `tests/vision-v5.test.ts`:
+`tests/*.test.ts` (Node's built-in test runner via tsx): **190 tests in 56
+suites, all passing** (10 December 2026, engine 5.5; 152 in 45 suites at
+v5.0, 102 in 35 at v4.0).
+
+Engine 5.5 (the guided face scan) has `tests/multiview.test.ts`: the
+landmark triangulation, which way each triangle faces and mapping a point
+between photos; combining region values (front alone gives the front's
+values; oblique side views are ignored; a side photo that reads the same
+skin more than ×2 differently is left out); the side-photo rules (turn,
+quality, expression, covered cheek) and the side photo's scale; spots
+(confirmed, dropped when faint and not found again, kept when clear, added
+from a side photo, unchanged where a side photo saw the skin obliquely);
+the live guide's rules (one tip at a time, turn direction, crop); and, on
+the reference portrait, that unusable side photos leave exactly the
+one-photo result. `tests/api.test.ts` checks that the route takes at most
+two side photos, checks their type and the size of all photos together,
+and analyses the front photo alone when a side photo is unusable.
+
+Engine 5.0 has its own file, `tests/vision-v5.test.ts`:
 
 - calibration maps each anchor to 0/25/50/75/100 and never decreases;
   bands and confidence labels; results are withheld (with a reason) instead
@@ -367,6 +383,57 @@ scores (eye-white normalisation), shading counted as pigmentation
 images (noise correction), an over-strict lighting gate, missed thin-framed
 glasses, and an unstable pore metric (removed). Its region geometry is the
 one restored in v4.0.
+
+## 3c. Three photos: v5.5 (10 December 2026)
+
+`npm run evaluate-multiview` (`scripts/evaluate-multiview.ts`, about 25
+minutes) makes a left and a right view of every accepted reference photo by
+turning the head 40° (`turnFace` in `scripts/evaluate-multiview-lib.ts`: the
+head as a cylinder, the Face Mesh re-projected) and analyses front + sides.
+**These side views are synthetic**: they test the mechanics (photos
+accepted, lined up, combined; front-only unchanged), not colour or texture
+values, which the warp smears. Real phone captures are still needed.
+
+- **Front photo alone:** identical to v5.0 for all 9 accepted subjects
+  (scores equal, raw values within 0.0015). The 10 photos v5.0 rejects are
+  skipped.
+- **Side photos used:** 16 of 18; one left out for quality (S1), one for
+  the angle (S10). Turns read −23° to −31° and +18° to +27°.
+- **Ties to the front** (forehead, chin, nose): pigmentation was left out
+  for 7 of 16 side photos (the synthetic warp changes the forehead's
+  reading); redness and texture for 1 each. The gains used were 0.56–1.87
+  (redness) and 0.60–1.29 (texture): the synthetic views differ in
+  sharpness and light, as real ones will.
+- **Scores, one photo → three photos** (9 subjects): pigmentation within
+  ±3 for 7 (S12 +7, S13 −5); redness within ±4; texture −6 to +7;
+  blemishes equal or lower (e.g. 10 → 2, 26 → 18, 20 → 13), because faint
+  spots found once are checked in the side photos.
+- **Painted red spots** (same spots in all three views): the blemish score
+  rises +10 to +47 with one photo and +11 to +28 with three (S13: −12 and
+  −8 in both). Spots confirmed in several photos: up to 7 per subject.
+- **Stability** (mean / max absolute score change after a perturbation of
+  every photo; one photo vs three):
+
+| Perturbation | Pigmentation | Redness | Texture | Blemishes | Shine | Under-eye |
+|---|---|---|---|---|---|---|
+| JPEG q80 | 1.2/3 → 2.1/4 | 0.7/3 → 0.8/4 | 3.9/13 → 3.9/10 | **6.2/20 → 4.0/10** | 1.4/6 → 1.4/6 | 0.3/1 → 0.3/1 |
+| Mild noise | 2.2/7 → 2.8/7 | 0.6/1 → 0.6/3 | 6.8/11 → 8.0/18 | **8.8/16 → 1.9/6** | 1.2/5 → 1.2/5 | 0.1/1 → 0.1/1 |
+| Mild darkening | 2.1/5 → 3.7/7 | 1.4/5 → 1.4/4 | 3.1/5 → 4.0/7 | **7.6/19 → 4.1/16** | 3.4/17 → 3.4/17 | 0.6/3 → 0.6/3 |
+
+  Blemishes become much more stable; pigmentation and texture a little
+  less (each side photo adds its own noise).
+- **Time** (reference photos up to 2560 px, this machine): one photo median
+  4.7 s (max 10.4 s), three photos median 13.6 s (max 29.7 s). Guided-scan
+  photos are ≤ 1600 px crops: a three-photo scan through the browser took
+  8.8 s on the dev server. The server limit is `SKIN_SCAN_TIMEOUT_MS`
+  (35 s); side photos are skipped when less than 6 s remain.
+
+Browser check (dev server, the browser pane with stand-in camera frames of
+a reference subject): the guide loads in 1.6 s (detector 44 ms, mesh ≈ 50 ms
+per frame), finds the face, gives tips, captures all three photos, shows
+them in the preview, and the result says "Measured from three photos"
+(server log: 2 side photos sent, 2 used). The live camera itself could not
+be used there.
 
 ## 4. Skin-tone fairness
 

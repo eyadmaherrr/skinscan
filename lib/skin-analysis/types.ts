@@ -122,6 +122,13 @@ export interface ScanSuccess {
    */
   regionsV3?: Record<import('./types-v3').RegionKeyV3, import('./types-v3').RegionReportV3>;
   v3?: import('./types-v3').DetailedV3PipelineResult;
+  /**
+   * Photos the result was measured from (methodology 5.5): 1 for an
+   * uploaded photo; up to 3 for the guided face scan (the front and both
+   * sides). Which side is which is not reported: selfies are often
+   * mirrored, so it cannot be told reliably.
+   */
+  views?: { photos: number };
   /** Raw detected face landmarks normalized 0–1 in source photo space. */
   landmarks?: [number, number][];
   /** Skin Type & Visible Oiliness Analysis (Glamour AI ViT + Specular Highlight Analysis) */

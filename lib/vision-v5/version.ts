@@ -9,5 +9,10 @@
  * listed in docs/AI_SOURCES.md.
  */
 
-export const ENGINE_V5 = 'Dr Maher Vision AI v5.0';
-export const METHODOLOGY_V5 = '5.0.0';
+export const ENGINE_V5 = 'Dr Maher Vision AI v5.5';
+/**
+ * 5.5 (December 2026): the guided face scan sends the front and both sides
+ * of the face; multiview.ts combines them. A single photo (upload) is
+ * analysed exactly as in 5.0.0.
+ */
+export const METHODOLOGY_V5 = '5.5.0';

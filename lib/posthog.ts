@@ -23,7 +23,7 @@ import { gaEvent } from './google-analytics';
  *
  * Events:
  *   $pageview / $pageleave   automatic
- *   scan_started             {}
+ *   scan_started             { photos: 1 for an upload or the simple camera, up to 3 for the face scan }
  *   scan_completed           { withheld: how many of the six results were withheld, seconds }
  *   retake_requested         { reasons: quality issue codes, comma-separated, e.g. 'too_dark' }
  *   scan_failed              { reason: error code, e.g. 'timeout', 'network_error' }

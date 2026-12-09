@@ -30,6 +30,14 @@ export interface V5Text {
   quality: Record<QualityIssueCode, string>;
   errors: Record<ScanErrorCode, string>;
   notes: Record<NoteCode, string>;
+  /** The guided face scan's photos (v5.5). */
+  views: {
+    three: string;
+    two: string;
+    sideNotUsed: string;
+    /** Replaces the first entry of analysisLimitations when more than one photo was used. */
+    limitationMulti: string;
+  };
   spots: {
     none: string;
     summary(n: number, tone: string, where: string | null): string;
@@ -150,6 +158,13 @@ const en: V5Text = {
     expression: 'Your expression created skin folds that can affect some results; a relaxed, neutral expression gives the most reliable scan.',
     colour_light: 'The light in this photo was strongly coloured, which makes shine harder to judge.',
     compressed: 'The photo was strongly compressed, which can hide or imitate very small details.',
+  },
+  views: {
+    three: 'Measured from three photos (the front and both sides of your face), so each cheek was seen face-on and spots were checked in more than one photo.',
+    two: 'Measured from two photos: the front and one side of your face.',
+    sideNotUsed:
+      'A side photo could not be used (for example it was blurry or the head was not turned far enough), so that side was measured from the front photo.',
+    limitationMulti: 'Scores describe what is visible in these photos and are not a medical assessment.',
   },
   spots: {
     none: 'No distinct spots stood out from the surrounding skin.',
@@ -287,6 +302,13 @@ const ar: V5Text = {
     expression: 'أحدث تعبير وجهك ثنيات في الجلد قد تؤثر على بعض النتائج؛ تعبير الوجه الهادئ والمحايد يعطي أدق فحص.',
     colour_light: 'كانت الإضاءة في هذه الصورة ملوّنة بوضوح، ما يصعّب تقدير اللمعان.',
     compressed: 'الصورة مضغوطة بشدة، وقد يُخفي ذلك التفاصيل الصغيرة جدًا أو يحاكيها.',
+  },
+  views: {
+    three: 'تم القياس من ثلاث صور (الوجه من الأمام ومن الجانبين)، فظهر كل خد بوضوح أمام الكاميرا، وتم التحقق من البقع في أكثر من صورة.',
+    two: 'تم القياس من صورتين: الوجه من الأمام ومن أحد الجانبين.',
+    sideNotUsed:
+      'تعذّر استخدام إحدى صور الجانب (لأنها غير واضحة أو لأن الرأس لم يُدَر بما يكفي مثلًا)، فتم قياس هذا الجانب من الصورة الأمامية.',
+    limitationMulti: 'تصف النتائج ما يظهر في هذه الصور فقط، وليست تقييمًا طبيًا.',
   },
   spots: {
     none: 'لم تبرز بقع واضحة عن البشرة المحيطة.',
