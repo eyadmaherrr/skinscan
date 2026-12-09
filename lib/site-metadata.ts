@@ -6,8 +6,8 @@ import { publicConfig } from './public-config';
 
 /** Default descriptions by language. */
 const DEFAULT_DESCRIPTION: Record<Locale, string> = {
-  en: 'Analyze visible skin characteristics from a facial photo using Dr Maher Vision AI v5.0 computer vision. Informational only — not a medical diagnosis.',
-  ar: 'حلّل الخصائص الظاهرة لبشرتك من صورة للوجه باستخدام الرؤية الحاسوبية Dr Maher Vision AI v5.0. لأغراض المعلومات فقط، وليس تشخيصًا طبيًا.',
+  en: 'Analyze visible skin characteristics from a facial photo using Dr Maher Vision AI v5.5 computer vision. Informational only — not a medical diagnosis.',
+  ar: 'حلّل الخصائص الظاهرة لبشرتك من صورة للوجه باستخدام الرؤية الحاسوبية Dr Maher Vision AI v5.5. لأغراض المعلومات فقط، وليس تشخيصًا طبيًا.',
 };
 
 export interface PageMetaInfo {
@@ -33,48 +33,48 @@ export const ROUTE_METADATA: Record<string, Record<Locale, PageMetaInfo>> = {
   '/scan': {
     en: {
       title: `Start Skin Scan | ${SITE_NAME}`,
-      description: 'Launch the interactive camera or upload a photo for confidential in-browser facial skin analysis using Dr Maher Vision AI v5.0.',
+      description: 'Launch the interactive camera or upload a photo for confidential in-browser facial skin analysis using Dr Maher Vision AI v5.5.',
       keywords: ['skin scan online', 'take face photo', 'skin analysis camera', 'confidential skin test'],
     },
     ar: {
       title: `بدء فحص البشرة | ${SITE_NAME}`,
-      description: 'شغّل كاميرا الفحص التفاعلية أو ارفع صورة لتحليل فوري وخاص لملامح وبشرة الوجه عبر Dr Maher Vision AI v5.0.',
+      description: 'شغّل كاميرا الفحص التفاعلية أو ارفع صورة لتحليل فوري وخاص لملامح وبشرة الوجه عبر Dr Maher Vision AI v5.5.',
       keywords: ['بدء فحص البشرة', 'كاميرا فحص الوجه', 'تحليل مباشر للبشرة', 'فحص خصوصي'],
     },
   },
   '/about': {
     en: {
       title: `About Dr. Maher Mahmoud Clinics & Vision AI | ${SITE_NAME}`,
-      description: 'Learn about Dr. Maher Mahmoud Clinics, our clinical dermatology team, patient privacy pledges, and the principles behind Dr Maher Vision AI v5.0.',
+      description: 'Learn about Dr. Maher Mahmoud Clinics, our clinical dermatology team, patient privacy pledges, and the principles behind Dr Maher Vision AI v5.5.',
       keywords: ['about Dr Maher Mahmoud', 'dermatology clinics Cairo', 'skin doctor Egypt', 'AI ethics dermatology'],
     },
     ar: {
       title: `عن عيادات د. ماهر محمود وتقنية الذكاء الاصطناعي | ${SITE_NAME}`,
-      description: 'تعرف على عيادات د. ماهر محمود وفريق أطباء الجلدية، وتعهدات حماية خصوصية المرضى، والأسس العلمية لمحرك Dr Maher Vision AI v5.0.',
+      description: 'تعرف على عيادات د. ماهر محمود وفريق أطباء الجلدية، وتعهدات حماية خصوصية المرضى، والأسس العلمية لمحرك Dr Maher Vision AI v5.5.',
       keywords: ['عن دكتور ماهر محمود', 'عيادات جلدية في مصر', 'استشاري جلدية وتجميل', 'أخلاقيات الذكاء الاصطناعي'],
     },
   },
   '/how-it-works': {
     en: {
-      title: `How It Works — Inside Dr Maher Vision AI v5.0 | ${SITE_NAME}`,
-      description: 'How Dr Maher Vision AI v5.0 measures a facial photo: BlazeFace detection, 478 MediaPipe landmarks, landmark-drawn regions, separation of pigment, blood and shadow, and confidence-gated scoring.',
+      title: `How It Works — Inside Dr Maher Vision AI v5.5 | ${SITE_NAME}`,
+      description: 'How Dr Maher Vision AI v5.5 measures a facial photo: BlazeFace detection, 478 MediaPipe landmarks, landmark-drawn regions, separation of pigment, blood and shadow, and confidence-gated scoring.',
       keywords: ['how skin scan works', 'facial landmarks 478', 'skin segmentation', 'computer vision pipeline', 'difference of gaussians skin'],
     },
     ar: {
-      title: `كيف يعمل الفحص — داخل Dr Maher Vision AI v5.0 | ${SITE_NAME}`,
-      description: 'كيف يقيس Dr Maher Vision AI v5.0 صورة الوجه: كشف الوجه BlazeFace، و478 نقطة تشريحية، ومناطق مرسومة من النقاط، وفصل الصبغة عن الدم والظل، ونتائج مشروطة بدرجة الثقة.',
+      title: `كيف يعمل الفحص — داخل Dr Maher Vision AI v5.5 | ${SITE_NAME}`,
+      description: 'كيف يقيس Dr Maher Vision AI v5.5 صورة الوجه: كشف الوجه BlazeFace، و478 نقطة تشريحية، ومناطق مرسومة من النقاط، وفصل الصبغة عن الدم والظل، ونتائج مشروطة بدرجة الثقة.',
       keywords: ['كيف يعمل فحص البشرة', 'معمارية الرؤية الحاسوبية', 'نقاط الوجه 478', 'تقسيم مناطق الوجه', 'خوارزميات تحليل البشرة'],
     },
   },
   '/features': {
     en: {
       title: `Features: 9 Facial Regions & 6 Skin Metrics | ${SITE_NAME}`,
-      description: 'Overview of the 9 facial regions measured by Dr Maher Vision AI v5.0 and the 6 evaluated skin characteristics: spots, redness, pigmentation, texture, shine and dark circles.',
+      description: 'Overview of the 9 facial regions measured by Dr Maher Vision AI v5.5 and the 6 evaluated skin characteristics: spots, redness, pigmentation, texture, shine and dark circles.',
       keywords: ['facial skin regions', 'forehead skin', 'cheek analysis', 'periorbital darkness', 'facial sebum analysis'],
     },
     ar: {
       title: `المميزات: 9 مناطق للوجه و6 مقاييس للبشرة | ${SITE_NAME}`,
-      description: 'نظرة شاملة على مناطق الوجه التسع التي يقيسها محرك Dr Maher Vision AI v5.0 وخصائص البشرة الست: البقع، الاحمرار، التصبغ، الملمس، اللمعان، والهالات.',
+      description: 'نظرة شاملة على مناطق الوجه التسع التي يقيسها محرك Dr Maher Vision AI v5.5 وخصائص البشرة الست: البقع، الاحمرار، التصبغ، الملمس، اللمعان، والهالات.',
       keywords: ['مناطق تشريح الوجه', 'تحليل بشرة الخد والجبهة', 'مقاييس البشرة الست', 'هالات العينين'],
     },
   },

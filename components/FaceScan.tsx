@@ -27,8 +27,12 @@ const PHASES: ScanPhase[] = ['front', 'left', 'right'];
 const HOLD_MS: Record<ScanPhase, number> = { front: 900, left: 600, right: 600 };
 /** After this long on one photo, offer to take it anyway (front) or skip it (sides). */
 const STUCK_MS = 20_000;
-/** Use the simple camera if the guide hasn't loaded by then. */
-const LOAD_TIMEOUT_MS = 25_000;
+/**
+ * Use the simple camera if the guide hasn't loaded by then. First use downloads about 6 MB (ORT WASM and
+ * both models, compressed): 15 s on a slow connection in the production check. "Use the simple camera"
+ * stays visible meanwhile, so a slow load never traps anyone.
+ */
+const LOAD_TIMEOUT_MS = 45_000;
 /** A new tip shows once it has lasted this long, so the text doesn't flicker. */
 const TIP_SETTLE_MS = 350;
 /** Pause after each photo, so the next instruction is read before anything happens. */

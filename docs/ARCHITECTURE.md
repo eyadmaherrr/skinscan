@@ -168,8 +168,9 @@ Success (200):
   "overallConfidence": 0.58,
   "imageQuality": { "acceptable": true, "notes": ["One side of your face was more brightly lit than the other."] },
   "regions": [{ "region": "forehead", "points": [[0.31, 0.22], …] }],
-  "engine": "Dr Maher Vision AI v5.0",
-  "methodologyVersion": "5.0.0"
+  "engine": "Dr Maher Vision AI v5.5",
+  "methodologyVersion": "5.5.0",
+  "views": { "photos": 3 }
 }
 ```
 

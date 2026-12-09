@@ -52,7 +52,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
         title: 'The Dr Maher Vision AI Initiative',
         paragraphs: [
           'In modern digital dermatology, commercial applications often rely on synthetic filters or black-box neural networks that hallucinate exaggerated skin flaws to sell cosmetics. Dr Maher Mahmoud initiated this project with a radically different mandate: uncompromising scientific honesty, local data privacy, and mathematical transparency.',
-          'Dr Maher Vision AI v5.0 uses established computer-vision and colour-measurement methods. It describes visible skin characteristics instead of diagnosing conditions, measures them on defined areas of the face, and checks image quality before calculating any score.',
+          'Dr Maher Vision AI v5.5 uses established computer-vision and colour-measurement methods. It describes visible skin characteristics instead of diagnosing conditions, measures them on defined areas of the face, and checks image quality before calculating any score.',
         ],
         callout: {
           type: 'privacy',
@@ -79,7 +79,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
       },
       {
         question: 'How do you ensure fairness across diverse skin tones?',
-        answer: 'Dr Maher Vision AI v5.0 is designed not to favour any skin tone: colour is measured against each person\'s own skin, exposure is normalised with the whites of the eyes, and no threshold depends on how light or dark the skin is. Fairness across every skin tone has not been fully demonstrated yet (the test photos so far range from very light to tan skin), and the scores are not clinically validated.',
+        answer: 'Dr Maher Vision AI v5.5 is designed not to favour any skin tone: colour is measured against each person\'s own skin, exposure is normalised with the whites of the eyes, and no threshold depends on how light or dark the skin is. Fairness across every skin tone has not been fully demonstrated yet (the test photos so far range from very light to tan skin), and the scores are not clinically validated.',
       },
     ],
   },
@@ -99,7 +99,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
         title: 'مبادرة Dr Maher Vision AI',
         paragraphs: [
           'في عالم تطبيقات العناية بالبشرة الحديثة، تعتمد الكثير من البرامج التجارية على فلاتر تجميلية أو شبكات عصبية غامضة تبالغ في إظهار عيوب البشرة لترويج المستحضرات. وجّه الدكتور ماهر محمود بتطوير هذا النظام وفق معايير مغايرة تمامًا: الأمانة العلمية المطلقة، حماية الخصوصية التامة، والشفافية الحسابية.',
-          'يعتمد محرك Dr Maher Vision AI v5.0 على أساليب معروفة في الرؤية الحاسوبية وقياس الألوان، ويصف الخصائص الظاهرة للبشرة دون تشخيص أي حالة، ويقيسها على مناطق محددة من الوجه بعد التحقق من جودة الصورة.',
+          'يعتمد محرك Dr Maher Vision AI v5.5 على أساليب معروفة في الرؤية الحاسوبية وقياس الألوان، ويصف الخصائص الظاهرة للبشرة دون تشخيص أي حالة، ويقيسها على مناطق محددة من الوجه بعد التحقق من جودة الصورة.',
         ],
         callout: {
           type: 'privacy',
@@ -126,7 +126,7 @@ export const ABOUT_CONTENT: Record<Locale, EducationalPageData> = {
       },
       {
         question: 'كيف يضمن النظام العدالة وملاءمة درجات البشرة المختلفة؟',
-        answer: 'صُمم محرك Dr Maher Vision AI v5.0 بحيث لا ينحاز لأي لون بشرة: يُقاس اللون مقارنة ببشرة الشخص نفسه، وتُضبط الإضاءة باستخدام بياض العين، ولا تعتمد أي عتبة على درجة لون البشرة. لكن عدالته على كل درجات البشرة لم تثبت بالكامل بعد (صور الاختبار حتى الآن من البشرة شديدة الفتاحة إلى القمحية)، والنتائج غير معتمدة سريريًا.',
+        answer: 'صُمم محرك Dr Maher Vision AI v5.5 بحيث لا ينحاز لأي لون بشرة: يُقاس اللون مقارنة ببشرة الشخص نفسه، وتُضبط الإضاءة باستخدام بياض العين، ولا تعتمد أي عتبة على درجة لون البشرة. لكن عدالته على كل درجات البشرة لم تثبت بالكامل بعد (صور الاختبار حتى الآن من البشرة شديدة الفتاحة إلى القمحية)، والنتائج غير معتمدة سريريًا.',
       },
     ],
   },
@@ -136,8 +136,8 @@ export const HOW_IT_WORKS_CONTENT: Record<Locale, EducationalPageData> = {
   en: {
     slug: '/how-it-works',
     badge: 'Computer Vision Architecture',
-    title: 'How It Works — Inside Dr Maher Vision AI v5.0',
-    subtitle: 'A step-by-step account of how Dr Maher Vision AI v5.0 measures a facial photo, and when it withholds a result instead of guessing.',
+    title: 'How It Works — Inside Dr Maher Vision AI v5.5',
+    subtitle: 'A step-by-step account of how Dr Maher Vision AI v5.5 measures a facial photo, and when it withholds a result instead of guessing.',
     lastUpdated: 'December 2026',
     reviewer: 'Dr. Maher Mahmoud Clinics Engineering Team',
     breadcrumbs: [
@@ -208,8 +208,8 @@ export const HOW_IT_WORKS_CONTENT: Record<Locale, EducationalPageData> = {
   ar: {
     slug: '/how-it-works',
     badge: 'معمارية الرؤية الحاسوبية',
-    title: 'كيف يعمل الفحص — داخل Dr Maher Vision AI v5.0',
-    subtitle: 'شرح خطوة بخطوة لكيفية قياس Dr Maher Vision AI v5.0 لصورة الوجه، ومتى يمتنع عن إعطاء نتيجة بدلًا من التخمين.',
+    title: 'كيف يعمل الفحص — داخل Dr Maher Vision AI v5.5',
+    subtitle: 'شرح خطوة بخطوة لكيفية قياس Dr Maher Vision AI v5.5 لصورة الوجه، ومتى يمتنع عن إعطاء نتيجة بدلًا من التخمين.',
     lastUpdated: 'ديسمبر 2026',
     reviewer: 'الفريق الهندسي لعيادات د. ماهر محمود',
     breadcrumbs: [
@@ -284,7 +284,7 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
     slug: '/features',
     badge: 'Anatomical Precision',
     title: '9 Facial Regions & 6 Skin Characteristics',
-    subtitle: 'Different areas of the face behave differently. Dr Maher Vision AI v5.0 measures each characteristic once, then shows region by region where on the face it was seen.',
+    subtitle: 'Different areas of the face behave differently. Dr Maher Vision AI v5.5 measures each characteristic once, then shows region by region where on the face it was seen.',
     lastUpdated: 'December 2026',
     reviewer: 'Dr. Maher Mahmoud, Consultant Dermatologist',
     breadcrumbs: [
@@ -295,7 +295,7 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
       {
         title: 'The Measured Facial Regions',
         paragraphs: [
-          'Dr Maher Vision AI v5.0 draws its regions for each face from 478 landmarks, so they follow the shape of that face:',
+          'Dr Maher Vision AI v5.5 draws its regions for each face from 478 landmarks, so they follow the shape of that face:',
         ],
         bulletPoints: [
           'Forehead: the skin above the brows; hair covering it is left out.',
@@ -340,7 +340,7 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
     slug: '/features',
     badge: 'دقة تشريحية متقدمة',
     title: '9 مناطق للوجه و6 خصائص للبشرة',
-    subtitle: 'تختلف مناطق الوجه في خصائصها. يقيس محرك Dr Maher Vision AI v5.0 كل خاصية مرة واحدة، ثم يوضح منطقة بمنطقة أين ظهرت على الوجه.',
+    subtitle: 'تختلف مناطق الوجه في خصائصها. يقيس محرك Dr Maher Vision AI v5.5 كل خاصية مرة واحدة، ثم يوضح منطقة بمنطقة أين ظهرت على الوجه.',
     lastUpdated: 'ديسمبر 2026',
     reviewer: 'د. ماهر محمود، استشاري الأمراض الجلدية',
     breadcrumbs: [
@@ -351,7 +351,7 @@ export const FEATURES_CONTENT: Record<Locale, EducationalPageData> = {
       {
         title: 'مناطق الوجه المقاسة',
         paragraphs: [
-          'يرسم محرك Dr Maher Vision AI v5.0 مناطقه لكل وجه من 478 نقطة تشريحية، فتتبع شكل ذلك الوجه:',
+          'يرسم محرك Dr Maher Vision AI v5.5 مناطقه لكل وجه من 478 نقطة تشريحية، فتتبع شكل ذلك الوجه:',
         ],
         bulletPoints: [
           'الجبهة: الجلد فوق الحاجبين، مع استبعاد ما يغطيه الشعر.',
@@ -512,7 +512,7 @@ export const TOPICS_INDEX: Record<Locale, EducationalPageData> = {
       {
         title: 'Deep-Dive Topics',
         paragraphs: [
-          'Explore our specialized clinical guides covering each visible skin metric evaluated by Dr Maher Vision AI v5.0:',
+          'Explore our specialized clinical guides covering each visible skin metric evaluated by Dr Maher Vision AI v5.5:',
         ],
       },
     ],
@@ -571,7 +571,7 @@ export const TOPICS_INDEX: Record<Locale, EducationalPageData> = {
       {
         title: 'الأدلة التخصصية المفصلة',
         paragraphs: [
-          'تصفح أدلتنا التخصصية التي تشرح كل ميزة ومقياس يحلله محرك Dr Maher Vision AI v5.0:',
+          'تصفح أدلتنا التخصصية التي تشرح كل ميزة ومقياس يحلله محرك Dr Maher Vision AI v5.5:',
         ],
       },
     ],
@@ -629,7 +629,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           title: 'Visual Detection of Facial Spots',
           paragraphs: [
             'Facial blemishes show up in a photo as small, roughly round marks that are redder (more blood colour) or darker (more pigment) than the skin around them.',
-            'Dr Maher Vision AI v5.0 first separates every skin pixel into melanin, hemoglobin and shading, then looks for small round marks on the hemoglobin map (red-toned) and the melanin map (darker) at four sizes, about 2 to 5.6 mm across, with multi-scale Difference-of-Gaussians filters (scale-space blob detection). A mark counts only when it stands out clearly from the camera noise and from the skin’s own fine texture. Working on the colour maps rather than on brightness keeps wrinkles and shadow folds from being counted as spots.',
+            'Dr Maher Vision AI v5.5 first separates every skin pixel into melanin, hemoglobin and shading, then looks for small round marks on the hemoglobin map (red-toned) and the melanin map (darker) at four sizes, about 2 to 5.6 mm across, with multi-scale Difference-of-Gaussians filters (scale-space blob detection). A mark counts only when it stands out clearly from the camera noise and from the skin’s own fine texture. Working on the colour maps rather than on brightness keeps wrinkles and shadow folds from being counted as spots.',
           ],
         },
         {
@@ -668,7 +668,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           title: 'الرصد البصري لبقع الوجه',
           paragraphs: [
             'تظهر بقع الوجه في الصورة كعلامات صغيرة مستديرة تقريبًا، أكثر احمرارًا (لون الدم) أو أغمق (صبغة) من الجلد المحيط بها.',
-            'يفصل محرك Dr Maher Vision AI v5.0 أولًا كل بكسل من الجلد إلى ميلانين وهيموغلوبين وتظليل، ثم يبحث عن العلامات الصغيرة المستديرة في خريطة الهيموغلوبين (المائلة للاحمرار) وخريطة الميلانين (الأغمق) بأربعة أحجام من نحو 2 إلى 5.6 مم، باستخدام مرشحات الفرق بين غاوسيان متعددة المقاييس. ولا تُحتسب العلامة إلا إذا برزت بوضوح فوق ضوضاء الكاميرا وملمس الجلد الدقيق نفسه، والعمل على خرائط اللون بدلًا من السطوع يمنع احتساب التجاعيد وثنايا الظل كبقع.',
+            'يفصل محرك Dr Maher Vision AI v5.5 أولًا كل بكسل من الجلد إلى ميلانين وهيموغلوبين وتظليل، ثم يبحث عن العلامات الصغيرة المستديرة في خريطة الهيموغلوبين (المائلة للاحمرار) وخريطة الميلانين (الأغمق) بأربعة أحجام من نحو 2 إلى 5.6 مم، باستخدام مرشحات الفرق بين غاوسيان متعددة المقاييس. ولا تُحتسب العلامة إلا إذا برزت بوضوح فوق ضوضاء الكاميرا وملمس الجلد الدقيق نفسه، والعمل على خرائط اللون بدلًا من السطوع يمنع احتساب التجاعيد وثنايا الظل كبقع.',
           ],
         },
         {
@@ -714,7 +714,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Separating Pigment from Light and Shadow',
           paragraphs: [
-            'Dr Maher Vision AI v5.0 white-balances the photo from the whites of the eyes, removes the light reflected by the skin’s surface and converts every skin pixel to optical density. Each pixel is then split into melanin, hemoglobin and shading, following the skin-colour model of Tsumura et al., in which shadows darken all colours equally while melanin absorbs blue light most. Pigmentation is the melanin that stands out from the same person’s skin within about 5 mm, beyond what camera noise and the face’s own natural variation explain; fold and wrinkle shadows are left out. Broad, faint patches larger than about 1 cm blend into that natural variation and may not be captured.',
+            'Dr Maher Vision AI v5.5 white-balances the photo from the whites of the eyes, removes the light reflected by the skin’s surface and converts every skin pixel to optical density. Each pixel is then split into melanin, hemoglobin and shading, following the skin-colour model of Tsumura et al., in which shadows darken all colours equally while melanin absorbs blue light most. Pigmentation is the melanin that stands out from the same person’s skin within about 5 mm, beyond what camera noise and the face’s own natural variation explain; fold and wrinkle shadows are left out. Broad, faint patches larger than about 1 cm blend into that natural variation and may not be captured.',
           ],
         },
       ],
@@ -747,7 +747,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'فصل الصبغة عن الضوء والظل',
           paragraphs: [
-            'يضبط محرك Dr Maher Vision AI v5.0 ألوان الصورة اعتمادًا على بياض العينين، ويزيل الضوء المنعكس عن سطح الجلد، ثم يحوّل كل بكسل من الجلد إلى كثافة ضوئية. بعد ذلك يُفصل كل بكسل إلى ميلانين وهيموغلوبين وتظليل وفق نموذج لون الجلد لـ Tsumura وزملائه، حيث تُعتم الظلال كل الألوان بالتساوي بينما يمتص الميلانين الضوء الأزرق أكثر من غيره. التصبغ هو الميلانين البارز مقارنة ببشرة الشخص نفسه في محيط 5 مم تقريبًا، بما يتجاوز ضوضاء الكاميرا والتفاوت الطبيعي في الوجه، مع استبعاد ظلال الطيات والتجاعيد. وقد لا تُلتقط البقع الواسعة الباهتة الأكبر من 1 سم تقريبًا لأنها تذوب في ذلك التفاوت الطبيعي.',
+            'يضبط محرك Dr Maher Vision AI v5.5 ألوان الصورة اعتمادًا على بياض العينين، ويزيل الضوء المنعكس عن سطح الجلد، ثم يحوّل كل بكسل من الجلد إلى كثافة ضوئية. بعد ذلك يُفصل كل بكسل إلى ميلانين وهيموغلوبين وتظليل وفق نموذج لون الجلد لـ Tsumura وزملائه، حيث تُعتم الظلال كل الألوان بالتساوي بينما يمتص الميلانين الضوء الأزرق أكثر من غيره. التصبغ هو الميلانين البارز مقارنة ببشرة الشخص نفسه في محيط 5 مم تقريبًا، بما يتجاوز ضوضاء الكاميرا والتفاوت الطبيعي في الوجه، مع استبعاد ظلال الطيات والتجاعيد. وقد لا تُلتقط البقع الواسعة الباهتة الأكبر من 1 سم تقريبًا لأنها تذوب في ذلك التفاوت الطبيعي.',
           ],
         },
       ],
@@ -783,7 +783,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           title: 'Measured Against Your Own Skin',
           paragraphs: [
             'Erythema presents differently across skin phototypes. In very light skin (Fitzpatrick I–II), redness appears as vibrant pink; in deep skin (Fitzpatrick V–VI), increased melanin masks superficial erythema, shifting its visual appearance toward purplish or dark tones.',
-            'Dr Maher Vision AI v5.0 separates blood colour (hemoglobin) from pigment and shading in every skin pixel, after white-balancing the photo from the whites of the eyes. Redness is then measured against each person’s own skin within about 10 mm, so the same rule applies to every complexion and no threshold depends on skin tone. The skin-tone angle (ITA°) is recorded only to check fairness during testing, never to score.',
+            'Dr Maher Vision AI v5.5 separates blood colour (hemoglobin) from pigment and shading in every skin pixel, after white-balancing the photo from the whites of the eyes. Redness is then measured against each person’s own skin within about 10 mm, so the same rule applies to every complexion and no threshold depends on skin tone. The skin-tone angle (ITA°) is recorded only to check fairness during testing, never to score.',
           ],
         },
       ],
@@ -817,7 +817,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
           title: 'القياس مقارنة ببشرتك نفسها',
           paragraphs: [
             'يختلف مظهر الاحمرار بين درجات البشرة المختلفة؛ ففي البشرة الفاتحة يظهر كدرجات وردية فاقعة، بينما في البشرة الداكنة تحجب صبغة الميلانين الاحمرار السطحي جزئيًا ليظهر بلون مائل للأرجواني أو البني الداكن.',
-            'يفصل نظام Dr Maher Vision AI v5.0 لون الدم (الهيموغلوبين) عن الصبغة والتظليل في كل بكسل من الجلد، بعد ضبط ألوان الصورة من بياض العينين. ثم يُقاس الاحمرار مقارنة ببشرة الشخص نفسه في محيط 10 مم تقريبًا، فتُطبق القاعدة نفسها على كل ألوان البشرة ولا يعتمد أي حد على لون البشرة. أما زاوية تصنيف لون البشرة (ITA°) فتُسجل فقط للتحقق من العدالة أثناء الاختبار، ولا تدخل في حساب النتيجة.',
+            'يفصل نظام Dr Maher Vision AI v5.5 لون الدم (الهيموغلوبين) عن الصبغة والتظليل في كل بكسل من الجلد، بعد ضبط ألوان الصورة من بياض العينين. ثم يُقاس الاحمرار مقارنة ببشرة الشخص نفسه في محيط 10 مم تقريبًا، فتُطبق القاعدة نفسها على كل ألوان البشرة ولا يعتمد أي حد على لون البشرة. أما زاوية تصنيف لون البشرة (ITA°) فتُسجل فقط للتحقق من العدالة أثناء الاختبار، ولا تدخل في حساب النتيجة.',
           ],
         },
       ],
@@ -853,7 +853,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Fine-Relief Measurement',
           paragraphs: [
-            'Dr Maher Vision AI v5.0 measures relief of about 0.15–0.9 mm on the shading map — brightness changes caused by the skin’s relief, with colour removed so freckles and redness do not count as roughness. The face is scaled to millimetres from the distance between the irises, and the camera’s own noise is estimated from the photo and subtracted, so darker skin and dim photos are not scored as rougher. Texture is measured only when the face is large enough in the photo.',
+            'Dr Maher Vision AI v5.5 measures relief of about 0.15–0.9 mm on the shading map — brightness changes caused by the skin’s relief, with colour removed so freckles and redness do not count as roughness. The face is scaled to millimetres from the distance between the irises, and the camera’s own noise is estimated from the photo and subtracted, so darker skin and dim photos are not scored as rougher. Texture is measured only when the face is large enough in the photo.',
           ],
         },
       ],
@@ -887,7 +887,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'قياس التضاريس الدقيقة',
           paragraphs: [
-            'يقيس نظام Dr Maher Vision AI v5.0 التضاريس بين 0.15 و0.9 مم تقريبًا في خريطة التظليل — تغيرات السطوع الناتجة عن تضاريس الجلد بعد إزالة اللون، حتى لا يُحسب النمش أو الاحمرار خشونةً. يُحوَّل قياس الوجه إلى المليمترات من المسافة بين القزحيتين، وتُقدَّر ضوضاء الكاميرا من الصورة وتُطرح، حتى لا تُحسب البشرة الداكنة أو الصور الخافتة أكثر خشونة. ولا يُقاس الملمس إلا إذا كان الوجه كبيرًا بما يكفي في الصورة.',
+            'يقيس نظام Dr Maher Vision AI v5.5 التضاريس بين 0.15 و0.9 مم تقريبًا في خريطة التظليل — تغيرات السطوع الناتجة عن تضاريس الجلد بعد إزالة اللون، حتى لا يُحسب النمش أو الاحمرار خشونةً. يُحوَّل قياس الوجه إلى المليمترات من المسافة بين القزحيتين، وتُقدَّر ضوضاء الكاميرا من الصورة وتُطرح، حتى لا تُحسب البشرة الداكنة أو الصور الخافتة أكثر خشونة. ولا يُقاس الملمس إلا إذا كان الوجه كبيرًا بما يكفي في الصورة.',
           ],
         },
       ],
@@ -923,7 +923,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Detection Algorithms in Vision AI',
           paragraphs: [
-            'Dr Maher Vision AI v5.0 uses the dichromatic reflection model: light reflected by the skin’s surface adds the same amount to every colour, so shiny skin looks whiter as well as brighter. After white-balancing from the whites of the eyes, the engine estimates for each pixel how much of its light comes from the surface, compared with the least shiny skin nearby. Only areas clearly brighter and whiter than the surrounding skin count as shine, weighted 60% for the T-zone (forehead, nose, chin) and 40% for the cheeks.',
+            'Dr Maher Vision AI v5.5 uses the dichromatic reflection model: light reflected by the skin’s surface adds the same amount to every colour, so shiny skin looks whiter as well as brighter. After white-balancing from the whites of the eyes, the engine estimates for each pixel how much of its light comes from the surface, compared with the least shiny skin nearby. Only areas clearly brighter and whiter than the surrounding skin count as shine, weighted 60% for the T-zone (forehead, nose, chin) and 40% for the cheeks.',
           ],
         },
       ],
@@ -957,7 +957,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'خوارزميات رصد اللمعان في Dr Maher Vision AI',
           paragraphs: [
-            'يستخدم محرك Dr Maher Vision AI v5.0 نموذج الانعكاس ثنائي اللون: الضوء المنعكس عن سطح الجلد يضيف القدر نفسه إلى كل الألوان، فيبدو الجلد اللامع أكثر بياضًا وسطوعًا. بعد ضبط الألوان من بياض العينين، يقدّر المحرك لكل بكسل نسبة ضوئه القادمة من السطح مقارنة بأقل الجلد لمعانًا حوله. ولا تُحتسب لمعانًا إلا المناطق الأسطع والأكثر بياضًا بوضوح من الجلد المحيط، بوزن 60% لمنطقة T (الجبهة والأنف والذقن) و40% للوجنتين.',
+            'يستخدم محرك Dr Maher Vision AI v5.5 نموذج الانعكاس ثنائي اللون: الضوء المنعكس عن سطح الجلد يضيف القدر نفسه إلى كل الألوان، فيبدو الجلد اللامع أكثر بياضًا وسطوعًا. بعد ضبط الألوان من بياض العينين، يقدّر المحرك لكل بكسل نسبة ضوئه القادمة من السطح مقارنة بأقل الجلد لمعانًا حوله. ولا تُحتسب لمعانًا إلا المناطق الأسطع والأكثر بياضًا بوضوح من الجلد المحيط، بوزن 60% لمنطقة T (الجبهة والأنف والذقن) و40% للوجنتين.',
           ],
         },
       ],
@@ -993,7 +993,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'Digital Measurement Principles',
           paragraphs: [
-            'Dr Maher Vision AI v5.0 compares the brightness of the under-eye band — from just below the lower lid to about a quarter of the eye distance below it — with the top of the cheek just below, on each side, and averages the two sides. The same colour separation used elsewhere then indicates whether pigment, blood or shadow contributed most. Overhead light casts shadows that look like dark circles, so uneven lighting, smiling and half-closed eyes lower the confidence of this result, and it is withheld when the eyes are nearly closed.',
+            'Dr Maher Vision AI v5.5 compares the brightness of the under-eye band — from just below the lower lid to about a quarter of the eye distance below it — with the top of the cheek just below, on each side, and averages the two sides. The same colour separation used elsewhere then indicates whether pigment, blood or shadow contributed most. Overhead light casts shadows that look like dark circles, so uneven lighting, smiling and half-closed eyes lower the confidence of this result, and it is withheld when the eyes are nearly closed.',
           ],
         },
       ],
@@ -1027,7 +1027,7 @@ export const TOPIC_PAGES_CONTENT: Record<string, Record<Locale, EducationalPageD
         {
           title: 'مبادئ القياس الرقمي في النظام',
           paragraphs: [
-            'يقارن محرك Dr Maher Vision AI v5.0 سطوع شريط ما تحت العين — من أسفل الجفن السفلي مباشرة إلى نحو ربع المسافة بين العينين أسفله — بأعلى الوجنة الواقع تحته، لكل جانب، ثم يحسب متوسط الجانبين. ويبيّن فصل الألوان نفسه ما إذا كانت الصبغة أو الدم أو الظل هو المساهم الأكبر. ولأن الإضاءة العلوية تُلقي ظلالًا تشبه الهالات الداكنة، تنخفض ثقة هذه النتيجة مع الإضاءة غير المتوازنة والابتسامة والعينين شبه المغمضتين، وتُحجب إذا كانت العينان شبه مغلقتين.',
+            'يقارن محرك Dr Maher Vision AI v5.5 سطوع شريط ما تحت العين — من أسفل الجفن السفلي مباشرة إلى نحو ربع المسافة بين العينين أسفله — بأعلى الوجنة الواقع تحته، لكل جانب، ثم يحسب متوسط الجانبين. ويبيّن فصل الألوان نفسه ما إذا كانت الصبغة أو الدم أو الظل هو المساهم الأكبر. ولأن الإضاءة العلوية تُلقي ظلالًا تشبه الهالات الداكنة، تنخفض ثقة هذه النتيجة مع الإضاءة غير المتوازنة والابتسامة والعينين شبه المغمضتين، وتُحجب إذا كانت العينان شبه مغلقتين.',
           ],
         },
       ],
