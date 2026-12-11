@@ -1,7 +1,7 @@
 import extract from '@/data/eg-products.json';
 import type { Locale } from '../i18n';
-import { looksLikeSunscreen, matchIngredients, normalizeName } from './ingredients';
-import type { ProductInfo, ProductSearchHit, ProductSource } from './types';
+import { looksLikeSunscreen, matchIngredients } from './ingredients';
+import type { ProductInfo, ProductSource } from './types';
 
 /**
  * Products sold in Egyptian pharmacies: the skincare part of the Egyptian
@@ -38,9 +38,6 @@ export const EG_SOURCE: ProductSource = {
 
 const byBarcode = new Map(PRODUCTS.filter((p) => p.barcode).map((p) => [p.barcode as string, p]));
 const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
-
-/** Search text per listing: English name, Arabic name and maker, normalised like ingredient names. */
-const searchIndex = PRODUCTS.map((p) => ({ product: p, words: normalizeName(`${p.name} ${p.ar} ${p.company}`).split(' ') }));
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -81,29 +78,13 @@ export function egProductInfo(product: EgProduct, locale: Locale): ProductInfo {
   };
 }
 
-/**
- * Listings whose English name, Arabic name or maker has a word starting with
- * every typed word ("bobai sun", "بوباي", "starville whit"), names that start
- * with the query first. Word starts only, no fuzzy spelling, so results
- * never surprise.
- */
-export function searchEgProducts(query: string, locale: Locale, limit = 12): { results: ProductSearchHit[]; more: boolean } {
-  const terms = normalizeName(query).split(' ').filter(Boolean);
-  if (!terms.length) return { results: [], more: false };
-  const first = terms.join(' ');
-  const found = searchIndex.filter(({ words }) => terms.every((t) => words.some((w) => w.startsWith(t))));
-  found.sort((a, b) => {
-    const aStarts = normalizeName(nameOf(a.product, locale)).startsWith(first) ? 0 : 1;
-    const bStarts = normalizeName(nameOf(b.product, locale)).startsWith(first) ? 0 : 1;
-    return aStarts - bStarts || a.product.name.localeCompare(b.product.name);
-  });
-  return {
-    results: found.slice(0, limit).map(({ product }) => ({
-      id: product.id,
-      name: nameOf(product, locale),
-      brand: brandOf(product.company),
-      hasBarcode: !!product.barcode,
-    })),
-    more: found.length > limit,
-  };
+/** Every listing for the product check's name search (lib/products/search.ts). */
+export function egSearchEntries(): { id: string; text: string; name: (locale: Locale) => string; brand: string | null; barcode: string | null }[] {
+  return PRODUCTS.map((p) => ({
+    id: `eg:${p.id}`,
+    text: `${p.name} ${p.ar} ${p.company}`,
+    name: (locale: Locale) => nameOf(p, locale),
+    brand: brandOf(p.company),
+    barcode: p.barcode,
+  }));
 }

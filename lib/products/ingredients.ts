@@ -247,6 +247,10 @@ export function normalizeName(name: string): string {
     .replace(/[آأإ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
+    // Letters Egyptian brands borrow for foreign sounds: چل (gel), ڤيتامين (vitamin).
+    .replace(/چ/g, 'ج')
+    .replace(/ڤ/g, 'ف')
+    .replace(/گ/g, 'ك')
     .toLowerCase()
     .replace(/\d+(\.\d+)?\s*%/g, ' ')
     .replace(/[^a-z0-9ء-ي]+/g, ' ')

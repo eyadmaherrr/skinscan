@@ -2,22 +2,24 @@ import type { IngredientMatch } from './ingredients';
 
 /** POST /api/product-lookup and /api/product-search — the response contracts (docs/PRODUCT_SCAN.md). */
 
-export type ProductSourceId = 'openBeautyFacts' | 'egDrugs';
+export type ProductSourceId = 'openBeautyFacts' | 'egDrugs' | 'brandSite';
 
 export interface ProductSource {
   id: ProductSourceId;
   name: string;
-  /** The product's page (Open Beauty Facts) or the dataset's home (eg-drugs). */
+  /** The product's page (Open Beauty Facts, the brand's store) or the dataset's home (eg-drugs). */
   url: string;
-  /** Licence of the product data. */
-  licence: 'ODbL' | 'CC BY 4.0';
-  licenceUrl: string;
+  /** Licence of the product data; null for a brand's own store (facts read from its page). */
+  licence: 'ODbL' | 'CC BY 4.0' | null;
+  licenceUrl: string | null;
   /** Licence of the product photo, when this source supplied one. */
   imageLicence: 'CC BY-SA 3.0' | null;
+  /** When the brand's page was read (brandSite only), YYYY-MM-DD. */
+  checked?: string;
 }
 
 export interface ProductInfo {
-  /** The barcode as looked up (EAN-8 or 13-digit GTIN); null for an Egyptian listing found by name that has none. */
+  /** The barcode as looked up (EAN-8 or 13-digit GTIN); null for a product found by name that has none. */
   code: string | null;
   name: string | null;
   brand: string | null;
@@ -29,7 +31,8 @@ export interface ProductInfo {
   /**
    * Where the ingredients come from: Open Beauty Facts has the full list from
    * the pack; the Egyptian pharmacy listing (eg-drugs) names main active
-   * ingredients only. Null when there are none.
+   * ingredients only; a brand's store (brandSite) names the ingredients its
+   * product page highlights. Null when there are none.
    */
   ingredientsFrom: ProductSourceId | null;
   /** Ingredient names read from the list; 0 means there is no list to describe. */
@@ -47,10 +50,14 @@ export type ProductLookupResponse =
   | { success: true; found: false; code: string }
   | ProductFailure;
 
-/** One Egyptian listing matching a typed name. */
+/** One product matching a typed name. */
 export interface ProductSearchHit {
-  /** The listing's id in data/eg-products.json; looked up with { id } . */
-  id: number;
+  /**
+   * Looked up with { id }: "eg:631" (data/eg-products.json), "obf:3337875597197"
+   * (data/obf-brands.json, a barcode) or "site:bobana/bobana-retinol-face-wash"
+   * (data/eg-brand-sites.json).
+   */
+  id: string;
   name: string;
   brand: string | null;
   hasBarcode: boolean;

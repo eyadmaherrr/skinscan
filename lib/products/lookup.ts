@@ -1,4 +1,6 @@
 import type { Locale } from '../i18n';
+import { normalizeBarcode } from './barcode';
+import { brandSiteProduct, brandSiteProductInfo, brandSiteSource } from './brands';
 import { EG_SOURCE, egById, egByBarcode, egProductInfo } from './egypt';
 import { lookupProduct } from './open-beauty-facts';
 import type { ProductInfo, ProductSource } from './types';
@@ -46,9 +48,30 @@ export async function lookupBarcode(code: string, locale: Locale): Promise<Looku
 }
 
 /** An Egyptian listing chosen from a name search; listings with a barcode go through lookupBarcode. */
-export async function lookupEgListing(id: number, locale: Locale): Promise<LookupResult> {
+async function lookupEgListing(id: number, locale: Locale): Promise<LookupResult> {
   const eg = egById(id);
   if (!eg) return { found: false };
   if (eg.barcode) return lookupBarcode(eg.barcode, locale);
   return { found: true, product: egProductInfo(eg, locale), sources: [EG_SOURCE] };
+}
+
+/**
+ * A product chosen from a name search (lib/products/search.ts): "eg:631",
+ * "obf:<barcode>" (looked up like a scan), "site:<brand>/<product>", or a
+ * bare number (an Egyptian listing, from pages loaded before ids had
+ * prefixes). Unknown ids are not found.
+ */
+export async function lookupSearchHit(id: string | number, locale: Locale): Promise<LookupResult> {
+  if (typeof id === 'number') return lookupEgListing(id, locale);
+  const [kind, rest] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
+  if (kind === 'eg' && /^\d{1,9}$/.test(rest)) return lookupEgListing(Number(rest), locale);
+  if (kind === 'obf') {
+    const code = /^\d{8,14}$/.test(rest) ? normalizeBarcode(rest) : null;
+    return code ? lookupBarcode(code, locale) : { found: false };
+  }
+  if (kind === 'site') {
+    const product = brandSiteProduct(rest);
+    if (product) return { found: true, product: brandSiteProductInfo(product, locale), sources: [brandSiteSource(product)] };
+  }
+  return { found: false };
 }

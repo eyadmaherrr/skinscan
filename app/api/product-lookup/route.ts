@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { failure, log, NO_STORE, readProductRequest } from '@/lib/products/api';
 import { normalizeBarcode } from '@/lib/products/barcode';
-import { lookupBarcode, lookupEgListing, type LookupResult } from '@/lib/products/lookup';
+import { lookupBarcode, lookupSearchHit, type LookupResult } from '@/lib/products/lookup';
 import { ProductDbUnavailable } from '@/lib/products/open-beauty-facts';
 import type { ProductLookupResponse } from '@/lib/products/types';
 
@@ -13,8 +13,8 @@ const EVENT = 'product_lookup';
 /**
  * POST { code: "3337875597197", locale?: "ar", format?: "upc_e" } looks a
  * skincare product up by barcode in Open Beauty Facts and the Egyptian
- * pharmacy listing; POST { id: 1234 } opens an Egyptian listing chosen from
- * /api/product-search. Describes the product's well-established ingredients
+ * pharmacy listing; POST { id: "eg:1234" } opens a product chosen from
+ * /api/product-search (Egyptian listing, brand list or brand store). Describes the product's well-established ingredients
  * (docs/PRODUCT_SCAN.md). The barcode travels in the body, not the URL, so it
  * stays out of access logs.
  */
@@ -26,9 +26,14 @@ export async function POST(request: Request) {
 
   let code: string | null = null;
   let lookup: () => Promise<LookupResult>;
-  if (typeof body.id === 'number' && Number.isInteger(body.id) && body.id > 0) {
+  if (
+    (typeof body.id === 'number' && Number.isInteger(body.id) && body.id > 0) ||
+    (typeof body.id === 'string' && body.id.length <= 120)
+  ) {
     const id = body.id;
-    lookup = () => lookupEgListing(id, locale);
+    // A brand-list product is a barcode: if Open Beauty Facts no longer has it, answer "not found" for that barcode.
+    if (typeof id === 'string' && id.startsWith('obf:')) code = normalizeBarcode(id.slice(4));
+    lookup = () => lookupSearchHit(id, locale);
   } else if (typeof body.code === 'string' && body.code.length <= 32) {
     code = normalizeBarcode(body.code, typeof body.format === 'string' ? body.format : undefined);
     if (!code) {

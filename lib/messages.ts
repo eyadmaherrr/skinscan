@@ -548,7 +548,7 @@ const en = {
     search: {
       title: 'Products sold in Egypt',
       hint: 'Choose yours to see its ingredients.',
-      none: 'No product in our list of products sold in Egyptian pharmacies matches “{q}”. Check the spelling, try fewer words, or scan the barcode.',
+      none: 'No product in our lists of products sold in Egypt matches “{q}”. Check the spelling, try fewer words, or scan the barcode.',
       more: 'Showing the first matches. Add a word to narrow them down.',
       noBarcode: 'Listed without a barcode',
     },
@@ -590,6 +590,14 @@ const en = {
       noneDescribedActives:
         'The Egyptian pharmacy listing names {count} main ingredients, but none is on our short list of well-established skincare ingredients. That doesn’t mean the product does nothing; check the full list on the pack, or ask us at a consultation.',
       activesNote: 'The pharmacy listing names only the main active ingredients and may be incomplete or out of date. Check the pack.',
+      listedAsBrand: 'Named on the brand’s page as “{name}”',
+      brandTitle: 'Ingredients the brand names',
+      noneDescribedBrand:
+        'The brand’s page names {count} ingredients, but none is on our short list of well-established skincare ingredients. That doesn’t mean the product does nothing; check the full list on the pack, or ask us at a consultation.',
+      brandNote: 'The brand’s page names only some of the ingredients, not the full list from the pack, and may change. Check the pack.',
+      attributionBrand: 'Product name and ingredients from {source}, the brand’s own online store, as its product page showed them on {date}. Check the pack if anything differs.',
+      obfList: 'The list of brand products we took from Open Beauty Facts for name search is available under the same licence: {list}.',
+      obfListName: 'download it',
       sources: 'Sources for these descriptions',
       attribution: 'Product details from {source}, an open database anyone can edit, under the {licence}. Check the pack if anything differs.',
       licence: 'Open Database Licence',
@@ -603,7 +611,7 @@ const en = {
     },
     notFound: {
       title: 'We couldn’t find this product',
-      body: 'Barcode {code} isn’t in Open Beauty Facts or our list of products sold in Egyptian pharmacies yet. We show nothing rather than guess.',
+      body: 'Barcode {code} isn’t in Open Beauty Facts or our lists of products sold in Egypt yet. We show nothing rather than guess.',
       egyptian: 'This barcode was issued in Egypt (it starts with 622). Products made for the Egyptian market are often missing from open product databases.',
       tryName: 'Try typing the product’s name instead: many Egyptian listings have no barcode.',
       add: 'Add it on Open Beauty Facts',
@@ -1186,7 +1194,7 @@ const ar: Messages = {
     search: {
       title: 'منتجات تُباع في مصر',
       hint: 'اختر منتجك لترى مكوّناته.',
-      none: 'لا يوجد منتج في قائمتنا للمنتجات المباعة في الصيدليات المصرية يطابق «{q}». تحقّق من الإملاء، أو جرّب كلمات أقل، أو امسح الباركود.',
+      none: 'لا يوجد منتج في قوائمنا للمنتجات المباعة في مصر يطابق «{q}». تحقّق من الإملاء، أو جرّب كلمات أقل، أو امسح الباركود.',
       more: 'نعرض أول النتائج فقط. أضف كلمة لتضييق البحث.',
       noBarcode: 'مُدرج بدون باركود',
     },
@@ -1228,6 +1236,14 @@ const ar: Messages = {
       noneDescribedActives:
         'تذكر قائمة الصيدليات المصرية {count} من المكوّنات الرئيسية، لكن لا يوجد أيٌّ منها في قائمتنا القصيرة لمكوّنات العناية بالبشرة الراسخة علميًا. هذا لا يعني أن المنتج بلا فائدة؛ راجع القائمة الكاملة على العبوة، أو اسألنا في استشارة.',
       activesNote: 'تذكر قائمة الصيدليات المكوّنات الفعّالة الرئيسية فقط، وقد تكون ناقصة أو قديمة. راجع العبوة.',
+      listedAsBrand: 'في صفحة الشركة: «{name}»',
+      brandTitle: 'المكوّنات التي تذكرها الشركة',
+      noneDescribedBrand:
+        'تذكر صفحة الشركة {count} من المكوّنات، لكن لا يوجد أيٌّ منها في قائمتنا القصيرة لمكوّنات العناية بالبشرة الراسخة علميًا. هذا لا يعني أن المنتج بلا فائدة؛ راجع القائمة الكاملة على العبوة، أو اسألنا في استشارة.',
+      brandNote: 'تذكر صفحة الشركة بعض المكوّنات فقط، وليس القائمة الكاملة المطبوعة على العبوة، وقد تتغيّر. راجع العبوة.',
+      attributionBrand: 'اسم المنتج ومكوّناته من {source}، المتجر الإلكتروني للشركة نفسها، كما ظهرت في صفحة المنتج بتاريخ {date}. راجع العبوة إذا اختلف أي شيء.',
+      obfList: 'قائمة منتجات العلامات التجارية التي أخذناها من Open Beauty Facts للبحث بالاسم متاحة بموجب الرخصة نفسها: {list}.',
+      obfListName: 'تنزيلها',
       sources: 'مصادر هذه الأوصاف',
       attribution: 'بيانات المنتج من {source}، وهي قاعدة بيانات مفتوحة يمكن لأي شخص تعديلها، بموجب {licence}. راجع العبوة إذا اختلف أي شيء.',
       licence: 'رخصة قواعد البيانات المفتوحة (ODbL)',
@@ -1241,7 +1257,7 @@ const ar: Messages = {
     },
     notFound: {
       title: 'لم نعثر على هذا المنتج',
-      body: 'الباركود {code} غير موجود بعد في Open Beauty Facts ولا في قائمتنا للمنتجات المباعة في الصيدليات المصرية. نفضّل ألا نعرض شيئًا على أن نخمّن.',
+      body: 'الباركود {code} غير موجود بعد في Open Beauty Facts ولا في قوائمنا للمنتجات المباعة في مصر. نفضّل ألا نعرض شيئًا على أن نخمّن.',
       egyptian: 'صدر هذا الباركود في مصر (يبدأ بـ 622). كثيرًا ما تغيب المنتجات المصنوعة للسوق المصري عن قواعد بيانات المنتجات المفتوحة.',
       tryName: 'جرّب كتابة اسم المنتج بدلًا من ذلك: كثير من المنتجات المصرية مُدرجة بدون باركود.',
       add: 'أضفه على Open Beauty Facts',

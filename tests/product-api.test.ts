@@ -249,8 +249,8 @@ describe('Egyptian products (eg-drugs listing)', () => {
   });
 
   it('opens a listing without a barcode by its id, and refuses unknown ids', async () => {
-    let response = await POST(lookup({ id: 631 }));
-    const body = (await response.json()) as ProductLookupResponse;
+    let response = await POST(lookup({ id: 'eg:631' }));
+    let body = (await response.json()) as ProductLookupResponse;
     assert.ok(body.success && body.found);
     assert.equal(body.product.code, null);
     assert.deepEqual(
@@ -259,20 +259,27 @@ describe('Egyptian products (eg-drugs listing)', () => {
     );
     assert.equal(db.hits.length, 0);
 
-    response = await POST(lookup({ id: 999999999 }));
-    assert.equal(response.status, 400);
+    // Pages loaded before ids had prefixes send the bare number.
+    response = await POST(lookup({ id: 631 }));
+    body = (await response.json()) as ProductLookupResponse;
+    assert.ok(body.success && body.found && body.product.code === null);
+
+    for (const id of [999999999, 'eg:999999999', 'site:bobana/nope', 'obf:123', 'obf:abc', 'nope', 'x'.repeat(121)]) {
+      response = await POST(lookup({ id }));
+      assert.equal(response.status, 400, String(id));
+    }
   });
 
   it('searches the listing by English or Arabic name, maker included', async () => {
     let response = await SEARCH(lookup({ q: 'skykur cleanser' }, VALID_TOKEN, undefined, 'product-search'));
     let body = (await response.json()) as ProductSearchResponse;
     assert.ok(body.success);
-    assert.ok(body.results.some((r) => r.id === 631 && !r.hasBarcode));
+    assert.ok(body.results.some((r) => r.id === 'eg:631' && !r.hasBarcode));
 
     response = await SEARCH(lookup({ q: 'بوباي', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
     body = (await response.json()) as ProductSearchResponse;
     assert.ok(body.success);
-    assert.ok(body.results.some((r) => r.id === 32564));
+    assert.ok(body.results.some((r) => r.id === 'eg:32564'));
     assert.ok(body.results.every((r) => /[\u0600-\u06FF]/.test(r.name)));
 
     response = await SEARCH(lookup({ q: 'zzzzqqq' }, VALID_TOKEN, undefined, 'product-search'));
@@ -287,5 +294,81 @@ describe('Egyptian products (eg-drugs listing)', () => {
     assert.equal(response.status, 400);
     response = await SEARCH(lookup({ q: 42 }, VALID_TOKEN, undefined, 'product-search'));
     assert.equal(response.status, 400);
+  });
+});
+
+describe('Brands sold in Egypt (Open Beauty Facts list and Egyptian brands’ stores)', () => {
+  it('finds an international brand by name and opens it by barcode, like a scan', async () => {
+    let response = await SEARCH(lookup({ q: 'cerave' }, VALID_TOKEN, undefined, 'product-search'));
+    const search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success);
+    assert.ok(search.results.length > 0);
+    assert.ok(search.results.every((r) => r.brand === 'CeraVe' && r.id.startsWith('obf:') && r.hasBarcode));
+
+    // The stand-in database doesn't know this barcode: the patient gets "not found" for it, not an error.
+    const code = search.results[0].id.slice(4);
+    response = await POST(lookup({ id: search.results[0].id }));
+    assert.deepEqual(await response.json(), { success: true, found: false, code });
+    assert.ok(db.hits.some((h) => h.startsWith(`/api/v2/product/${code}.json`)));
+  });
+
+  it('finds an Egyptian brand by its Arabic name and describes the ingredients its page names', async () => {
+    let response = await SEARCH(lookup({ q: 'بوبانا ريتينول', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
+    const search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success);
+    const hit = search.results.find((r) => r.id === 'site:bobana/bobana-retinol-face-wash');
+    assert.ok(hit && !hit.hasBarcode && hit.brand === 'Bobana');
+    assert.match(hit.name, /^[\u0600-\u06FF]/);
+
+    response = await POST(lookup({ id: hit.id }));
+    const body = (await response.json()) as ProductLookupResponse;
+    assert.ok(body.success && body.found);
+    assert.equal(body.product.code, null);
+    assert.equal(body.product.ingredientsFrom, 'brandSite');
+    assert.deepEqual(
+      body.product.matches.map((m) => m.key),
+      ['retinoid'],
+    );
+    assert.deepEqual(
+      body.sources.map((s) => [s.id, s.licence, s.url]),
+      [['brandSite', null, 'https://bobana-eg.com/products/bobana-retinol-face-wash']],
+    );
+    assert.match(body.sources[0].checked ?? '', /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(db.hits.length, 0);
+  });
+
+  it('finds Eva by its Arabic brand name, and a product with the ingredients named on its page', async () => {
+    // Eva's store has no Arabic product names: its Arabic brand name finds them, shown in English,
+    // and so do the Arabic names of the ingredients we describe.
+    let response = await SEARCH(lookup({ q: 'إيفا', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
+    let search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success && search.results.some((r) => r.id.startsWith('site:eva/')));
+    response = await SEARCH(lookup({ q: 'ايفا نياسيناميد', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
+    search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success && search.results.some((r) => r.id === 'site:eva/eva-skin-clinic-niacinamide-facial-serum-30-ml'));
+
+    response = await SEARCH(lookup({ q: 'eva niacinamide' }, VALID_TOKEN, undefined, 'product-search'));
+    search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success);
+    const hit = search.results.find((r) => r.id === 'site:eva/eva-skin-clinic-niacinamide-facial-serum-30-ml');
+    assert.ok(hit && hit.brand === 'Eva');
+
+    response = await POST(lookup({ id: hit.id }));
+    const body = (await response.json()) as ProductLookupResponse;
+    assert.ok(body.success && body.found && body.product.ingredientsFrom === 'brandSite');
+    assert.deepEqual(
+      body.product.matches.map((m) => m.key),
+      ['niacinamide'],
+    );
+  });
+
+  it('matches چ and ڤ as ج and ف, and Raw African by its Arabic nickname', async () => {
+    let response = await SEARCH(lookup({ q: 'جل صنفرة بوبانا', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
+    let search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success && search.results.some((r) => r.id === 'site:bobana/bobana-charcoal-scrub-gel'));
+
+    response = await SEARCH(lookup({ q: 'الافريقي الخام نياسيناميد', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
+    search = (await response.json()) as ProductSearchResponse;
+    assert.ok(search.success && search.results.some((r) => r.id === 'site:raw-african/miracle-face-serum'));
   });
 });

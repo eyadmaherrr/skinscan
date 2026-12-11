@@ -4,7 +4,7 @@ import type { ProductFailure, ProductLookupResponse, ProductSearchResponse } fro
 import { publicConfig } from '../public-config';
 
 /** What to look up: a barcode (with the camera's reading of its format) or an Egyptian listing picked from a name search. */
-export type ProductQuery = { code: string; format?: string } | { id: number };
+export type ProductQuery = { code: string; format?: string } | { id: string };
 
 async function post<T extends { success: boolean }>(path: string, body: object, locale: Locale, signal?: AbortSignal): Promise<T | ProductFailure> {
   const networkFailure: ProductFailure = {

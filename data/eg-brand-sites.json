@@ -1,0 +1,1247 @@
+{
+ "note": "Skincare products of Egyptian brands that no open database lists, from each brand’s own online store: the product names (English and Arabic) and the ingredients the product page names. Not the full list from the pack; no barcodes. Rebuild: see docs/PRODUCT_SCAN.md.",
+ "checked": "2026-12-11",
+ "brands": [
+  {
+   "id": "bobana",
+   "name": "Bobana",
+   "ar": "بوبانا",
+   "aliases": [
+    "بوبونا",
+    "bobona"
+   ],
+   "site": "https://bobana-eg.com",
+   "products": [
+    {
+     "slug": "bobana-charcoal-peel-off-mask",
+     "name": "Bobana Charcoal Peel-off Mask",
+     "ar": "بوبانا ماسك الفحم",
+     "ingredients": "activated charcoal, aloe vera, bergamot extract",
+     "url": "https://bobana-eg.com/products/bobana-charcoal-peel-off-mask"
+    },
+    {
+     "slug": "bobana-charcoal-scrub-gel",
+     "name": "Bobana Charcoal Scrub Gel",
+     "ar": "چل صنفرة بوبانا بالفحم",
+     "ingredients": "charcoal powder, charcoal beads, dimethicone, glycerin, stearic acid",
+     "url": "https://bobana-eg.com/products/bobana-charcoal-scrub-gel"
+    },
+    {
+     "slug": "bobana-hyaluronic-acid-face-wash",
+     "name": "Bobana Hyaluronic Acid Face Wash",
+     "ar": "بوبانا غسول الوجه بحمض الهيالورونيك",
+     "ingredients": "hyaluronic acid 1.5%",
+     "url": "https://bobana-eg.com/products/bobana-hyaluronic-acid-face-wash"
+    },
+    {
+     "slug": "bobana-charcoal-face-wash",
+     "name": "Bobana Charcoal Face Wash",
+     "ar": "بوبانا غسول الوجه بحبيبات الفحم – نقاء فوري للبشرة الدهنية",
+     "ingredients": "charcoal microbeads 5%",
+     "url": "https://bobana-eg.com/products/bobana-charcoal-face-wash"
+    },
+    {
+     "slug": "bobana-vitamin-c-face-wash",
+     "name": "Bobana Vitamin C Face Wash",
+     "ar": "بوبانا غسول الوجه بڤيتامين سي",
+     "ingredients": "vitamin c 10%",
+     "url": "https://bobana-eg.com/products/bobana-vitamin-c-face-wash"
+    },
+    {
+     "slug": "bobana-retinol-face-wash",
+     "name": "Bobana Retinol Face Wash",
+     "ar": "بوبانا غسول الوجه بالريتينول",
+     "ingredients": "retinol 0.5%",
+     "url": "https://bobana-eg.com/products/bobana-retinol-face-wash"
+    },
+    {
+     "slug": "bobana-lip-balm-with-vitamin-a-cherry-flavor",
+     "name": "Bobana Lip Balm With Vitamin A & Cherry Flavor",
+     "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين أ ونكهة الكرز",
+     "ingredients": "vitamin a, beta-carotene",
+     "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-a-cherry-flavor"
+    },
+    {
+     "slug": "bobana-lip-balm-with-vitamin-b5-cocoa-flavor",
+     "name": "Bobana Lip Balm With Vitamin B5 & Cocoa Flavor",
+     "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين ب 5 ونكهة الكاكاو",
+     "ingredients": "vitamin b5, beta-carotene, cocoa extract",
+     "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-b5-cocoa-flavor"
+    },
+    {
+     "slug": "bobana-lip-balm-with-vitamin-c-kiwi-flavor",
+     "name": "Bobana Lip Balm With Vitamin C & kiwi Flavor",
+     "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين سي ونكهة الكيوي",
+     "ingredients": "vitamin c, beta-carotene",
+     "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-c-kiwi-flavor"
+    },
+    {
+     "slug": "bobana-lip-balm-with-vitamin-e-hyaluronic-acid",
+     "name": "Bobana Lip Balm With Vitamin E & Hyaluronic Acid",
+     "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين هـ وحمض الهيالورونيك",
+     "ingredients": "vitamin e, hyaluronic acid, beta-carotene",
+     "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-e-hyaluronic-acid"
+    },
+    {
+     "slug": "bobana-skin-revitalizing-rose-water-vitamin-e-sheet-mask",
+     "name": "Bobana Skin Revitalizing Rose water & Vitamin E Sheet Mask",
+     "ar": "قناع بوبانا الورقي بخلاصة ماء الورد و فيتامين E",
+     "ingredients": "rose water, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-skin-revitalizing-rose-water-vitamin-e-sheet-mask"
+    },
+    {
+     "slug": "bobana-skin-hydrating-pomegranate-hyaluronic-acid-sheet-mask",
+     "name": "Bobana Skin Hydrating Pomegranate & Hyaluronic Acid Sheet Mask",
+     "ar": "قناع بوبانا الورقي بخلاصة الرمان وحمض الهيالورونيك",
+     "ingredients": "pomegranate, hyaluronic acid",
+     "url": "https://bobana-eg.com/products/bobana-skin-hydrating-pomegranate-hyaluronic-acid-sheet-mask"
+    },
+    {
+     "slug": "bobana-retinol-avocado-sheet-mask",
+     "name": "Bobana Retinol & Avocado Oil Sheet Mask",
+     "ar": "بوبانا قناع الإصلاح السريع بخلاصة الريتينول والأفوكادو",
+     "ingredients": "avocado extract, retinol",
+     "url": "https://bobana-eg.com/products/bobana-retinol-avocado-sheet-mask"
+    },
+    {
+     "slug": "bobana-charcoal-vitamin-e-sheet-mask",
+     "name": "Bobana Charcoal & Vitamin E Sheet Mask",
+     "ar": "قناع بوبانا الورقي بخلاصة الفحم وفيتامينE",
+     "ingredients": "activated charcoal, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-charcoal-vitamin-e-sheet-mask"
+    },
+    {
+     "slug": "bobana-skin-plumping-coconut-oil-hyaluronic-acid-sheet-mask",
+     "name": "Bobana Skin Plumping Coconut Oil& Hyaluronic acid Sheet Mask",
+     "ar": "قناع بوبانا الورقي بخلاصة زيت جوز الهند و حمض الهيالورونيك",
+     "ingredients": "coconut oil, hyaluronic acid",
+     "url": "https://bobana-eg.com/products/bobana-skin-plumping-coconut-oil-hyaluronic-acid-sheet-mask"
+    },
+    {
+     "slug": "copy-of-bobana-hand-cream-with-coconut-milk-1",
+     "name": "Bobana Hand Cream with Coconut Milk",
+     "ar": "كريم اليدين من بوبانا برائحة جوز الهند",
+     "ingredients": "hyaluronic acid, vitamin e, almond oil",
+     "url": "https://bobana-eg.com/products/copy-of-bobana-hand-cream-with-coconut-milk-1"
+    },
+    {
+     "slug": "copy-of-bobana-hand-cream-with-wild-roses-1",
+     "name": "Bobana Hand Cream with Wild Roses",
+     "ar": "كريم اليدين من بوبانا برائحة الورود البرية",
+     "ingredients": "hyaluronic acid, vitamin e, olive oil",
+     "url": "https://bobana-eg.com/products/copy-of-bobana-hand-cream-with-wild-roses-1"
+    },
+    {
+     "slug": "copy-of-bobana-hand-cream-with-tropical-fruits",
+     "name": "Bobana Hand Cream with Tropical Fruits",
+     "ar": "كريم اليدين من بوبانا برائحة الفواكه الإستوائية",
+     "ingredients": "hyaluronic acid, vitamin e, jojoba oil",
+     "url": "https://bobana-eg.com/products/copy-of-bobana-hand-cream-with-tropical-fruits"
+    },
+    {
+     "slug": "bobana-charcoal-scrub",
+     "name": "Bobana Charcoal Scrub",
+     "ar": "بوبانا كريم صنفرة بالفحم",
+     "ingredients": "activated charcoal, oat proteins, glycerin",
+     "url": "https://bobana-eg.com/products/bobana-charcoal-scrub"
+    },
+    {
+     "slug": "marine-collagen-hyaluronic-acid-gel",
+     "name": "Bobana Marine Collagen & Hyaluronic Acid Gel",
+     "ar": "چل الكولاچين البحري وحمض الهيالورونيك",
+     "ingredients": "marine collagen, hyaluronic acid",
+     "url": "https://bobana-eg.com/products/marine-collagen-hyaluronic-acid-gel"
+    },
+    {
+     "slug": "bobana-creamy-makeup-remover-with-hyaluronic-acid",
+     "name": "Bobana Creamy Makeup Remover with Hyaluronic Acid",
+     "ar": "مزيل مكياج بوبانا الكريمي بحمض الهيالورونيك",
+     "ingredients": "hyaluronic acid",
+     "url": "https://bobana-eg.com/products/bobana-creamy-makeup-remover-with-hyaluronic-acid"
+    },
+    {
+     "slug": "bobana-pomegranate-scrub-gel",
+     "name": "Bobana Pomegranate Scrub Gel",
+     "ar": "چل صنفرة بوبانا بالرمان",
+     "ingredients": "pomegranate oil, pomegranate beads, dimethicone, glycerin",
+     "url": "https://bobana-eg.com/products/bobana-pomegranate-scrub-gel"
+    },
+    {
+     "slug": "bobana-body-wash-with-coconut-scent",
+     "name": "Bobana Body Wash with Coconut Scent",
+     "ar": "غسول بوبانا للجسم برائحة جوز الهند",
+     "ingredients": "hyaluronic acid, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-body-wash-with-coconut-scent"
+    },
+    {
+     "slug": "bobana-body-wash-with-wild-roses",
+     "name": "Bobana Body Wash with Wild Roses",
+     "ar": "غسول بوبانا للجسم برائحة الورود البرية",
+     "ingredients": "hyaluronic acid, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-body-wash-with-wild-roses"
+    },
+    {
+     "slug": "bobana-body-wash-with-tropical-fruits-scent",
+     "name": "Bobana Body Wash with Tropical fruits scent",
+     "ar": "غسول بوبانا للجسم برائحة الفواكه الإستوائية",
+     "ingredients": "hyaluronic acid, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-body-wash-with-tropical-fruits-scent"
+    },
+    {
+     "slug": "bobana-firming-whitening-milk-mask",
+     "name": "Bobana Firming Whitening Milk Mask",
+     "ar": "بوبانا ماسك الحليب للتفتيح والنضارة",
+     "ingredients": "milk, collagen",
+     "url": "https://bobana-eg.com/products/bobana-firming-whitening-milk-mask"
+    },
+    {
+     "slug": "bobana-sunscreen-lotion-150-ml-1-1-free",
+     "name": "Bobana Sunscreen Lotion 150 ml",
+     "ar": "لوشن واقي الشمس من بوبانا",
+     "ingredients": "aloe vera, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-sunscreen-lotion-150-ml-1-1-free"
+    },
+    {
+     "slug": "copy-of-bobana-body-lotion-with-wild-roses-1",
+     "name": "Bobana Body Lotion with Tropical Fruits",
+     "ar": "لوشن بوبانا للجسم برائحة الفواكه الإستوائية",
+     "ingredients": "hyaluronic acid, vitamin e",
+     "url": "https://bobana-eg.com/products/copy-of-bobana-body-lotion-with-wild-roses-1"
+    },
+    {
+     "slug": "copy-of-bobana-body-lotion-with-wild-roses",
+     "name": "Bobana Body Lotion with Coconut Milk",
+     "ar": "لوشن بوبانا للجسم برائحة جوز الهند",
+     "ingredients": "hyaluronic acid, vitamin e",
+     "url": "https://bobana-eg.com/products/copy-of-bobana-body-lotion-with-wild-roses"
+    },
+    {
+     "slug": "bobana-body-lotion-with-wild-roses",
+     "name": "Bobana Body Lotion with Wild Roses",
+     "ar": "لوشن بوبانا للجسم برائحة الورود البرية",
+     "ingredients": "hyaluronic acid, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-body-lotion-with-wild-roses"
+    },
+    {
+     "slug": "moroccan-soap-with-natural-argan-oil",
+     "name": "Bobana Moroccan Soap With Natural Argan Oil",
+     "ar": "صابون بوبانا المغربي بزيت الأرجان الطبيعي",
+     "ingredients": "argan oil, vitamin a",
+     "url": "https://bobana-eg.com/products/moroccan-soap-with-natural-argan-oil"
+    },
+    {
+     "slug": "moroccan-soap-with-natural-olive-oil",
+     "name": "Bobana Moroccan Soap With Natural Olive Oil",
+     "ar": "صابون بوبانا المغربي بزيت الزيتون الطبيعي",
+     "ingredients": "olive oil, vitamin a",
+     "url": "https://bobana-eg.com/products/moroccan-soap-with-natural-olive-oil"
+    },
+    {
+     "slug": "marine-collagen-retinol-gel",
+     "name": "Bobana Marine Collagen & Retinol Gel",
+     "ar": "چل الكولاچين البحري والريتينول",
+     "ingredients": "marine collagen, retinol, niacinamide, jojoba oil, tea tree oil",
+     "url": "https://bobana-eg.com/products/marine-collagen-retinol-gel"
+    },
+    {
+     "slug": "bobana-moisturizer-whitening-milk-mask",
+     "name": "Bobana Moisturizer Whitening Milk Mask",
+     "ar": "بوبانا ماسك الحليب للتفتيح والترطيب",
+     "ingredients": "milk, vitamin e",
+     "url": "https://bobana-eg.com/products/bobana-moisturizer-whitening-milk-mask"
+    },
+    {
+     "slug": "bobana-shea-butter-mud-mask",
+     "name": "Bobana Shea Butter Mud Mask",
+     "ar": "قناع الطمي بزبدة الشيا من بوبانا",
+     "ingredients": "clay, shea butter",
+     "url": "https://bobana-eg.com/products/bobana-shea-butter-mud-mask"
+    },
+    {
+     "slug": "bobana-sea-salt-mud-mask",
+     "name": "Bobana Dead Sea Mud Mask",
+     "ar": "قناع طمي البحر الميت من بوبانا",
+     "ingredients": "dead sea mud",
+     "url": "https://bobana-eg.com/products/bobana-sea-salt-mud-mask"
+    },
+    {
+     "slug": "bobana-whitening-milk-mask-with-vitamin-c",
+     "name": "Bobana Whitening Milk Mask With Vitamin C",
+     "ar": "بوبانا ماسك الحليب للتفتيح وتوحيد لون البشرة",
+     "ingredients": "milk, vitamin c",
+     "url": "https://bobana-eg.com/products/bobana-whitening-milk-mask-with-vitamin-c"
+    },
+    {
+     "slug": "bobana-cleanser-whitening-milk-mask",
+     "name": "Bobana Cleanser Whitening Milk Mask",
+     "ar": "بوبانا ماسك الحليب للتفتيح والتنظيف",
+     "ingredients": "milk, menthol",
+     "url": "https://bobana-eg.com/products/bobana-cleanser-whitening-milk-mask"
+    },
+    {
+     "slug": "bobana-honey-collagen-scrub",
+     "name": "Bobana Honey & Collagen Scrub",
+     "ar": "بوبانا كريم صنفرة بالعسل والكولاجين",
+     "ingredients": "honey, collagen",
+     "url": "https://bobana-eg.com/products/bobana-honey-collagen-scrub"
+    },
+    {
+     "slug": "bobana-apricot-scrub",
+     "name": "Bobana Apricot Scrub",
+     "ar": "بوبانا كريم صنفرة بالمشمش",
+     "ingredients": "apricot extract, oat proteins, glycerin",
+     "url": "https://bobana-eg.com/products/bobana-apricot-scrub"
+    },
+    {
+     "slug": "bobana-coffee-scrub",
+     "name": "Bobana Coffee Scrub",
+     "ar": "بوبانا كريم صنفرة بالقهوة",
+     "ingredients": "coffee extract, oat proteins",
+     "url": "https://bobana-eg.com/products/bobana-coffee-scrub"
+    },
+    {
+     "slug": "bobana-gold-scrub",
+     "name": "Bobana Gold Scrub",
+     "ar": "بوبانا كريم صنفرة بالذهب",
+     "ingredients": "gold, oat proteins, glycerin",
+     "url": "https://bobana-eg.com/products/bobana-gold-scrub"
+    },
+    {
+     "slug": "bobana-gold-peel-off-mask",
+     "name": "Bobana Gold Peel-off Mask",
+     "ar": "بوبانا ماسك الذهب",
+     "ingredients": "hyaluronic acid, retinol",
+     "url": "https://bobana-eg.com/products/bobana-gold-peel-off-mask"
+    },
+    {
+     "slug": "hyaluronic-acid-peel-off-mask",
+     "name": "Bobana Hyaluronic Acid Peel-off Mask",
+     "ar": "ماسك حمض الهيالورونيك",
+     "ingredients": "hyaluronic acid, aloe vera extract, wheat protein, vitamin e",
+     "url": "https://bobana-eg.com/products/hyaluronic-acid-peel-off-mask"
+    },
+    {
+     "slug": "vitamin-c-peel-off-mask",
+     "name": "Bobana Vitamin C Peel-off Mask",
+     "ar": "ماسك الفيتامين سي",
+     "ingredients": "vitamin c, unitone, glycerin",
+     "url": "https://bobana-eg.com/products/vitamin-c-peel-off-mask"
+    },
+    {
+     "slug": "marine-collagen-vitamin-c-gel",
+     "name": "Bobana Marine Collagen & Vitamin C Gel",
+     "ar": "چل الكولاچين البحري وفيتامين سي",
+     "ingredients": "marine collagen, vitamin c, niacinamide, jojoba oil, tea tree oil",
+     "url": "https://bobana-eg.com/products/marine-collagen-vitamin-c-gel"
+    },
+    {
+     "slug": "bobana-vitamin-c-scrub-gel",
+     "name": "Bobana Vitamin C Scrub Gel",
+     "ar": "چل صنفرة بوبانا بفيتامين سي",
+     "ingredients": "vitamin c, dimethicone, glycerin",
+     "url": "https://bobana-eg.com/products/bobana-vitamin-c-scrub-gel"
+    },
+    {
+     "slug": "bobana-natural-mud-mask",
+     "name": "Bobana Natural Mud Mask",
+     "ar": "قناع الطمي الطبيعي من بوبانا",
+     "ingredients": "mud",
+     "url": "https://bobana-eg.com/products/bobana-natural-mud-mask"
+    }
+   ]
+  },
+  {
+   "id": "raw-african",
+   "name": "Raw African",
+   "ar": "راو أفريكان",
+   "aliases": [
+    "الأفريقي الخام",
+    "rawafrican"
+   ],
+   "site": "https://rawafrican.net",
+   "products": [
+    {
+     "slug": "oud-body-wash",
+     "name": "Arabian Oud Body Wash",
+     "ar": "شاور جل العود العربي",
+     "ingredients": "almond extract, aloe vera extract",
+     "url": "https://rawafrican.net/products/oud-body-wash"
+    },
+    {
+     "slug": "african-blossom-body-wash",
+     "name": "African Blossom Body Wash",
+     "ar": "غسول للجسم أفريكان بلوسوم",
+     "ingredients": "almond oil, aloe vera extract",
+     "url": "https://rawafrican.net/products/african-blossom-body-wash"
+    },
+    {
+     "slug": "very-berry-body-wash",
+     "name": "Very Berry Body Wash",
+     "ar": "غسول الجسم ڤيري بيري",
+     "ingredients": "almond oil, aloe vera extract",
+     "url": "https://rawafrican.net/products/very-berry-body-wash"
+    },
+    {
+     "slug": "sweet-cherry-exfoliating-lip-polish",
+     "name": "Lip Polish Exfoliating Sweet Cherry",
+     "ar": "مقشر شفاه بالكريز",
+     "ingredients": "beeswax, sweet almond oil, shea butter, vitamin e, coconut oil, manuka honey",
+     "url": "https://rawafrican.net/products/sweet-cherry-exfoliating-lip-polish"
+    },
+    {
+     "slug": "cotton-candy-exfoliating-lip-polish",
+     "name": "Lip Polish Exfoliating Cotton Candy",
+     "ar": "مقشر شفاه بغزل البنات",
+     "ingredients": "beeswax, sweet almond oil, shea butter, vitamin e, coconut oil, manuka honey",
+     "url": "https://rawafrican.net/products/cotton-candy-exfoliating-lip-polish"
+    },
+    {
+     "slug": "coconut-heaven-exfoliating-lip-polish",
+     "name": "Lip Polish Exfoliating Coconut Heaven",
+     "ar": "مقشر شفاه بجوز الهند",
+     "ingredients": "beeswax, sweet almond oil, shea butter, vitamin e, coconut oil, manuka honey",
+     "url": "https://rawafrican.net/products/coconut-heaven-exfoliating-lip-polish"
+    },
+    {
+     "slug": "jojoba-oil",
+     "name": "Jojoba Oil",
+     "ar": "زيت الجوجوبا",
+     "ingredients": "jojoba oil",
+     "url": "https://rawafrican.net/products/jojoba-oil"
+    },
+    {
+     "slug": "lip-serum",
+     "name": "Lip Shield",
+     "ar": "سيروم الشفاه",
+     "ingredients": "ceramides, orange essential oil",
+     "url": "https://rawafrican.net/products/lip-serum"
+    },
+    {
+     "slug": "urea-heel-cream",
+     "name": "Urea Heel Cream",
+     "ar": "كريم اليوريا للكعب",
+     "ingredients": "urea, shea butter, cocoa butter, menthol, almond oil, beeswax",
+     "url": "https://rawafrican.net/products/urea-heel-cream"
+    },
+    {
+     "slug": "clean-that-skin-face-wash",
+     "name": "Face Wash",
+     "ar": "تنظيف هذا الجلد! غسول للوجة",
+     "ingredients": "hyaluronic acid, glycolic acid, chamomile extract, aloe vera extract",
+     "url": "https://rawafrican.net/products/clean-that-skin-face-wash"
+    },
+    {
+     "slug": "clean-that-skin-micellar-water-makeup-remover",
+     "name": "Micellar Water & Makeup Remover",
+     "ar": "تنظيف هذا الجلد! مزيل المكياج بماء ميسيلار",
+     "ingredients": "glycerin, cucumber extract, rose extract",
+     "url": "https://rawafrican.net/products/clean-that-skin-micellar-water-makeup-remover"
+    },
+    {
+     "slug": "tea-tree-essential-oil",
+     "name": "Tea Tree Essential Oil",
+     "ar": "زيت شجرة الشاي العطري",
+     "ingredients": "tea tree oil",
+     "url": "https://rawafrican.net/products/tea-tree-essential-oil"
+    },
+    {
+     "slug": "moroccan-argan-oil",
+     "name": "Moroccan Argan Oil",
+     "ar": "زيت الارجان المغربي",
+     "ingredients": "argan oil",
+     "url": "https://rawafrican.net/products/moroccan-argan-oil"
+    },
+    {
+     "slug": "sweet-almond-oil",
+     "name": "Sweet Almond Oil",
+     "ar": "زيت اللوز الحلو",
+     "ingredients": "sweet almond oil",
+     "url": "https://rawafrican.net/products/sweet-almond-oil"
+    },
+    {
+     "slug": "caffeine-eye-balm",
+     "name": "Caffeine Eye Balm",
+     "ar": "كريم تحت العين",
+     "ingredients": "caffeine, ceramides, jojoba oil, sweet almond oil, collagen, hyaluronic acid",
+     "url": "https://rawafrican.net/products/caffeine-eye-balm"
+    },
+    {
+     "slug": "miracle-face-serum",
+     "name": "Niacinamide Miracle Face Serum",
+     "ar": "سيروم العناية بالبشرة النياسيناميد",
+     "ingredients": "niacinamide, panthenol, glycerin, rose water, aloe vera extract, glycolic acid, ceramides, hyaluronic acid",
+     "url": "https://rawafrican.net/products/miracle-face-serum"
+    },
+    {
+     "slug": "sweet-cherry-tinted-lip-balm",
+     "name": "Lip Balm Sweet Cherry",
+     "ar": "مرطب شفاه بالكريز",
+     "ingredients": "coconut oil, sweet almond oil, cocoa butter, beeswax",
+     "url": "https://rawafrican.net/products/sweet-cherry-tinted-lip-balm"
+    },
+    {
+     "slug": "cotton-candy-tinted-lip-balm",
+     "name": "Lip Balm Cotton Candy",
+     "ar": "مرطب شفاه غزل البنات",
+     "ingredients": "coconut oil, sweet almond oil, cocoa butter, beeswax",
+     "url": "https://rawafrican.net/products/cotton-candy-tinted-lip-balm"
+    },
+    {
+     "slug": "coconut-heaven-lip-balm",
+     "name": "Lip Balm Coconut Heaven",
+     "ar": "مرطب الشفاه بجوز الهند",
+     "ingredients": "coconut oil, sweet almond oil, cocoa butter, beeswax",
+     "url": "https://rawafrican.net/products/coconut-heaven-lip-balm"
+    },
+    {
+     "slug": "raw-night-facial-cream",
+     "name": "Ceramides Night Facial Cream",
+     "ar": "كريم السيراميدات الليلي للوجه",
+     "ingredients": "ceramides, hyaluronic acid, aloe vera extract, glycerin, cucumber extract, jojoba oil, almond oil, marine collagen, vitamin e",
+     "url": "https://rawafrican.net/products/raw-night-facial-cream"
+    },
+    {
+     "slug": "grape-seed-oil",
+     "name": "Grape Seed Oil",
+     "ar": "زيت بذور العنب",
+     "ingredients": "grape seed oil",
+     "url": "https://rawafrican.net/products/grape-seed-oil"
+    },
+    {
+     "slug": "intense-hydration-cream",
+     "name": "Hyaluronic Intense Hydration Cream",
+     "ar": "كريم الهيالورونيك للترطيب المكثف",
+     "ingredients": "hyaluronic acid, marine collagen, argan oil, vitamin e, glycerin, jojoba oil, aloe vera extract, almond oil, benzophenone-3",
+     "url": "https://rawafrican.net/products/intense-hydration-cream"
+    },
+    {
+     "slug": "coconut-oil",
+     "name": "Coconut Oil",
+     "ar": "زيت جوز الهند",
+     "ingredients": "coconut oil",
+     "url": "https://rawafrican.net/products/coconut-oil"
+    }
+   ]
+  },
+  {
+   "id": "eva",
+   "name": "Eva",
+   "ar": "إيفا",
+   "aliases": [
+    "ايفا",
+    "eva skin clinic",
+    "إيفا سكين كلينك"
+   ],
+   "site": "https://shop.eva-cosmetics.com",
+   "products": [
+    {
+     "slug": "eva-skin-care-glycerin-soap-enriched-with-honey-for-all-skin-types-even-sensitive-100-gm",
+     "name": "Eva Skin Care Glycerin Soap Enriched With Honey For All Skin Types, Even Sensitive",
+     "ar": "",
+     "ingredients": "glycerin, honey",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-glycerin-soap-enriched-with-honey-for-all-skin-types-even-sensitive-100-gm"
+    },
+    {
+     "slug": "eva-skin-care-exfoliating-glycerin-soap-enriched-with-loofah-for-all-skin-types-even-sensitive-120-gm",
+     "name": "Eva Skin Care Exfoliating Glycerin Soap Enriched With Loofah For All Skin Types, Even Sensitive",
+     "ar": "",
+     "ingredients": "glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-exfoliating-glycerin-soap-enriched-with-loofah-for-all-skin-types-even-sensitive-120-gm"
+    },
+    {
+     "slug": "eva-skin-care-glycerin-soap-for-dry-and-sensitive-skin-120-gm",
+     "name": "Eva Skin Care Glycerin Soap For Dry And Sensitive Skin",
+     "ar": "",
+     "ingredients": "glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-glycerin-soap-for-dry-and-sensitive-skin-120-gm"
+    },
+    {
+     "slug": "eva-skin-care-glycerin-soap-enriched-with-lemon-for-oily-sensitive-skin-120-gm",
+     "name": "Eva Skin Care Glycerin Soap Enriched With Lemon For Oily / Sensitive Skin",
+     "ar": "",
+     "ingredients": "glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-glycerin-soap-enriched-with-lemon-for-oily-sensitive-skin-120-gm"
+    },
+    {
+     "slug": "eva-skin-clinic-vitamin-c-facial-serum-20-ml",
+     "name": "Eva Skin Clinic Vitamin C Facial Serum",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-vitamin-c-facial-serum-20-ml"
+    },
+    {
+     "slug": "eva-skin-care-moisturizing-shower-cream-enriched-with-milk-proteins-passion-250-ml",
+     "name": "Eva Skin Care Moisturizing Shower Cream Enriched With Milk Proteins Passion",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-moisturizing-shower-cream-enriched-with-milk-proteins-passion-250-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-body-lotion-passion-240-ml",
+     "name": "Eva Skin Care Evasiline Body Lotion Passion",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-body-lotion-passion-240-ml"
+    },
+    {
+     "slug": "eva-skin-care-foot-scrub-passion-60-ml",
+     "name": "Eva Skin Care Foot Scrub Passion",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-foot-scrub-passion-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-hand-scrub-passion-50-ml",
+     "name": "Eva Skin Care Evasiline Hand Scrub Passion",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-hand-scrub-passion-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-hand-cream-passion-60-ml",
+     "name": "Eva Skin Care Evasiline Hand Cream Passion",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-hand-cream-passion-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-heel-cream-passion-60-ml",
+     "name": "Eva Skin Care Evasiline Heel Cream Passion",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-heel-cream-passion-60-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-night-cream-50-ml",
+     "name": "Eva Skin Clinic White Pearl Night Cream",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-night-cream-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-day-cream-50-ml",
+     "name": "Eva Skin Clinic White Pearl Day Cream",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-day-cream-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-facial-scrub-100-ml",
+     "name": "Eva Skin Clinic White Pearl Facial Scrub",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-facial-scrub-100-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-eye-cream-15-ml",
+     "name": "Eva Skin Clinic White Pearl Eye Cream",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-eye-cream-15-ml"
+    },
+    {
+     "slug": "eva-evasiline-petroleum-jelly-160-gm",
+     "name": "Eva Evasiline Petroleum Jelly",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-evasiline-petroleum-jelly-160-gm"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-ampoules-10-ampoules-2-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Ampoules ( 10 Ampoules * 2 Ml )",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-ampoules-10-ampoules-2-ml"
+    },
+    {
+     "slug": "eva-skin-care-rose-water-face-tonic-100-ml",
+     "name": "Eva Skin Care Rose Water Face Tonic",
+     "ar": "",
+     "ingredients": "rose water",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-rose-water-face-tonic-100-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-toner-200-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Toner",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-toner-200-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-collagen-moisturizing-cream-for-youth-20-50-ml",
+     "name": "Eva Skin Clinic Collagen Moisturizing Cream For youth (+20)",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-collagen-moisturizing-cream-for-youth-20-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-exfoliating-facial-wash-enriched-with-honey-for-all-skin-types-150-ml",
+     "name": "Eva Skin Care Exfoliating Facial Wash Enriched With Honey For All Skin Types",
+     "ar": "",
+     "ingredients": "honey",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-exfoliating-facial-wash-enriched-with-honey-for-all-skin-types-150-ml"
+    },
+    {
+     "slug": "eva-skin-care-facial-wash-and-make-up-remover-enriched-with-yoghurt-and-cucumber-for-oily-skin-150-ml",
+     "name": "Eva Skin Care Facial Wash And Make-Up Remover Enriched With Yoghurt And Cucumber For Oily Skin",
+     "ar": "",
+     "ingredients": "yoghurt, cucumber",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-facial-wash-and-make-up-remover-enriched-with-yoghurt-and-cucumber-for-oily-skin-150-ml"
+    },
+    {
+     "slug": "eva-skin-care-facial-wash-and-make-up-remover-enriched-with-glycerin-for-dry-skin-150-ml",
+     "name": "Eva Skin Care Facial Wash And Make-Up Remover Enriched With Glycerin For Dry Skin",
+     "ar": "",
+     "ingredients": "glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-facial-wash-and-make-up-remover-enriched-with-glycerin-for-dry-skin-150-ml"
+    },
+    {
+     "slug": "eva-skin-care-facial-wash-and-make-up-remover-enriched-with-milk-proteins-for-all-skin-types-150-ml",
+     "name": "Eva Skin Care Facial Wash And Make-Up Remover Enriched With Milk Proteins For All Skin Types",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-facial-wash-and-make-up-remover-enriched-with-milk-proteins-for-all-skin-types-150-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-facial-wash-150-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Facial Wash",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-facial-wash-150-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-moisturizing-cleansing-facial-wipes-25-wipes-per-pack",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Moisturizing & Cleansing Facial Wipes",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-moisturizing-cleansing-facial-wipes-25-wipes-per-pack"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-anti-sagging-cream-for-signs-of-ageing-50-50-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Anti-Sagging Cream For Signs Of Ageing (+50)",
+     "ar": "",
+     "ingredients": "collagen, vitamin c, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-anti-sagging-cream-for-signs-of-ageing-50-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-body-lotion-240-ml",
+     "name": "Eva Skin Care Evasiline Body Lotion",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-body-lotion-240-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-hand-scrub-50-ml",
+     "name": "Eva Skin Care Evasiline Hand Scrub",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-hand-scrub-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-hand-cream-60-ml",
+     "name": "Eva Skin Care Evasiline Hand Cream",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-hand-cream-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-evasiline-heel-cream-60-ml",
+     "name": "Eva Skin Care Evasiline Heel Cream",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-evasiline-heel-cream-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-moisturizing-shower-cream-enriched-with-milk-proteins-250-ml",
+     "name": "Eva Skin Care Moisturizing Shower Cream Enriched With Milk Proteins",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-moisturizing-shower-cream-enriched-with-milk-proteins-250-ml"
+    },
+    {
+     "slug": "eva-skin-care-cream-with-yoghurt-and-cucumber-for-oily-skin-170-gm",
+     "name": "Eva Skin Care Cream With Yoghurt And Cucumber For Oily Skin",
+     "ar": "",
+     "ingredients": "yoghurt, cucumber",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-cream-with-yoghurt-and-cucumber-for-oily-skin-170-gm"
+    },
+    {
+     "slug": "eva-skin-care-cream-with-honey-for-normal-skin-170-gm",
+     "name": "Eva Skin Care Cream With Honey For Normal Skin",
+     "ar": "",
+     "ingredients": "honey",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-cream-with-honey-for-normal-skin-170-gm"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-serum-intensive-rejuvenator-10-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Serum Intensive Rejuvenator",
+     "ar": "",
+     "ingredients": "collagen, vitamin c, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-serum-intensive-rejuvenator-10-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-gold-collagen-skin-rejuvenating-facial-serum-30-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Gold Collagen Skin Rejuvenating Facial Serum",
+     "ar": "",
+     "ingredients": "collagen, vitamin e, hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-gold-collagen-skin-rejuvenating-facial-serum-30-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-deep-lines-filler-for-mature-skin-40-50-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Deep Lines Filler For Mature Skin (+40)",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-deep-lines-filler-for-mature-skin-40-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-fine-lines-filler-for-first-signs-of-ageing-30-50-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Fine Lines Filler For First Signs Of Ageing (+30)",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-fine-lines-filler-for-first-signs-of-ageing-30-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-night-eye-cream-15-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Night Eye Cream",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-night-eye-cream-15-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-makeup-remover-for-eyes-lips-150-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Makeup Remover For Eyes & Lips",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-makeup-remover-for-eyes-lips-150-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-gold-collagen-anti-wrinkle-cream-50-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Gold Collagen Anti-Wrinkle Cream",
+     "ar": "",
+     "ingredients": "collagen, hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-gold-collagen-anti-wrinkle-cream-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-cream-with-glycerin-for-dry-skin-170-gm",
+     "name": "Eva Skin Care Cream with Glycerin For Dry Skin",
+     "ar": "",
+     "ingredients": "glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-cream-with-glycerin-for-dry-skin-170-gm"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-gold-collagen-anti-wrinkle-day-cream-spf-50-50-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Gold Collagen Anti-Wrinkle Day Cream SPF ( 50+ )",
+     "ar": "",
+     "ingredients": "collagen, hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-gold-collagen-anti-wrinkle-day-cream-spf-50-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-gold-collagen-night-eye-contour-cream-15-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Gold Collagen Night Eye Contour Cream",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-gold-collagen-night-eye-contour-cream-15-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-acid-lip-plumping-serum-10-ml",
+     "name": "Eva Skin Clinic Hyaluronic Acid Lip Plumping Serum",
+     "ar": "",
+     "ingredients": "hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-acid-lip-plumping-serum-10-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-acid-facial-wash-160-ml",
+     "name": "Eva Skin Clinic Hyaluronic Acid Facial Wash",
+     "ar": "",
+     "ingredients": "hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-acid-facial-wash-160-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-acid-micellar-water-200-ml",
+     "name": "Eva Skin Clinic Hyaluronic Acid Micellar Water",
+     "ar": "",
+     "ingredients": "hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-acid-micellar-water-200-ml"
+    },
+    {
+     "slug": "eva-skin-care-soft-moisturizing-cream-with-aloe-vera-panthenol-vitamin-e-20-gm",
+     "name": "Eva Skin Care Soft Moisturizing Cream with Aloe Vera, Panthenol & Vitamin E",
+     "ar": "",
+     "ingredients": "aloe vera, panthenol, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-soft-moisturizing-cream-with-aloe-vera-panthenol-vitamin-e-20-gm"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-acid-night-cream-45-ml",
+     "name": "Eva Skin Clinic Hyaluronic Acid Night Cream",
+     "ar": "",
+     "ingredients": "hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-acid-night-cream-45-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-acid-day-gel-45-ml",
+     "name": "Eva Skin Clinic Hyaluronic Acid Day Gel",
+     "ar": "",
+     "ingredients": "hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-acid-day-gel-45-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-charcoal-sheet-mask-3-sheet-masks",
+     "name": "Eva Skin Clinic Charcoal Sheet Mask ( 3 Sheet Masks )",
+     "ar": "",
+     "ingredients": "charcoal, lactic acid, panthenol",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-charcoal-sheet-mask-3-sheet-masks"
+    },
+    {
+     "slug": "eva-skin-clinic-collagen-sheet-mask-3-sheet-masks",
+     "name": "Eva Skin Clinic Collagen Sheet Mask ( 3 Sheet Masks )",
+     "ar": "",
+     "ingredients": "collagen, argan oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-collagen-sheet-mask-3-sheet-masks"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-sheet-mask-3-sheet-masks",
+     "name": "Eva Skin Clinic White Pearl Sheet Mask ( 3 Sheet Masks )",
+     "ar": "",
+     "ingredients": "pearl extract, panthenol",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-sheet-mask-3-sheet-masks"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-sheet-mask-3-sheet-masks",
+     "name": "Eva Skin Clinic Hyaluronic Sheet Mask ( 3 Sheet Masks )",
+     "ar": "",
+     "ingredients": "hyaluronic acid, collagen, panthenol",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-sheet-mask-3-sheet-masks"
+    },
+    {
+     "slug": "eva-skin-care-hand-cream-tropical-60-ml",
+     "name": "Eva Skin Care Hand Cream Tropical",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-hand-cream-tropical-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-heel-cream-tropical-60-ml",
+     "name": "Eva Skin Care Heel Cream Tropical",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-heel-cream-tropical-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-body-lotion-tropical-240-ml",
+     "name": "Eva Skin care Body Lotion Tropical",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-body-lotion-tropical-240-ml"
+    },
+    {
+     "slug": "eva-skin-care-foot-scrub-tropical-60-ml",
+     "name": "Eva Skin care Foot Scrub Tropical",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-foot-scrub-tropical-60-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-anti-ageing-collagen-facial-sun-block-spf-50-50-ml",
+     "name": "Eva Skin Clinic Anti-Ageing Collagen Facial Sun Block SPF ( 50+ )",
+     "ar": "",
+     "ingredients": "collagen",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-anti-ageing-collagen-facial-sun-block-spf-50-50-ml"
+    },
+    {
+     "slug": "sun-sea-after-sun-lotion-150-ml",
+     "name": "Sun & Sea After Sun Lotion",
+     "ar": "",
+     "ingredients": "aloe vera",
+     "url": "https://shop.eva-cosmetics.com/products/sun-sea-after-sun-lotion-150-ml"
+    },
+    {
+     "slug": "eva-skin-care-hand-scrub-tropical-50-ml",
+     "name": "Eva Skin Care Hand Scrub Tropical",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-hand-scrub-tropical-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-moisturizing-shower-cream-enriched-with-milk-proteins-tropical-250-ml",
+     "name": "Eva Skin Care Moisturizing Shower Cream Enriched With Milk Proteins Tropical",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-moisturizing-shower-cream-enriched-with-milk-proteins-tropical-250-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-hyaluronic-acid-facial-serum-30-ml",
+     "name": "Eva Skin Clinic Hyaluronic Acid Facial Serum",
+     "ar": "",
+     "ingredients": "hyaluronic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-hyaluronic-acid-facial-serum-30-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-vitamin-a-facial-serum-30-ml",
+     "name": "Eva Skin Clinic Vitamin A Facial Serum",
+     "ar": "",
+     "ingredients": "vitamin a",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-vitamin-a-facial-serum-30-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-niacinamide-facial-serum-30-ml",
+     "name": "Eva Skin Clinic Niacinamide Facial Serum",
+     "ar": "",
+     "ingredients": "niacinamide, zinc",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-niacinamide-facial-serum-30-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-facial-wash-150-ml",
+     "name": "Eva Skin Clinic White Pearl Facial Wash",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-facial-wash-150-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-body-cream-150-ml",
+     "name": "Eva Skin Clinic White Pearl Body Cream",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-body-cream-150-ml"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-lightening-cream-for-sensitive-areas-50-gm",
+     "name": "Eva Skin Care Natural Glow Lightening Cream For Sensitive Areas",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-lightening-cream-for-sensitive-areas-50-gm"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-night-cream-50-gm",
+     "name": "Eva Skin Care Natural Glow Night Cream",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-night-cream-50-gm"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-day-cream-with-spf-30-50-gm",
+     "name": "Eva Skin Care Natural Glow Day Cream With ( SPF 30 )",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-day-cream-with-spf-30-50-gm"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-eye-cream-15-gm",
+     "name": "Eva Skin Care Natural Glow Eye Cream",
+     "ar": "",
+     "ingredients": "caffeine, cucumber, vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-eye-cream-15-gm"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-facial-wash-for-oily-skin-100-ml",
+     "name": "Eva Skin Care Natural Glow Facial Wash For Oily Skin",
+     "ar": "",
+     "ingredients": "salicylic acid, vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-facial-wash-for-oily-skin-100-ml"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-facial-wash-for-normal-to-dry-skin-100-ml",
+     "name": "Eva Skin Care Natural Glow Facial Wash For Normal To Dry Skin",
+     "ar": "",
+     "ingredients": "glycerin, vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-facial-wash-for-normal-to-dry-skin-100-ml"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-facial-wash-for-combined-skin-100-ml",
+     "name": "Eva Skin Care Natural Glow Facial Wash For Combined Skin",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-facial-wash-for-combined-skin-100-ml"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-facial-scrub-100-ml",
+     "name": "Eva Skin Care Natural Glow Facial Scrub",
+     "ar": "",
+     "ingredients": "salicylic acid, vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-facial-scrub-100-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-exfoliating-lip-scrub-wild-raspberry-flavored-20-ml",
+     "name": "Eva Skin Care Senses Exfoliating Lip Scrub Wild Raspberry Flavored",
+     "ar": "",
+     "ingredients": "shea butter, coconut oil, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-exfoliating-lip-scrub-wild-raspberry-flavored-20-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-white-pearl-facial-soap-70-gm",
+     "name": "Eva Skin Clinic White Pearl Facial Soap",
+     "ar": "",
+     "ingredients": "pearl extract",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-white-pearl-facial-soap-70-gm"
+    },
+    {
+     "slug": "eva-skin-care-senses-lip-balm-sweet-cherry-4-gm",
+     "name": "Eva Skin Care Senses Lip Balm Sweet Cherry",
+     "ar": "",
+     "ingredients": "petrolatum, shea butter, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-lip-balm-sweet-cherry-4-gm"
+    },
+    {
+     "slug": "eva-skin-care-senses-lip-balm-wild-raspberry-4-gm",
+     "name": "Eva Skin Care Senses Lip Balm Wild Raspberry",
+     "ar": "",
+     "ingredients": "petrolatum, shea butter, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-lip-balm-wild-raspberry-4-gm"
+    },
+    {
+     "slug": "eva-skin-care-senses-lip-balm-vanilla-coconut-4-gm",
+     "name": "Eva Skin Care Senses Lip Balm Vanilla Coconut",
+     "ar": "",
+     "ingredients": "petrolatum, shea butter, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-lip-balm-vanilla-coconut-4-gm"
+    },
+    {
+     "slug": "eva-skin-care-senses-lip-balm-fresh-watermelon-4-gm",
+     "name": "Eva Skin Care Senses Lip Balm Fresh Watermelon",
+     "ar": "",
+     "ingredients": "petrolatum, shea butter, vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-lip-balm-fresh-watermelon-4-gm"
+    },
+    {
+     "slug": "eva-skin-care-natural-glow-body-scrub-pouch-250-gm",
+     "name": "Eva Skin Care Natural Glow Body Scrub Pouch",
+     "ar": "",
+     "ingredients": "salicylic acid",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-natural-glow-body-scrub-pouch-250-gm"
+    },
+    {
+     "slug": "eva-skin-care-senses-moisturizing-shower-cream-summer-twist-250-ml",
+     "name": "Eva Skin Care Senses Moisturizing Shower Cream Summer Twist",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-moisturizing-shower-cream-summer-twist-250-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-shower-cream-gold-spell-250-ml",
+     "name": "Eva Skin Care Senses Shower Cream Gold Spell",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-shower-cream-gold-spell-250-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-shower-cream-in-the-clouds-250-ml",
+     "name": "Eva Skin Care Senses Shower Cream In The Clouds",
+     "ar": "",
+     "ingredients": "milk proteins",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-shower-cream-in-the-clouds-250-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-hand-cream-in-the-clouds-60-ml",
+     "name": "Eva Skin Care Senses Hand Cream In The Clouds",
+     "ar": "",
+     "ingredients": "vitamin e, petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-hand-cream-in-the-clouds-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-body-lotion-in-the-clouds-240-ml",
+     "name": "Eva Skin Care Senses Body Lotion In The Clouds",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-body-lotion-in-the-clouds-240-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-hand-scrub-in-the-clouds-50-ml",
+     "name": "Eva Skin Care Senses Hand Scrub In The Clouds",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-hand-scrub-in-the-clouds-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-body-lotion-summer-twist-240-ml",
+     "name": "Eva Skin Care Senses Body Lotion Summer Twist",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-body-lotion-summer-twist-240-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-hand-scrub-summer-twist-50-ml",
+     "name": "Eva Skin Care Senses Hand Scrub Summer Twist",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-hand-scrub-summer-twist-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-body-lotion-gold-spell-240-ml",
+     "name": "Eva Skin Care Senses Body Lotion Gold Spell",
+     "ar": "",
+     "ingredients": "petrolatum, glycerin",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-body-lotion-gold-spell-240-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-hand-scrub-gold-spell-50-ml",
+     "name": "Eva Skin Care Senses Hand Scrub Gold Spell",
+     "ar": "",
+     "ingredients": "shea butter, jojoba oil",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-hand-scrub-gold-spell-50-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-hand-cream-gold-spell-60-ml",
+     "name": "Eva Skin Care Senses Hand Cream Gold Spell",
+     "ar": "",
+     "ingredients": "vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-hand-cream-gold-spell-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-hand-cream-summer-twist-60-ml",
+     "name": "Eva Skin Care Senses Hand Cream Summer Twist",
+     "ar": "",
+     "ingredients": "vitamin e",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-hand-cream-summer-twist-60-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-vitamin-c-facial-wash-and-exfoliator-for-cleansed-skin-and-ultimate-even-skin-glow-150-ml",
+     "name": "Eva Skin Clinic Vitamin C Facial Wash And Exfoliator For Cleansed Skin And Ultimate Even Skin Glow",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-vitamin-c-facial-wash-and-exfoliator-for-cleansed-skin-and-ultimate-even-skin-glow-150-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-vitamin-c-day-cream-for-ultimate-even-skin-glow-spf-15-50-ml",
+     "name": "Eva Skin Clinic Vitamin C Day Cream For Ultimate Even Skin Glow ( SPF 15 )",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-vitamin-c-day-cream-for-ultimate-even-skin-glow-spf-15-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-vitamin-c-night-cream-for-ultimate-even-skin-glow-50-ml",
+     "name": "Eva Skin Clinic Vitamin C Night Cream For Ultimate Even Skin Glow",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-vitamin-c-night-cream-for-ultimate-even-skin-glow-50-ml"
+    },
+    {
+     "slug": "eva-skin-clinic-vitamin-c-sheet-mask-3-sheet-masks",
+     "name": "Eva Skin Clinic Vitamin C Sheet Mask ( 3 Sheet Masks )",
+     "ar": "",
+     "ingredients": "vitamin c",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-clinic-vitamin-c-sheet-mask-3-sheet-masks"
+    },
+    {
+     "slug": "eva-skin-care-senses-heel-cream-summer-twist-60-ml",
+     "name": "Eva Skin Care Senses Heel Cream Summer Twist",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-heel-cream-summer-twist-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-heel-cream-gold-spell-60-ml",
+     "name": "Eva Skin Care Senses Heel Cream Gold Spell",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-heel-cream-gold-spell-60-ml"
+    },
+    {
+     "slug": "eva-skin-care-senses-heel-cream-in-the-clouds-60-ml",
+     "name": "Eva Skin Care Senses Heel Cream In The Clouds",
+     "ar": "",
+     "ingredients": "petrolatum",
+     "url": "https://shop.eva-cosmetics.com/products/eva-skin-care-senses-heel-cream-in-the-clouds-60-ml"
+    }
+   ]
+  }
+ ]
+}

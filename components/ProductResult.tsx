@@ -34,25 +34,33 @@ export function EdaLink() {
   );
 }
 
+/** The Open Beauty Facts extract behind name search, offered under ODbL like its source (public/data). */
+const OBF_LIST_URL = '/data/obf-brands.json';
+
 function SourceLine({ source }: { source: ProductSource }) {
   const { t } = useI18n();
   const r = t.product.result;
+  const link = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inlineLink">
+      {text}
+    </a>
+  );
+  if (source.id === 'brandSite') {
+    return (
+      <p className="fine productAttribution">
+        {fill(r.attributionBrand, { source: link(source.url, source.name), date: <span dir="ltr">{source.checked}</span> })}
+      </p>
+    );
+  }
   const egypt = source.id === 'egDrugs';
   return (
     <p className="fine productAttribution">
       {fill(egypt ? r.attributionEg : r.attribution, {
-        source: (
-          <a href={source.url} target="_blank" rel="noopener noreferrer" className="inlineLink">
-            {source.name}
-          </a>
-        ),
-        licence: (
-          <a href={source.licenceUrl} target="_blank" rel="noopener noreferrer" className="inlineLink">
-            {egypt ? r.licenceEg : r.licence}
-          </a>
-        ),
+        source: link(source.url, source.name),
+        licence: source.licenceUrl ? link(source.licenceUrl, egypt ? r.licenceEg : r.licence) : egypt ? r.licenceEg : r.licence,
       })}
       {source.imageLicence ? ` ${r.imageCredit}` : null}
+      {source.id === 'openBeautyFacts' ? <> {fill(r.obfList, { list: link(OBF_LIST_URL, r.obfListName) })}</> : null}
     </p>
   );
 }
@@ -71,8 +79,14 @@ export default function ProductResult({ product, sources: dataSources, onAnother
   const summary = benefitSummary(product.matches);
   const sources = [...new Map(product.matches.flatMap((m) => m.sources).map((s: Source) => [s.url, s])).values()];
   const name = product.name ?? r.unnamed;
-  // The Egyptian pharmacy listing names main active ingredients only, not the full list from the pack.
+  // The Egyptian pharmacy listing and the brands' own pages name some ingredients only, not the full list from the pack.
   const actives = product.ingredientsFrom === 'egDrugs';
+  const brandSite = product.ingredientsFrom === 'brandSite';
+  const partial = actives
+    ? { listedAs: r.listedAsActives, noneDescribed: r.noneDescribedActives, note: r.activesNote, title: r.activesTitle }
+    : brandSite
+      ? { listedAs: r.listedAsBrand, noneDescribed: r.noneDescribedBrand, note: r.brandNote, title: r.brandTitle }
+      : null;
   const meta = [product.brand, product.quantity].filter(Boolean).join(' · ');
 
   return (
@@ -112,7 +126,7 @@ export default function ProductResult({ product, sources: dataSources, onAnother
         ) : product.matches.length === 0 ? (
           <div className="productEmpty" role="status">
             <h2>{r.noneDescribedTitle}</h2>
-            <p>{format(actives ? r.noneDescribedActives : r.noneDescribed, { count: product.ingredientCount })}</p>
+            <p>{format(partial ? partial.noneDescribed : r.noneDescribed, { count: product.ingredientCount })}</p>
           </div>
         ) : (
           <>
@@ -132,7 +146,7 @@ export default function ProductResult({ product, sources: dataSources, onAnother
                 <li key={match.key}>
                   <b>{t.ingredients[match.key]}</b>
                   <span className="ingredientListed">
-                    {fill(actives ? r.listedAsActives : r.listedAs, { name: <span dir="auto">{match.asListed}</span> })}
+                    {fill(partial ? partial.listedAs : r.listedAs, { name: <span dir="auto">{match.asListed}</span> })}
                   </span>
                   <span>{format(r.usedFor, { benefits: join(match.benefits.map((b) => t.benefits[b])) })}</span>
                 </li>
@@ -141,11 +155,11 @@ export default function ProductResult({ product, sources: dataSources, onAnother
             <p className="muted small">{r.amountNote}</p>
           </>
         )}
-        {actives ? <p className="muted small">{r.activesNote}</p> : null}
+        {partial ? <p className="muted small">{partial.note}</p> : null}
 
         {product.ingredientsText ? (
           <details className="productDetails">
-            <summary>{actives ? r.activesTitle : r.fullList}</summary>
+            <summary>{partial ? partial.title : r.fullList}</summary>
             <p dir="auto">{product.ingredientsText}</p>
           </details>
         ) : null}

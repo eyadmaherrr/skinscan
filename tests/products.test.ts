@@ -135,6 +135,8 @@ describe('ingredient descriptions', () => {
     );
     assert.equal(normalizeName('أكسيد'), normalizeName('اكسيد'));
     assert.equal(normalizeName('ب٢'), 'ب2');
+    // Egyptian brands write gel and vitamin with borrowed letters: چل، ڤيتامين.
+    assert.equal(normalizeName('چل ڤيتامين'), normalizeName('جل فيتامين'));
   });
 
   it('reads pharmacy listings joined with "+", and delivery-form words', () => {
