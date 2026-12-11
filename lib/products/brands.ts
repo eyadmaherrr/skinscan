@@ -34,7 +34,7 @@ interface BrandSite {
   ar: string;
   aliases: string[];
   site: string;
-  products: { slug: string; name: string; ar: string; ingredients: string; url: string }[];
+  products: { slug: string; name: string; ar: string; ingredients: string; barcode?: string | null; url: string }[];
 }
 
 export interface BrandSiteProduct {
@@ -45,6 +45,8 @@ export interface BrandSiteProduct {
   name: string;
   ar: string;
   ingredients: string;
+  /** Stored form (lib/products/barcode.ts), where the store uses the barcode as its product code. */
+  barcode: string | null;
   url: string;
 }
 
@@ -53,10 +55,15 @@ export const OBF_LIST_URL = '/data/obf-brands.json';
 
 export const BRAND_SITE_CHECKED = brandSites.checked;
 export const BRAND_SITE_PRODUCTS: BrandSiteProduct[] = (brandSites.brands as BrandSite[]).flatMap(({ products, ...brand }) =>
-  products.map((p) => ({ ...p, key: `${brand.id}/${p.slug}`, brand })),
+  products.map((p) => ({ ...p, barcode: p.barcode ?? null, key: `${brand.id}/${p.slug}`, brand })),
 );
 
 const byKey = new Map(BRAND_SITE_PRODUCTS.map((p) => [p.key, p]));
+const byBarcode = new Map(BRAND_SITE_PRODUCTS.filter((p) => p.barcode).map((p) => [p.barcode as string, p]));
+
+export function brandSiteByBarcode(code: string): BrandSiteProduct | null {
+  return byBarcode.get(code) ?? null;
+}
 
 export function brandSiteProduct(key: string): BrandSiteProduct | null {
   return byKey.get(key) ?? null;
@@ -86,7 +93,7 @@ export function brandSiteProductInfo(product: BrandSiteProduct, locale: Locale):
     sunscreen: looksLikeSunscreen(product.name),
   });
   return {
-    code: null,
+    code: product.barcode,
     name: brandSiteName(product, locale),
     brand: product.brand.name,
     quantity: null,

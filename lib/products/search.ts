@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n';
-import { BRAND_SITE_PRODUCTS, OBF_BRAND_PRODUCTS, brandSiteName } from './brands';
+import { BRAND_SITE_PRODUCTS, OBF_BRAND_PRODUCTS, brandSiteByBarcode, brandSiteName } from './brands';
 import { egByBarcode, egSearchEntries } from './egypt';
 import { messages } from '../messages';
 import { matchIngredients, normalizeName } from './ingredients';
@@ -62,14 +62,14 @@ function buildIndex(): Entry[] {
       words: indexWords(`${p.name} ${ar} ${p.brand.name} ${p.brand.ar} ${p.brand.aliases.join(' ')}`),
       name: (locale) => brandSiteName(p, locale),
       brand: p.brand.name,
-      hasBarcode: false,
+      hasBarcode: !!p.barcode,
       egypt: true,
       sort: p.name,
     });
   }
   for (const p of OBF_BRAND_PRODUCTS) {
-    // The same barcode in the pharmacy listing: that entry already leads to it.
-    if (egByBarcode(p.code)) continue;
+    // The same barcode in the pharmacy listing or a brand's store: that entry already leads to it.
+    if (egByBarcode(p.code) || brandSiteByBarcode(p.code)) continue;
     index.push({
       id: `obf:${p.code}`,
       words: indexWords(`${p.name} ${p.ar} ${p.brand} ${p.brandAr}`),

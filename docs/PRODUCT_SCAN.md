@@ -29,7 +29,7 @@ Decisions (owner):
 | **Open Beauty Facts** (world.openbeautyfacts.org), live by barcode | name, brand, photo, full ingredient list from the pack (crowd-edited) | first choice when it has an ingredient list | ODbL 1.0; photos CC BY-SA 3.0 |
 | **Egyptian pharmacy listing**: the skincare part of the Egyptian Drug Database ("eg-drugs", github.com/mahmoudfalous/eg-drugs), bundled as `data/eg-products.json` | 2,933 products sold in Egyptian pharmacies: English and Arabic names, maker, **main active ingredients only**, barcodes for 660 | barcodes Open Beauty Facts lacks or has without ingredients; **name search** | CC BY 4.0 |
 | **Brand list from Open Beauty Facts**, bundled as `data/obf-brands.json` (copy at `public/data/obf-brands.json`, served at `/data/obf-brands.json`) | skincare products of 28 international brands sold in Egypt (CeraVe, Garnier, Nivea, Eucerin, Neutrogena, The Ordinary, La Roche-Posay, Vichy, Bioderma, Avène, Dove, Vaseline, L'Oréal Paris…) that have an ingredient list there: barcode, name, brand (with its Arabic spelling) | **name search**; choosing one looks the barcode up live, like a scan | ODbL 1.0 (an extract of Open Beauty Facts) |
-| **Egyptian brands' own stores**, bundled as `data/eg-brand-sites.json` | Bobana (bobana-eg.com), Raw African (rawafrican.net) and Eva (shop.eva-cosmetics.com): product names as the brand writes them (Arabic too for Bobana and Raw African; Eva's store has English names only), and the ingredients each product page names; no barcodes | **name search**; the result | facts read from the brand's page, credited with a link and the date checked |
+| **Egyptian brands' own stores**, bundled as `data/eg-brand-sites.json` | Bobana (bobana-eg.com), Raw African (rawafrican.net) and Eva (shop.eva-cosmetics.com): product names as the brand writes them (Arabic too for Bobana and Raw African; Eva's store has English names only), and the ingredients each product page names; barcodes for 41 of Bobana's 48 products (its store uses the barcode as its product code, all Egyptian 622… EAN-13s), none for Eva and Raw African (internal codes) | **name search**; the result | facts read from the brand's page, credited with a link and the date checked |
 | **Egyptian Drug Authority** register (eservices.edaegypt.gov.eg) | whether a cosmetic is registered | a link only: "choose Cosmetics and type the trade name" (the search asks for a code, so it can't be queried) | — |
 
 What was checked and not used (15 November 2026): Open Beauty Facts has only
@@ -70,6 +70,14 @@ pharmacy apps have no public API.
   Stores answer 429 to quick repeat requests; the script pauses between
   pages, waits and retries, and `--only=<brand>` refreshes one brand while
   keeping the others from the current file.
+- **Barcodes**: a brand with `skuBarcodes` (Bobana) gets a product's
+  barcode when exactly one valid barcode is among its variants' store codes.
+  A scan of one finds the brand-store entry when Open Beauty Facts has no
+  ingredient list for it (lib/products/lookup.ts, step 2b). The pharmacy
+  listing's missing barcodes (2,273 of 2,933) have no reliable open source:
+  Open Beauty Facts lists only 257 products as sold in Egypt, mostly unnamed
+  and not skincare, and matching barcodes to listings by name would attach
+  wrong ones, so we don't.
 - **Starville** is not added from its own site: starville.com refuses
   automated requests (HTTP 403), and we don't get around that. Its products
   in the pharmacy listing (22) are still found. Adding more needs the brand's

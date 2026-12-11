@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n';
 import { normalizeBarcode } from './barcode';
-import { brandSiteProduct, brandSiteProductInfo, brandSiteSource } from './brands';
+import { brandSiteByBarcode, brandSiteProduct, brandSiteProductInfo, brandSiteSource } from './brands';
 import { EG_SOURCE, egById, egByBarcode, egProductInfo } from './egypt';
 import { lookupProduct } from './open-beauty-facts';
 import type { ProductInfo, ProductSource } from './types';
@@ -12,20 +12,33 @@ export type LookupResult = { found: true; product: ProductInfo; sources: Product
  * 1. Open Beauty Facts with an ingredient list (the full list from the pack);
  * 2. the Egyptian pharmacy listing (main active ingredients), keeping Open
  *    Beauty Facts' name and photo when it knows the product without a list;
+ * 2b. an Egyptian brand's own store (the ingredients its page names), with
+ *    Open Beauty Facts' picture and size when it has the product;
  * 3. Open Beauty Facts without ingredients.
  * When Open Beauty Facts is down, an Egyptian listing is still shown; without
  * one the error (ProductDbUnavailable) goes to the caller.
  */
 export async function lookupBarcode(code: string, locale: Locale): Promise<LookupResult> {
   const eg = egByBarcode(code);
+  const site = eg ? null : brandSiteByBarcode(code);
   let obf: Awaited<ReturnType<typeof lookupProduct>> = null;
   try {
     obf = await lookupProduct(code, locale);
   } catch (error) {
-    if (!eg) throw error;
+    if (!eg && !site) throw error;
   }
 
   if (obf && obf.product.ingredientCount > 0) return { found: true, product: obf.product, sources: [obf.source] };
+  if (site) {
+    const listing = brandSiteProductInfo(site, locale);
+    if (!obf) return { found: true, product: listing, sources: [brandSiteSource(site)] };
+    // The brand's page names the ingredients; Open Beauty Facts may add a picture and size.
+    return {
+      found: true,
+      product: { ...listing, quantity: obf.product.quantity, image: obf.product.image },
+      sources: [obf.source, brandSiteSource(site)],
+    };
+  }
   if (eg) {
     const listing = egProductInfo(eg, locale);
     if (!obf) return { found: true, product: { ...listing, code }, sources: [EG_SOURCE] };

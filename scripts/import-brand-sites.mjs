@@ -7,8 +7,12 @@
  * whose pages have an ingredients section (Bobana, Raw African), or, for a
  * brand with `auto` (Eva, whose pages mostly name ingredients in the product
  * name), every ingredient of VOCABULARY that the product's name or
- * description mentions. They are not the full list from the pack, and there
- * are no barcodes.
+ * description mentions. They are not the full list from the pack.
+ *
+ * Barcodes: only from a store that uses the product's barcode as its own
+ * product code (`skuBarcodes`, Bobana: Egyptian 622… EAN-13s). A product gets
+ * one when exactly one valid barcode (check digit, GS1 length) is among its
+ * variants' codes; otherwise none. Eva and Raw African use internal codes.
  *
  * To refresh: open each hand-listed product page, update its line below (add
  * new products, drop discontinued ones), set CHECKED to today and run
@@ -26,6 +30,22 @@ const USER_AGENT = 'SkinScanByDrMaher/1.0 (+https://skinscan.drmahermahmoud.com)
 const OUT = path.join(process.cwd(), 'data', 'eg-brand-sites.json');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The stored form of lib/products/barcode.ts (EAN-13, or EAN-8), or null when the code is no valid barcode. */
+function storedBarcode(raw) {
+  const digits = String(raw ?? '').trim();
+  if (!/^(\d{8}|\d{12,13})$/.test(digits)) return null;
+  const body = digits.slice(0, -1).split('').reverse();
+  const sum = body.reduce((total, d, i) => total + Number(d) * (i % 2 ? 1 : 3), 0);
+  if ((10 - (sum % 10)) % 10 !== Number(digits.at(-1))) return null;
+  return digits.length === 8 ? digits : digits.padStart(13, '0');
+}
+
+/** The product's barcode when its variants' codes hold exactly one. */
+function productBarcode(p) {
+  const codes = new Set(p.variants.map((v) => storedBarcode(v.sku)).filter(Boolean));
+  return codes.size === 1 ? [...codes][0] : null;
+}
 
 /** Shopify's public product feed of a store, in English or Arabic, every page. */
 async function feed(site, prefix = '') {
@@ -111,7 +131,7 @@ const plain = (html) => (html ?? '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, 
 
 const BRANDS = [
   {
-    id: 'bobana', name: 'Bobana', ar: 'بوبانا', aliases: ['بوبونا', 'bobona'], site: 'https://bobana-eg.com', 
+    id: 'bobana', name: 'Bobana', ar: 'بوبانا', aliases: ['بوبونا', 'bobona'], site: 'https://bobana-eg.com', skuBarcodes: true, 
     products: {
       'bobana-charcoal-peel-off-mask': 'activated charcoal, aloe vera, bergamot extract',
       'bobana-charcoal-scrub-gel': 'charcoal powder, charcoal beads, dimethicone, glycerin, stearic acid',
@@ -209,7 +229,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
 const current = ONLY ? JSON.parse(await readFile(OUT, 'utf8')) : null;
 
 const brands = [];
-for (const { products, names = {}, auto, ...brand } of BRANDS) {
+for (const { products, names = {}, auto, skuBarcodes = false, ...brand } of BRANDS) {
   if (ONLY && brand.id !== ONLY) {
     const kept = current.brands.find((b) => b.id === brand.id);
     if (kept) brands.push(kept);
@@ -228,7 +248,8 @@ for (const { products, names = {}, auto, ...brand } of BRANDS) {
       seen.add(name.toLowerCase());
       let arName = withoutSize(clean(ar.get(p.id) ?? ''));
       if (!/[\u0600-\u06FF]/.test(arName)) arName = '';
-      list.push({ slug: p.handle, name, ar: arName, ingredients, url: `${brand.site}/products/${p.handle}` });
+      const barcode = skuBarcodes ? productBarcode(p) : null;
+      list.push({ slug: p.handle, name, ar: arName, ingredients, barcode, url: `${brand.site}/products/${p.handle}` });
     }
     brands.push({ ...brand, products: list });
     continue;
@@ -241,14 +262,15 @@ for (const { products, names = {}, auto, ...brand } of BRANDS) {
     seen.add(name.toLowerCase());
     let arName = clean(ar.get(p.id) ?? '').replace(/\s*\(\s*1\s*\+\s*1 مجانا\s*\)/, '');
     if (arName === name) arName = '';
-    list.push({ slug: handle, name, ar: arName, ingredients, url: `${brand.site}/products/${handle}` });
+    const barcode = skuBarcodes ? productBarcode(p) : null;
+    list.push({ slug: handle, name, ar: arName, ingredients, barcode, url: `${brand.site}/products/${handle}` });
   }
   brands.push({ ...brand, products: list });
 }
 
 const file = {
   note:
-    'Skincare products of Egyptian brands that no open database lists, from each brand’s own online store: the product names (English and Arabic) and the ingredients the product page names. Not the full list from the pack; no barcodes. Rebuild: see docs/PRODUCT_SCAN.md.',
+    'Skincare products of Egyptian brands that no open database lists, from each brand’s own online store: the product names (English and Arabic) and the ingredients the product page names (not the full list from the pack), and the barcode where the store uses it as its product code. Rebuild: see docs/PRODUCT_SCAN.md.',
   checked: CHECKED,
   brands,
 };

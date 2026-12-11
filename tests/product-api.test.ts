@@ -312,18 +312,36 @@ describe('Brands sold in Egypt (Open Beauty Facts list and Egyptian brands’ st
     assert.ok(db.hits.some((h) => h.startsWith(`/api/v2/product/${code}.json`)));
   });
 
+  it('finds a Bobana product by scanning its barcode, with the ingredients its page names', async () => {
+    const response = await POST(lookup({ code: '6222019607153' }));
+    const body = (await response.json()) as ProductLookupResponse;
+    assert.ok(body.success && body.found);
+    assert.equal(body.product.code, '6222019607153');
+    assert.equal(body.product.brand, 'Bobana');
+    assert.equal(body.product.ingredientsFrom, 'brandSite');
+    assert.deepEqual(
+      body.product.matches.map((m) => m.key),
+      ['hyaluronicAcid'],
+    );
+    assert.deepEqual(
+      body.sources.map((s) => s.id),
+      ['brandSite'],
+    );
+  });
+
   it('finds an Egyptian brand by its Arabic name and describes the ingredients its page names', async () => {
     let response = await SEARCH(lookup({ q: 'بوبانا ريتينول', locale: 'ar' }, VALID_TOKEN, undefined, 'product-search'));
     const search = (await response.json()) as ProductSearchResponse;
     assert.ok(search.success);
     const hit = search.results.find((r) => r.id === 'site:bobana/bobana-retinol-face-wash');
-    assert.ok(hit && !hit.hasBarcode && hit.brand === 'Bobana');
+    assert.ok(hit && hit.hasBarcode && hit.brand === 'Bobana');
     assert.match(hit.name, /^[\u0600-\u06FF]/);
 
     response = await POST(lookup({ id: hit.id }));
     const body = (await response.json()) as ProductLookupResponse;
     assert.ok(body.success && body.found);
-    assert.equal(body.product.code, null);
+    // Bobana's store uses the barcode as its product code.
+    assert.equal(body.product.code, '6222019612447');
     assert.equal(body.product.ingredientsFrom, 'brandSite');
     assert.deepEqual(
       body.product.matches.map((m) => m.key),

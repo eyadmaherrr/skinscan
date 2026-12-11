@@ -1,5 +1,5 @@
 {
- "note": "Skincare products of Egyptian brands that no open database lists, from each brand’s own online store: the product names (English and Arabic) and the ingredients the product page names. Not the full list from the pack; no barcodes. Rebuild: see docs/PRODUCT_SCAN.md.",
+ "note": "Skincare products of Egyptian brands that no open database lists, from each brand’s own online store: the product names (English and Arabic) and the ingredients the product page names (not the full list from the pack), and the barcode where the store uses it as its product code. Rebuild: see docs/PRODUCT_SCAN.md.",
  "checked": "2026-12-11",
  "brands": [
   {
@@ -17,6 +17,7 @@
      "name": "Bobana Charcoal Peel-off Mask",
      "ar": "بوبانا ماسك الفحم",
      "ingredients": "activated charcoal, aloe vera, bergamot extract",
+     "barcode": "6222019601946",
      "url": "https://bobana-eg.com/products/bobana-charcoal-peel-off-mask"
     },
     {
@@ -24,6 +25,7 @@
      "name": "Bobana Charcoal Scrub Gel",
      "ar": "چل صنفرة بوبانا بالفحم",
      "ingredients": "charcoal powder, charcoal beads, dimethicone, glycerin, stearic acid",
+     "barcode": "6222019610979",
      "url": "https://bobana-eg.com/products/bobana-charcoal-scrub-gel"
     },
     {
@@ -31,6 +33,7 @@
      "name": "Bobana Hyaluronic Acid Face Wash",
      "ar": "بوبانا غسول الوجه بحمض الهيالورونيك",
      "ingredients": "hyaluronic acid 1.5%",
+     "barcode": "6222019607153",
      "url": "https://bobana-eg.com/products/bobana-hyaluronic-acid-face-wash"
     },
     {
@@ -38,6 +41,7 @@
      "name": "Bobana Charcoal Face Wash",
      "ar": "بوبانا غسول الوجه بحبيبات الفحم – نقاء فوري للبشرة الدهنية",
      "ingredients": "charcoal microbeads 5%",
+     "barcode": "6222019607146",
      "url": "https://bobana-eg.com/products/bobana-charcoal-face-wash"
     },
     {
@@ -45,6 +49,7 @@
      "name": "Bobana Vitamin C Face Wash",
      "ar": "بوبانا غسول الوجه بڤيتامين سي",
      "ingredients": "vitamin c 10%",
+     "barcode": "6222019607160",
      "url": "https://bobana-eg.com/products/bobana-vitamin-c-face-wash"
     },
     {
@@ -52,6 +57,7 @@
      "name": "Bobana Retinol Face Wash",
      "ar": "بوبانا غسول الوجه بالريتينول",
      "ingredients": "retinol 0.5%",
+     "barcode": "6222019612447",
      "url": "https://bobana-eg.com/products/bobana-retinol-face-wash"
     },
     {
@@ -59,6 +65,7 @@
      "name": "Bobana Lip Balm With Vitamin A & Cherry Flavor",
      "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين أ ونكهة الكرز",
      "ingredients": "vitamin a, beta-carotene",
+     "barcode": "6222019612546",
      "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-a-cherry-flavor"
     },
     {
@@ -66,6 +73,7 @@
      "name": "Bobana Lip Balm With Vitamin B5 & Cocoa Flavor",
      "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين ب 5 ونكهة الكاكاو",
      "ingredients": "vitamin b5, beta-carotene, cocoa extract",
+     "barcode": "6222019612577",
      "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-b5-cocoa-flavor"
     },
     {
@@ -73,6 +81,7 @@
      "name": "Bobana Lip Balm With Vitamin C & kiwi Flavor",
      "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين سي ونكهة الكيوي",
      "ingredients": "vitamin c, beta-carotene",
+     "barcode": "6222019612553",
      "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-c-kiwi-flavor"
     },
     {
@@ -80,6 +89,7 @@
      "name": "Bobana Lip Balm With Vitamin E & Hyaluronic Acid",
      "ar": "مرطب شفاه من بوبانا بقوة ڤيتامين هـ وحمض الهيالورونيك",
      "ingredients": "vitamin e, hyaluronic acid, beta-carotene",
+     "barcode": "6222019612560",
      "url": "https://bobana-eg.com/products/bobana-lip-balm-with-vitamin-e-hyaluronic-acid"
     },
     {
@@ -87,6 +97,7 @@
      "name": "Bobana Skin Revitalizing Rose water & Vitamin E Sheet Mask",
      "ar": "قناع بوبانا الورقي بخلاصة ماء الورد و فيتامين E",
      "ingredients": "rose water, vitamin e",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-skin-revitalizing-rose-water-vitamin-e-sheet-mask"
     },
     {
@@ -94,6 +105,7 @@
      "name": "Bobana Skin Hydrating Pomegranate & Hyaluronic Acid Sheet Mask",
      "ar": "قناع بوبانا الورقي بخلاصة الرمان وحمض الهيالورونيك",
      "ingredients": "pomegranate, hyaluronic acid",
+     "barcode": "6222019611068",
      "url": "https://bobana-eg.com/products/bobana-skin-hydrating-pomegranate-hyaluronic-acid-sheet-mask"
     },
     {
@@ -101,6 +113,7 @@
      "name": "Bobana Retinol & Avocado Oil Sheet Mask",
      "ar": "بوبانا قناع الإصلاح السريع بخلاصة الريتينول والأفوكادو",
      "ingredients": "avocado extract, retinol",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-retinol-avocado-sheet-mask"
     },
     {
@@ -108,6 +121,7 @@
      "name": "Bobana Charcoal & Vitamin E Sheet Mask",
      "ar": "قناع بوبانا الورقي بخلاصة الفحم وفيتامينE",
      "ingredients": "activated charcoal, vitamin e",
+     "barcode": "6222019611051",
      "url": "https://bobana-eg.com/products/bobana-charcoal-vitamin-e-sheet-mask"
     },
     {
@@ -115,6 +129,7 @@
      "name": "Bobana Skin Plumping Coconut Oil& Hyaluronic acid Sheet Mask",
      "ar": "قناع بوبانا الورقي بخلاصة زيت جوز الهند و حمض الهيالورونيك",
      "ingredients": "coconut oil, hyaluronic acid",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-skin-plumping-coconut-oil-hyaluronic-acid-sheet-mask"
     },
     {
@@ -122,6 +137,7 @@
      "name": "Bobana Hand Cream with Coconut Milk",
      "ar": "كريم اليدين من بوبانا برائحة جوز الهند",
      "ingredients": "hyaluronic acid, vitamin e, almond oil",
+     "barcode": "6222019613826",
      "url": "https://bobana-eg.com/products/copy-of-bobana-hand-cream-with-coconut-milk-1"
     },
     {
@@ -129,6 +145,7 @@
      "name": "Bobana Hand Cream with Wild Roses",
      "ar": "كريم اليدين من بوبانا برائحة الورود البرية",
      "ingredients": "hyaluronic acid, vitamin e, olive oil",
+     "barcode": "6222019613840",
      "url": "https://bobana-eg.com/products/copy-of-bobana-hand-cream-with-wild-roses-1"
     },
     {
@@ -136,6 +153,7 @@
      "name": "Bobana Hand Cream with Tropical Fruits",
      "ar": "كريم اليدين من بوبانا برائحة الفواكه الإستوائية",
      "ingredients": "hyaluronic acid, vitamin e, jojoba oil",
+     "barcode": "6222019613833",
      "url": "https://bobana-eg.com/products/copy-of-bobana-hand-cream-with-tropical-fruits"
     },
     {
@@ -143,6 +161,7 @@
      "name": "Bobana Charcoal Scrub",
      "ar": "بوبانا كريم صنفرة بالفحم",
      "ingredients": "activated charcoal, oat proteins, glycerin",
+     "barcode": "6222019603063",
      "url": "https://bobana-eg.com/products/bobana-charcoal-scrub"
     },
     {
@@ -150,6 +169,7 @@
      "name": "Bobana Marine Collagen & Hyaluronic Acid Gel",
      "ar": "چل الكولاچين البحري وحمض الهيالورونيك",
      "ingredients": "marine collagen, hyaluronic acid",
+     "barcode": "6222019610795",
      "url": "https://bobana-eg.com/products/marine-collagen-hyaluronic-acid-gel"
     },
     {
@@ -157,6 +177,7 @@
      "name": "Bobana Creamy Makeup Remover with Hyaluronic Acid",
      "ar": "مزيل مكياج بوبانا الكريمي بحمض الهيالورونيك",
      "ingredients": "hyaluronic acid",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-creamy-makeup-remover-with-hyaluronic-acid"
     },
     {
@@ -164,6 +185,7 @@
      "name": "Bobana Pomegranate Scrub Gel",
      "ar": "چل صنفرة بوبانا بالرمان",
      "ingredients": "pomegranate oil, pomegranate beads, dimethicone, glycerin",
+     "barcode": "6222019611044",
      "url": "https://bobana-eg.com/products/bobana-pomegranate-scrub-gel"
     },
     {
@@ -171,6 +193,7 @@
      "name": "Bobana Body Wash with Coconut Scent",
      "ar": "غسول بوبانا للجسم برائحة جوز الهند",
      "ingredients": "hyaluronic acid, vitamin e",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-body-wash-with-coconut-scent"
     },
     {
@@ -178,6 +201,7 @@
      "name": "Bobana Body Wash with Wild Roses",
      "ar": "غسول بوبانا للجسم برائحة الورود البرية",
      "ingredients": "hyaluronic acid, vitamin e",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-body-wash-with-wild-roses"
     },
     {
@@ -185,6 +209,7 @@
      "name": "Bobana Body Wash with Tropical fruits scent",
      "ar": "غسول بوبانا للجسم برائحة الفواكه الإستوائية",
      "ingredients": "hyaluronic acid, vitamin e",
+     "barcode": null,
      "url": "https://bobana-eg.com/products/bobana-body-wash-with-tropical-fruits-scent"
     },
     {
@@ -192,6 +217,7 @@
      "name": "Bobana Firming Whitening Milk Mask",
      "ar": "بوبانا ماسك الحليب للتفتيح والنضارة",
      "ingredients": "milk, collagen",
+     "barcode": "6222019614014",
      "url": "https://bobana-eg.com/products/bobana-firming-whitening-milk-mask"
     },
     {
@@ -199,6 +225,7 @@
      "name": "Bobana Sunscreen Lotion 150 ml",
      "ar": "لوشن واقي الشمس من بوبانا",
      "ingredients": "aloe vera, vitamin e",
+     "barcode": "6222019613895",
      "url": "https://bobana-eg.com/products/bobana-sunscreen-lotion-150-ml-1-1-free"
     },
     {
@@ -206,6 +233,7 @@
      "name": "Bobana Body Lotion with Tropical Fruits",
      "ar": "لوشن بوبانا للجسم برائحة الفواكه الإستوائية",
      "ingredients": "hyaluronic acid, vitamin e",
+     "barcode": "6222019613864",
      "url": "https://bobana-eg.com/products/copy-of-bobana-body-lotion-with-wild-roses-1"
     },
     {
@@ -213,6 +241,7 @@
      "name": "Bobana Body Lotion with Coconut Milk",
      "ar": "لوشن بوبانا للجسم برائحة جوز الهند",
      "ingredients": "hyaluronic acid, vitamin e",
+     "barcode": "6222019613857",
      "url": "https://bobana-eg.com/products/copy-of-bobana-body-lotion-with-wild-roses"
     },
     {
@@ -220,6 +249,7 @@
      "name": "Bobana Body Lotion with Wild Roses",
      "ar": "لوشن بوبانا للجسم برائحة الورود البرية",
      "ingredients": "hyaluronic acid, vitamin e",
+     "barcode": "6222019613871",
      "url": "https://bobana-eg.com/products/bobana-body-lotion-with-wild-roses"
     },
     {
@@ -227,6 +257,7 @@
      "name": "Bobana Moroccan Soap With Natural Argan Oil",
      "ar": "صابون بوبانا المغربي بزيت الأرجان الطبيعي",
      "ingredients": "argan oil, vitamin a",
+     "barcode": "6222019610986",
      "url": "https://bobana-eg.com/products/moroccan-soap-with-natural-argan-oil"
     },
     {
@@ -234,6 +265,7 @@
      "name": "Bobana Moroccan Soap With Natural Olive Oil",
      "ar": "صابون بوبانا المغربي بزيت الزيتون الطبيعي",
      "ingredients": "olive oil, vitamin a",
+     "barcode": "6222019610993",
      "url": "https://bobana-eg.com/products/moroccan-soap-with-natural-olive-oil"
     },
     {
@@ -241,6 +273,7 @@
      "name": "Bobana Marine Collagen & Retinol Gel",
      "ar": "چل الكولاچين البحري والريتينول",
      "ingredients": "marine collagen, retinol, niacinamide, jojoba oil, tea tree oil",
+     "barcode": "6222019612423",
      "url": "https://bobana-eg.com/products/marine-collagen-retinol-gel"
     },
     {
@@ -248,6 +281,7 @@
      "name": "Bobana Moisturizer Whitening Milk Mask",
      "ar": "بوبانا ماسك الحليب للتفتيح والترطيب",
      "ingredients": "milk, vitamin e",
+     "barcode": "6222019610801",
      "url": "https://bobana-eg.com/products/bobana-moisturizer-whitening-milk-mask"
     },
     {
@@ -255,6 +289,7 @@
      "name": "Bobana Shea Butter Mud Mask",
      "ar": "قناع الطمي بزبدة الشيا من بوبانا",
      "ingredients": "clay, shea butter",
+     "barcode": "6222019602028",
      "url": "https://bobana-eg.com/products/bobana-shea-butter-mud-mask"
     },
     {
@@ -262,6 +297,7 @@
      "name": "Bobana Dead Sea Mud Mask",
      "ar": "قناع طمي البحر الميت من بوبانا",
      "ingredients": "dead sea mud",
+     "barcode": "6222019602035",
      "url": "https://bobana-eg.com/products/bobana-sea-salt-mud-mask"
     },
     {
@@ -269,6 +305,7 @@
      "name": "Bobana Whitening Milk Mask With Vitamin C",
      "ar": "بوبانا ماسك الحليب للتفتيح وتوحيد لون البشرة",
      "ingredients": "milk, vitamin c",
+     "barcode": "6222019612584",
      "url": "https://bobana-eg.com/products/bobana-whitening-milk-mask-with-vitamin-c"
     },
     {
@@ -276,6 +313,7 @@
      "name": "Bobana Cleanser Whitening Milk Mask",
      "ar": "بوبانا ماسك الحليب للتفتيح والتنظيف",
      "ingredients": "milk, menthol",
+     "barcode": "6222019610818",
      "url": "https://bobana-eg.com/products/bobana-cleanser-whitening-milk-mask"
     },
     {
@@ -283,6 +321,7 @@
      "name": "Bobana Honey & Collagen Scrub",
      "ar": "بوبانا كريم صنفرة بالعسل والكولاجين",
      "ingredients": "honey, collagen",
+     "barcode": "6222019602004",
      "url": "https://bobana-eg.com/products/bobana-honey-collagen-scrub"
     },
     {
@@ -290,6 +329,7 @@
      "name": "Bobana Apricot Scrub",
      "ar": "بوبانا كريم صنفرة بالمشمش",
      "ingredients": "apricot extract, oat proteins, glycerin",
+     "barcode": "6222019601977",
      "url": "https://bobana-eg.com/products/bobana-apricot-scrub"
     },
     {
@@ -297,6 +337,7 @@
      "name": "Bobana Coffee Scrub",
      "ar": "بوبانا كريم صنفرة بالقهوة",
      "ingredients": "coffee extract, oat proteins",
+     "barcode": "6222019601984",
      "url": "https://bobana-eg.com/products/bobana-coffee-scrub"
     },
     {
@@ -304,6 +345,7 @@
      "name": "Bobana Gold Scrub",
      "ar": "بوبانا كريم صنفرة بالذهب",
      "ingredients": "gold, oat proteins, glycerin",
+     "barcode": "6222019603056",
      "url": "https://bobana-eg.com/products/bobana-gold-scrub"
     },
     {
@@ -311,6 +353,7 @@
      "name": "Bobana Gold Peel-off Mask",
      "ar": "بوبانا ماسك الذهب",
      "ingredients": "hyaluronic acid, retinol",
+     "barcode": "6222019601939",
      "url": "https://bobana-eg.com/products/bobana-gold-peel-off-mask"
     },
     {
@@ -318,6 +361,7 @@
      "name": "Bobana Hyaluronic Acid Peel-off Mask",
      "ar": "ماسك حمض الهيالورونيك",
      "ingredients": "hyaluronic acid, aloe vera extract, wheat protein, vitamin e",
+     "barcode": "6222019611013",
      "url": "https://bobana-eg.com/products/hyaluronic-acid-peel-off-mask"
     },
     {
@@ -325,6 +369,7 @@
      "name": "Bobana Vitamin C Peel-off Mask",
      "ar": "ماسك الفيتامين سي",
      "ingredients": "vitamin c, unitone, glycerin",
+     "barcode": "6222019611006",
      "url": "https://bobana-eg.com/products/vitamin-c-peel-off-mask"
     },
     {
@@ -332,6 +377,7 @@
      "name": "Bobana Marine Collagen & Vitamin C Gel",
      "ar": "چل الكولاچين البحري وفيتامين سي",
      "ingredients": "marine collagen, vitamin c, niacinamide, jojoba oil, tea tree oil",
+     "barcode": "6222019611235",
      "url": "https://bobana-eg.com/products/marine-collagen-vitamin-c-gel"
     },
     {
@@ -339,6 +385,7 @@
      "name": "Bobana Vitamin C Scrub Gel",
      "ar": "چل صنفرة بوبانا بفيتامين سي",
      "ingredients": "vitamin c, dimethicone, glycerin",
+     "barcode": "6222019611037",
      "url": "https://bobana-eg.com/products/bobana-vitamin-c-scrub-gel"
     },
     {
@@ -346,6 +393,7 @@
      "name": "Bobana Natural Mud Mask",
      "ar": "قناع الطمي الطبيعي من بوبانا",
      "ingredients": "mud",
+     "barcode": "6222019602011",
      "url": "https://bobana-eg.com/products/bobana-natural-mud-mask"
     }
    ]
