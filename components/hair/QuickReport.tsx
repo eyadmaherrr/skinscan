@@ -1,10 +1,11 @@
 'use client';
 
-import { Camera, Check, Copy, ImagePlus, Loader2, MessageCircle, QrCode, Search, Send, Smartphone, Trash2, UserPlus, X } from 'lucide-react';
+import { Camera, Check, Copy, ImagePlus, Loader2, MessageCircle, Microscope, QrCode, Search, Send, Smartphone, Trash2, UserPlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'react-qr-code';
 import { REGION_KEYS, REGIONS } from '@/lib/hair/regions';
 import { api, fmtDate, mediaUrl, upload, useApi, usePoll, useTr, type ApiError } from './client';
+import ScopeCamera from './ScopeCamera';
 import { Field, InlineError, Loading, StaffGate } from './ui';
 
 /**
@@ -316,6 +317,7 @@ function AddPhotos({ assessmentId, onAdded }: { assessmentId: string; onAdded: (
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [qr, setQr] = useState<{ id: string; url: string } | null>(null);
+  const [scope, setScope] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   usePoll(onAdded, 5000, Boolean(qr));
@@ -369,19 +371,25 @@ function AddPhotos({ assessmentId, onAdded }: { assessmentId: string; onAdded: (
       </div>
       <div className="hair-row" style={{ marginTop: 10 }}>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => send(e.target.files)} />
-        <button type="button" className="btn btn-primary" disabled={Boolean(progress)} onClick={() => fileRef.current?.click()}>
+        {!scope && (
+          <button type="button" className="btn btn-primary" onClick={() => setScope(true)}>
+            <Microscope size={16} aria-hidden /> {tr('Take with microscope', 'التصوير بالميكروسكوب')}
+          </button>
+        )}
+        <button type="button" className="btn btn-ghost" disabled={Boolean(progress)} onClick={() => fileRef.current?.click()}>
           {progress ? <Loader2 className="hair-spin" size={16} aria-hidden /> : <ImagePlus size={16} aria-hidden />} {progress ?? tr('Add photos', 'إضافة صور')}
         </button>
         {!qr ? (
-          <button type="button" className="btn btn-ghost" onClick={phone}>
-            <Smartphone size={16} aria-hidden /> {tr('Take with phone', 'التصوير بالهاتف')}
+          <button type="button" className="btn btn-ghost sm" onClick={phone}>
+            <Smartphone size={14} aria-hidden /> {tr('Phone', 'الهاتف')}
           </button>
         ) : (
-          <button type="button" className="btn btn-ghost" onClick={stopPhone}>
-            <X size={16} aria-hidden /> {tr('Done with phone', 'انتهيت من الهاتف')}
+          <button type="button" className="btn btn-ghost sm" onClick={stopPhone}>
+            <X size={14} aria-hidden /> {tr('Done with phone', 'انتهيت من الهاتف')}
           </button>
         )}
       </div>
+      {scope && <ScopeCamera assessmentId={assessmentId} region={region} onAdded={onAdded} onClose={() => setScope(false)} />}
       {qr && (
         <div className="hair-qr" style={{ marginTop: 10 }}>
           <QRCode value={qr.url} size={170} />
