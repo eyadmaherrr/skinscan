@@ -6,9 +6,23 @@ made: there is no ground-truth dataset of dermatologist-rated photos yet.
 
 ## 1. Automated tests (`npm test`)
 
-`tests/*.test.ts` (Node's built-in test runner via tsx): **190 tests in 56
-suites, all passing** (10 December 2026, engine 5.5; 152 in 45 suites at
-v5.0, 102 in 35 at v4.0).
+`tests/*.test.ts` (Node's built-in test runner via tsx): **211 tests in 62
+suites, all passing** (12 December 2026, hair engine 1.1; 190 in 56 at
+engine 5.5 on 10 December, 152 in 45 at v5.0, 102 in 35 at v4.0).
+
+Hair engine 1.1 (12 December 2026) adds `tests/hair-ai-microscope.test.ts`:
+synthetic versions of what real USB-microscope frames showed — a shiny shaft
+with a reflection stripe is one hair of its full width; a 22 px shaft is
+found whole; pieces of one hair are joined across a gap but never at an
+opening or side by side; 640 × 480 passes resolution when hairs are wide;
+reflections along shafts are not glare; hair lying flat is told from parted
+hair; spots inside hair are dropped; a ring-lit (brighter middle) clean
+scalp shows no scale; scalp lit almost white withholds scale and colour with
+the reason. `tests/scope-meter.test.ts` covers the microscope view's live
+checks (light too bright or dark, hair covering the scalp, focus meter). The
+real frames themselves are not in the repo (a person's scalp); the
+before/after on them is in `docs/HAIR_AI.md` and is re-run with
+`npx tsx scripts/evaluate-hair-real.ts test-data/hair-scope/<session>`.
 
 Engine 5.5 (the guided face scan) has `tests/multiview.test.ts`: the
 landmark triangulation, which way each triangle faces and mapping a point

@@ -1,5 +1,5 @@
-import { detectOpenings, emptyOpenings, groupUnits, rejectHairBlobs } from './follicles';
-import { assessQuality, opticalField } from './quality';
+import { detectOpenings, emptyOpenings, groupUnits, rejectHairBlobs, rejectSpotsInHair } from './follicles';
+import { assessQuality, scalpLikeMask, opticalField } from './quality';
 import { luma, median } from './raster';
 import { analyseScalp } from './scalp';
 import { distanceToPolyline, segmentShafts, traceShafts, type Hair } from './shafts';
@@ -15,14 +15,15 @@ import {
 } from './types';
 
 /**
- * Dr Maher Hair Vision 1.0 — the first hair engine. Deterministic image
+ * Dr Maher Hair Vision 1.1 (1.0 was the first; 1.1 is tuned on real USB
+ * microscope frames, docs/HAIR_AI.md). Deterministic image
  * analysis, no trained model (no commercially usable, validated trichoscopy
  * model was found; docs/HAIR_AI.md). Replaceable: anything implementing
  * HairAnalysisEngine can take its place (lib/hair-ai/index.ts).
  */
 
 export const ENGINE_ID = 'drmaher-hair-cv';
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';
 const ANALYSIS_SIDE = 1600;
 
 export const hairCvEngine: HairAnalysisEngine = {
@@ -54,17 +55,26 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
   const firstPass = traceShafts(l, seg);
   const firstWidths = firstPass.hairs.map((hh) => hh.width).filter((v): v is number => v !== null);
   const widthHint = firstWidths.length >= 3 ? median(firstWidths) : null;
-  const openings = rejectHairBlobs(detectOpenings(l, rgb, field.mask, widthHint), firstPass.hairs, (p, hair) =>
-    distanceToPolyline(p, hair.points),
+  const openings = rejectSpotsInHair(
+    rejectHairBlobs(detectOpenings(l, rgb, field.mask, widthHint), firstPass.hairs, (p, hair) =>
+      distanceToPolyline(p, hair.points),
+    ),
+    seg.mask,
+    width,
+    height,
+    scalpLikeMask(l, field.mask, 10, 0),
   );
   checkTime();
   const darkOpenings = openings.filter((o) => o.type === 'dark');
   const traced = darkOpenings.length ? traceShafts(l, seg, darkOpenings) : firstPass;
   const shafts = { mask: seg.mask, coverage: seg.coverage, ...traced };
   checkTime();
+  const tracedWidths = shafts.hairs.map((hh) => hh.width).filter((v): v is number => v !== null);
   const quality = assessQuality(l, field, {
     hairCoverage: shafts.coverage,
     processedMinSide: Math.min(input.width, input.height),
+    // In the stored image's pixels (the analysis copy may be smaller).
+    medianShaftWidthPx: tracedWidths.length >= 3 ? median(tracedWidths) / factor : null,
   });
 
   const scaleInfo = {
@@ -160,7 +170,18 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     });
 
     // --- Scalp surface -------------------------------------------------------
-    const scalp = analyseScalp(rgb, width, height, field.mask, shafts.mask, openings);
+    const scalp = analyseScalp(
+      rgb,
+      width,
+      height,
+      field.mask,
+      shafts.mask,
+      openings,
+      tracedWidths.length >= 3 ? median(tracedWidths) : null,
+      scalpLikeMask(l, field.mask),
+    );
+    // A washed-out scalp gives no scale result, so draw none of its patches.
+    if (scalp.overexposed) scalp.scale = { share: 0, patches: [] };
     scalp.scale.patches.forEach((p, i) => {
       detections.push({
         ref: `f${i}`,
@@ -183,6 +204,8 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
       confidence: number,
       limitations: Bilingual,
       evidence: string[] = [],
+      /** Why the value is not reported, when the reason is known (value null). */
+      withheldReason: Bilingual | null = null,
     ) => {
       const c = round(Math.min(0.9, confidence * q));
       const withheld = c < WITHHOLD_BELOW || value === null;
@@ -194,10 +217,13 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
           ? {
               value: null,
               unit,
-              display: {
-                en: 'Not reported: the image does not support a reliable value.',
-                ar: 'غير مُبلّغ: الصورة لا تسمح بقيمة موثوقة.',
-              },
+              display:
+                value === null && withheldReason
+                  ? withheldReason
+                  : {
+                      en: 'Not reported: the image does not support a reliable value.',
+                      ar: 'غير مُبلّغ: الصورة لا تسمح بقيمة موثوقة.',
+                    },
             }
           : { value, unit, display },
         confidence: c,
@@ -400,7 +426,23 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
       }
     }
 
-    if (scalp.aStar !== null) {
+    if (scalp.aStar !== null && scalp.overexposed) {
+      add(
+        'scalp_redness',
+        { en: 'Scalp redness', ar: 'احمرار فروة الرأس' },
+        'estimate',
+        null,
+        'a*',
+        { en: '', ar: '' },
+        0.35,
+        {
+          en: 'Colour depends on the device light and white balance. Compare only with images from the same device and settings.',
+          ar: 'اللون يعتمد على ضوء الجهاز وتوازن الأبيض. قارن فقط بصور من نفس الجهاز والإعدادات.',
+        },
+        [],
+        OVEREXPOSED_COLOUR,
+      );
+    } else if (scalp.aStar !== null) {
       const a = scalp.aStar;
       const level = a >= 20 ? 'marked' : a >= 13 ? 'moderate' : 'low';
       const levelText = {
@@ -430,7 +472,7 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
       'scaling',
       { en: 'Scale / flaking', ar: 'القشور' },
       'observation',
-      round(scalp.scale.share * 100),
+      scalp.overexposed ? null : round(scalp.scale.share * 100),
       '%',
       {
         en: scalp.scale.patches.length
@@ -446,9 +488,10 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
         ar: 'الوهج والوبر وبقايا المنتجات قد تشبه القشور.',
       },
       scalp.scale.patches.map((_, i) => `f${i}`),
+      OVEREXPOSED_SCALE,
     );
 
-    if (scalp.perifollicularDelta !== null) {
+    if (scalp.perifollicularDelta !== null && !scalp.overexposed) {
       const d = scalp.perifollicularDelta;
       add(
         'perifollicular_redness',
@@ -471,6 +514,16 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     return { refused: false, detections, findings, durationMs: Date.now() - started };
   }
 }
+
+const OVEREXPOSED_SCALE: Bilingual = {
+  en: 'Not assessed: the scalp is lit so brightly it looks almost white, so pale scale cannot be told from skin. Turn the light down and capture again.',
+  ar: 'لم يُقيَّم: فروة الرأس مضاءة بشدة حتى تبدو بيضاء تقريبًا، فلا يمكن تمييز القشور الشاحبة عن الجلد. خفّض الإضاءة وأعد التصوير.',
+};
+
+const OVEREXPOSED_COLOUR: Bilingual = {
+  en: 'Not assessed: the scalp is lit so brightly that its colour is washed out. Turn the light down and capture again.',
+  ar: 'لم يُقيَّم: فروة الرأس مضاءة بشدة حتى بهت لونها. خفّض الإضاءة وأعد التصوير.',
+};
 
 const FORCED: Bilingual = {
   en: 'Analysed although the image failed the quality check (doctor override): results are less reliable.',

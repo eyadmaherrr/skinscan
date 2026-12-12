@@ -2,6 +2,7 @@
 
 import { Camera, Loader2, Microscope, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { focusLevel, hintsFor, laplacianVariance, grayFromRgba, measureFrame, nextPeak, METER_H, METER_W, type FrameMeasure } from '@/lib/hair/scope-meter';
 import { upload, useTr } from './client';
 import { InlineError } from './ui';
 
@@ -16,7 +17,34 @@ import { InlineError } from './ui';
  * still-image trigger the browser does not expose), so the photo is taken
  * with the on-screen button or the space bar / Enter, which also lets a USB
  * foot pedal set to send a key work as a trigger.
+ *
+ * Pressing to take a photo moves a hand-held scope, so each press takes a
+ * short burst and keeps its sharpest frame. While live, a small copy of the
+ * video is checked four times a second (lib/hair/scope-meter.ts): a focus
+ * meter that fills as the focus wheel nears its sharpest, and hints when the
+ * light is too bright for colour and scale to be judged, too dark, or when
+ * hair lying flat hides the scalp — the reasons real microscope frames failed
+ * the hair engine's checks.
  */
+
+/** Frames per press, and the gap between them (a 640 × 480 scope gives about 15–30 frames a second). */
+const BURST = 6;
+const BURST_GAP_MS = 70;
+
+/** Focus score of a full-size frame, measured on a 320 px copy. */
+function sharpnessOf(source: HTMLCanvasElement): number {
+  const w = 320;
+  const h = Math.max(1, Math.round((source.height / source.width) * w));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, w, h);
+  return laplacianVariance(grayFromRgba(ctx.getImageData(0, 0, w, h).data, w, h), w, h);
+}
+
+const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 const SAVED_KEY = 'hair-scope-camera';
 // Labels of cameras that are not a scope: the laptop's own, IR, phone links, virtual.
@@ -56,7 +84,10 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState(0);
   const [flash, setFlash] = useState(false);
+  const [holding, setHolding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [meter, setMeter] = useState<(FrameMeasure & { peak: number }) | null>(null);
+  const meterRef = useRef<FrameMeasure | null>(null);
 
   const stop = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -138,18 +169,61 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     }
   };
 
+  // Live checks on a small copy of the video, four times a second.
+  useEffect(() => {
+    if (!live) return;
+    const c = document.createElement('canvas');
+    c.width = METER_W;
+    c.height = METER_H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.imageSmoothingQuality = 'high';
+    let peak = 0;
+    const timer = window.setInterval(() => {
+      const v = video.current;
+      if (!v || !v.videoWidth || document.hidden) return;
+      ctx.drawImage(v, 0, 0, METER_W, METER_H);
+      const m = measureFrame(ctx.getImageData(0, 0, METER_W, METER_H).data, METER_W, METER_H);
+      peak = nextPeak(peak, m.focus);
+      meterRef.current = m;
+      setMeter({ ...m, peak });
+    }, 250);
+    return () => {
+      window.clearInterval(timer);
+      meterRef.current = null;
+      setMeter(null);
+    };
+  }, [live]);
+
   const shoot = useCallback(async () => {
     const v = video.current;
     const s = streamRef.current;
     if (!v || !s || !v.videoWidth || busy) return;
     setBusy(true);
+    setHolding(true);
     setError(null);
+    // A short burst; keep the sharpest frame (pressing moves the scope).
+    let canvas: HTMLCanvasElement | null = null;
+    let best = -1;
+    for (let k = 0; k < BURST; k++) {
+      if (k) await wait(BURST_GAP_MS);
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      c.getContext('2d')!.drawImage(v, 0, 0);
+      const f = sharpnessOf(c);
+      if (f > best) {
+        best = f;
+        canvas = c;
+      }
+    }
+    setHolding(false);
     setFlash(true);
     window.setTimeout(() => setFlash(false), 140);
-    const canvas = document.createElement('canvas');
-    canvas.width = v.videoWidth;
-    canvas.height = v.videoHeight;
-    canvas.getContext('2d')!.drawImage(v, 0, 0);
+    if (!canvas) {
+      setBusy(false);
+      return;
+    }
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.95));
     if (!blob) {
       setBusy(false);
@@ -161,7 +235,20 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     form.set('region', region);
     form.set('source', 'camera');
     form.set('capturedAt', new Date().toISOString());
-    form.set('captureMeta', JSON.stringify({ device: track?.label?.slice(0, 100) ?? null, width: canvas.width, height: canvas.height, scope: true }));
+    form.set(
+      'captureMeta',
+      JSON.stringify({
+        device: track?.label?.slice(0, 100) ?? null,
+        width: canvas.width,
+        height: canvas.height,
+        scope: true,
+        burst: BURST,
+        burstFocus: Math.round(best),
+        // What the live check showed when the photo was taken.
+        liveSkin: meterRef.current?.skin != null ? Math.round(meterRef.current.skin) : null,
+        liveScalp: meterRef.current ? Math.round(meterRef.current.scalp * 1000) / 1000 : null,
+      }),
+    );
     try {
       await upload(`/assessments/${assessmentId}/images`, form, () => {});
       // Remember the camera that took a photo, so it opens first next time.
@@ -182,7 +269,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
   // Space or Enter takes a photo (keyboard or a foot pedal), unless typing somewhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return;
       e.preventDefault();
@@ -228,12 +315,18 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
       <div style={{ position: 'relative' }}>
         <video ref={video} autoPlay playsInline muted onClick={() => void shoot()} style={{ width: '100%', borderRadius: 14, background: '#000', display: 'block', cursor: live ? 'pointer' : 'default', aspectRatio: '4 / 3', objectFit: 'contain' }} />
         {flash && <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 14, background: '#fff', opacity: 0.6 }} />}
+        {holding && (
+          <div aria-live="polite" style={{ position: 'absolute', insetInline: 0, bottom: 10, textAlign: 'center' }}>
+            <span style={{ background: 'rgba(0,0,0,.65)', color: '#fff', borderRadius: 999, padding: '4px 12px', fontSize: '.85rem' }}>{tr('Hold still…', 'ثبّت الجهاز…')}</span>
+          </div>
+        )}
         {!live && !error && (
           <div className="dim" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#fff' }}>
             <Loader2 className="hair-spin" size={22} aria-hidden />
           </div>
         )}
       </div>
+      {live && meter && <LiveChecks meter={meter} />}
       <div className="hair-row" style={{ marginTop: 8 }}>
         <button type="button" className="btn btn-primary" disabled={!live || busy} onClick={() => void shoot()}>
           {busy ? <Loader2 className="hair-spin" size={16} aria-hidden /> : <Camera size={16} aria-hidden />} {busy ? tr('Saving…', 'جارٍ الحفظ…') : tr('Take photo', 'التقاط صورة')}
@@ -244,6 +337,45 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
         </span>
       </div>
       <InlineError error={error} />
+    </div>
+  );
+}
+
+/** Focus meter and capture hints under the live view. Advice only: a photo can always be taken. */
+function LiveChecks({ meter }: { meter: FrameMeasure & { peak: number } }) {
+  const { tr } = useTr();
+  const { level, sharp } = focusLevel(meter.focus, meter.peak);
+  const hints = hintsFor(meter);
+  return (
+    <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
+      <div className="hair-row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+        <span className="hair-small" style={{ minWidth: 64, fontWeight: 600 }}>
+          {tr('Focus', 'التركيز')}
+        </span>
+        <div
+          className="hair-progressbar"
+          role="meter"
+          aria-label={tr('Focus', 'التركيز')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(level * 100)}
+          style={{ flex: 1, height: 8 }}
+        >
+          <i style={{ width: `${Math.round(level * 100)}%`, background: sharp ? 'var(--ok)' : 'var(--warn-ink)' }} />
+        </div>
+        <span className="hair-small" style={{ color: sharp ? 'var(--ok)' : 'var(--warn-ink)', minWidth: 110 }}>
+          {sharp ? tr('Sharp', 'واضح') : tr('Turn the focus wheel', 'أدر عجلة التركيز')}
+        </span>
+      </div>
+      {hints.map((h) => (
+        <p key={h} className="hair-warn hair-small" style={{ margin: 0 }}>
+          {h === 'too_bright'
+            ? tr('Too bright: the skin looks almost white, so colour and flakes can’t be judged. Turn the light dial on the microscope down.', 'الإضاءة قوية: يبدو الجلد أبيض تقريبًا فلا يمكن تقييم اللون والقشور. خفّض عجلة الإضاءة في الميكروسكوب.')
+            : h === 'too_dark'
+              ? tr('Too dark: turn the light dial on the microscope up.', 'الإضاءة ضعيفة: ارفع عجلة الإضاءة في الميكروسكوب.')
+              : tr('Hair is covering the scalp: part the hair so the skin shows between the hairs.', 'الشعر يغطي فروة الرأس: افرق الشعر ليظهر الجلد بين الشعيرات.')}
+        </p>
+      ))}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { boxMean, type Gray } from './raster';
+import { boxMean, grayOpen, localSd, percentile, type Gray } from './raster';
 import type { QualityCheck, QualityReport } from './types';
 
 /**
@@ -34,24 +34,68 @@ export function opticalField(l: Gray): FieldInfo {
   return { mask, fraction: inside / (w * h) };
 }
 
+/**
+ * Share of the field that is visible scalp: smooth (low local texture) and
+ * not dark. Shafts, hair lying flat and shadows are textured or dark; skin
+ * between hairs is smooth. Tuned on 360 frames from a ring-LED USB
+ * microscope (Bysameyee SB-19, 2026-12-12): sharp frames with scalp showing
+ * 0.20–0.46, sharp frames of hair lying flat 0.00–0.07.
+ */
+export function scalpShare(l: Gray, field: Uint8Array): number {
+  const like = scalpLikeMask(l, field);
+  let inField = 0;
+  let scalp = 0;
+  for (let i = 0; i < l.data.length; i++) {
+    if (!field[i]) continue;
+    inField++;
+    scalp += like[i];
+  }
+  return inField ? scalp / inField : 0;
+}
+
+/** Local texture per image, shared by the callers below (the engine asks three times). */
+const sdCache = new WeakMap<Gray, Float32Array>();
+
+/**
+ * Pixels that look like bare scalp: smooth (local SD below maxSd) and, when
+ * darkPercentile > 0, not among the darkest pixels of the field.
+ */
+export function scalpLikeMask(l: Gray, field: Uint8Array, maxSd = 7, darkPercentile = 30): Uint8Array {
+  let sd = sdCache.get(l);
+  if (!sd) {
+    sd = localSd(l, Math.max(2, Math.min(l.width, l.height) / 160));
+    sdCache.set(l, sd);
+  }
+  const vals: number[] = [];
+  for (let i = 0; i < l.data.length; i += 3) if (field[i]) vals.push(l.data[i]);
+  const darkFloor = darkPercentile > 0 ? percentile(vals, darkPercentile) : -Infinity;
+  const out = new Uint8Array(l.data.length);
+  for (let i = 0; i < out.length; i++) if (field[i] && sd[i] < maxSd && l.data[i] > darkFloor) out[i] = 1;
+  return out;
+}
+
 export function assessQuality(
   l: Gray,
   field: FieldInfo,
-  measured: { hairCoverage: number; processedMinSide: number },
+  measured: { hairCoverage: number; processedMinSide: number; medianShaftWidthPx?: number | null },
 ): QualityReport {
   const { width: w, height: h, data } = l;
   const checks: QualityCheck[] = [];
 
   // Resolution of the stored image (not the analysis copy).
+  // What matters is how many pixels a hair spans, not the pixel count: a
+  // 640 × 480 microscope at high magnification shows hairs 8–14 px wide.
   const side = measured.processedMinSide;
+  const shaftPx = measured.medianShaftWidthPx ?? 0;
+  const resolutionStatus = side >= 640 || shaftPx >= 4 ? 'pass' : side >= 400 || shaftPx >= 2.5 ? 'warn' : 'fail';
   checks.push({
     key: 'resolution',
-    status: side >= 640 ? 'pass' : side >= 400 ? 'warn' : 'fail',
+    status: resolutionStatus,
     value: side,
     message:
-      side >= 640
+      resolutionStatus === 'pass'
         ? { en: 'Resolution is sufficient.', ar: 'الدقة كافية.' }
-        : side >= 400
+        : resolutionStatus === 'warn'
           ? { en: 'Low resolution: fine hairs may be missed.', ar: 'دقة منخفضة: قد لا تظهر الشعيرات الرفيعة.' }
           : { en: 'Resolution too low for follicle analysis. Capture at a higher resolution.', ar: 'الدقة منخفضة جدًا لتحليل البصيلات. التقط الصورة بدقة أعلى.' },
   });
@@ -68,21 +112,21 @@ export function assessQuality(
   });
 
   // Exposure and glare, inside the field.
+  // Glare is counted after a grey opening: the thin reflection running along
+  // shiny shafts is not glare; a broad clipped patch is.
+  const opened = grayOpen(l, Math.max(1, Math.round((2 * Math.min(w, h)) / 480)));
   let sum = 0;
   let n = 0;
   let clipped = 0;
-  let dark = 0;
   for (let i = 0; i < data.length; i++) {
     if (!field.mask[i]) continue;
     const v = data[i];
     sum += v;
     n++;
-    if (v >= 250) clipped++;
-    if (v <= 25) dark++;
+    if (opened.data[i] >= 250) clipped++;
   }
   const mean = n ? sum / n : 0;
   const clippedShare = n ? clipped / n : 1;
-  const darkShare = n ? dark / n : 1;
   const exposureStatus = mean < 45 || mean > 225 ? 'fail' : mean < 70 || mean > 205 ? 'warn' : 'pass';
   checks.push({
     key: 'exposure',
@@ -95,7 +139,7 @@ export function assessQuality(
           ? { en: 'Image is too dark. Turn the device light up or move closer.', ar: 'الصورة مظلمة جدًا. زد إضاءة الجهاز أو اقترب.' }
           : { en: 'Image is overexposed. Lower the light.', ar: 'الصورة ساطعة جدًا. خفّض الإضاءة.' },
   });
-  const glareStatus = clippedShare > 0.12 ? 'fail' : clippedShare > 0.04 ? 'warn' : 'pass';
+  const glareStatus = clippedShare > 0.15 ? 'fail' : clippedShare > 0.07 ? 'warn' : 'pass';
   checks.push({
     key: 'glare',
     status: glareStatus,
@@ -136,17 +180,20 @@ export function assessQuality(
           : { en: 'Image is blurred. Hold the device still and refocus before capturing.', ar: 'الصورة ضبابية. ثبّت الجهاز وأعد ضبط التركيز قبل الالتقاط.' },
   });
 
-  // Scalp visibility: hairs covering nearly everything (hair not parted).
-  const scalpShare = Math.max(0, 1 - measured.hairCoverage - darkShare);
-  const scalpStatus = scalpShare >= 0.25 ? 'pass' : scalpShare >= 0.1 ? 'warn' : 'fail';
+  // Scalp visibility: smooth skin between hairs. Hair lying flat over the
+  // scalp (not parted) is textured everywhere, even where few pixels are dark.
+  const visible = scalpShare(l, field.mask);
+  const scalpStatus = visible >= 0.15 ? 'pass' : visible >= 0.06 ? 'warn' : 'fail';
   checks.push({
     key: 'scalp_visibility',
     status: scalpStatus,
-    value: round(scalpShare),
+    value: round(visible),
     message:
       scalpStatus === 'pass'
         ? { en: 'Scalp surface is visible.', ar: 'سطح فروة الرأس ظاهر.' }
-        : { en: 'Hair covers most of the scalp. Part the hair so the scalp is visible.', ar: 'الشعر يغطي معظم فروة الرأس. افرق الشعر لتظهر فروة الرأس.' },
+        : scalpStatus === 'warn'
+          ? { en: 'Little scalp is visible between the hairs. Part the hair for a clearer view.', ar: 'تظهر فروة رأس قليلة بين الشعر. افرق الشعر لرؤية أوضح.' }
+          : { en: 'Hair lying flat covers the scalp. Part the hair so the scalp shows, then capture.', ar: 'الشعر المسطح يغطي فروة الرأس. افرق الشعر لتظهر فروة الرأس ثم التقط الصورة.' },
   });
 
   // Obstruction: areas far flatter than the rest of this image (a finger, the

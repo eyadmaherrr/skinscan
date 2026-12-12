@@ -1,4 +1,4 @@
-import { blur, hessianEigen, rgbToLab, type Gray } from './raster';
+import { blur, dilate, hessianEigen, rgbToLab, type Gray } from './raster';
 import type { Hair, Fan } from './shafts';
 
 /**
@@ -150,6 +150,57 @@ export function rejectHairBlobs(openings: Opening[], hairs: Hair[], distanceToHa
     for (const hair of hairs) {
       if (hair.width === null) continue;
       if (distanceToHair(o, hair) <= hair.width / 2 + 1 && o.r * 2 < hair.width * 1.15) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Drops spots that sit inside hair rather than on scalp. An opening is a
+ * spot in the skin: hairs may leave it, but most of the ring around it is
+ * scalp. On hair lying flat or a shiny shaft, the gaps and dark patches
+ * between reflections look like round spots; their ring is mostly hair.
+ * Measured: the three hairs leaving a unit cover about a quarter of its ring;
+ * spots found on hair lying flat in the 2026-12-12 microscope frames, over
+ * 60%. The bar is 50%. With scalpLike given, at least 35% of a ring further
+ * out must also look like bare skin.
+ */
+export function rejectSpotsInHair(
+  openings: Opening[],
+  hairMask: Uint8Array,
+  w: number,
+  h: number,
+  scalpLike: Uint8Array | null = null,
+): Opening[] {
+  // Pixels beside a traced hair are textured because of the hair's edge; they
+  // say nothing about whether the rest of the ring is skin.
+  const nearHair = scalpLike ? dilate(hairMask, w, h, Math.max(2, Math.round(Math.min(w, h) / 80))) : hairMask;
+  const ringShare = (o: Opening, inner: number, outer: number, mask: Uint8Array, skip: Uint8Array | null) => {
+    let total = 0;
+    let on = 0;
+    for (let y = Math.floor(o.y - outer); y <= Math.ceil(o.y + outer); y++) {
+      if (y < 0 || y >= h) continue;
+      for (let x = Math.floor(o.x - outer); x <= Math.ceil(o.x + outer); x++) {
+        if (x < 0 || x >= w) continue;
+        const d = Math.hypot(x - o.x, y - o.y);
+        const i = y * w + x;
+        if (d < inner || d > outer || (skip && skip[i])) continue;
+        total++;
+        on += mask[i];
+      }
+    }
+    return total < 8 ? null : on / total;
+  };
+  return openings.filter((o) => {
+    const hair = ringShare(o, o.r * 1.4, Math.max(o.r * 2.2, o.r + 3), hairMask, null);
+    if (hair !== null && hair > 0.5) return false;
+    // Shiny hair lying flat is often missing from the hair mask, so also ask
+    // that the ring around the spot, away from traced hairs, looks like skin
+    // (smooth). The ring is taken a little further out so the spot's own
+    // edge does not count as texture.
+    if (scalpLike) {
+      const skin = ringShare(o, o.r * 2, Math.max(o.r * 3.2, o.r + 6), scalpLike, nearHair);
+      if (skin !== null && skin < 0.35) return false;
     }
     return true;
   });

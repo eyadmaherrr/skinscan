@@ -1,6 +1,7 @@
 import {
   blur,
   boxMean,
+  grayOpen,
   hessianEigen,
   otsu,
   percentile,
@@ -59,7 +60,20 @@ export interface ShaftResult {
   fans: Fan[];
 }
 
-const SIGMAS = [1, 1.8, 3, 5];
+// 7.5 for thick shafts at high magnification (a USB microscope at its
+// closest focus shows terminal hairs 20–30 px wide even at 640 × 480).
+const SIGMAS = [1, 1.8, 3, 5, 7.5];
+
+/**
+ * Radius of the grey opening that removes the light's reflection from shiny
+ * shafts (a bright stripe 2–3 px wide down the middle of each hair at 640 ×
+ * 480 on a ring-LED microscope). Proportional to image size. Kept small on
+ * purpose: a wider opening also fills the narrow scalp wedge between hairs
+ * leaving one opening, and on the 2026-12-12 frames radius 2 lost hairs.
+ */
+export function highlightRadius(w: number, h: number): number {
+  return Math.max(1, Math.round(Math.min(w, h) / 480));
+}
 
 /**
  * exits: follicular openings found first (follicles.ts). Branches meeting at
@@ -75,12 +89,17 @@ export interface ShaftSegmentation {
   mask: Uint8Array;
   coverage: number;
   bestSigma: Float32Array;
+  /** The luma with reflection stripes removed (what shafts were found and measured on). */
+  toned: Gray;
 }
 
 /** Steps 1–2: the hair mask (the expensive part, run once per image). */
 export function segmentShafts(l: Gray, field: Uint8Array): ShaftSegmentation {
   const { width: w, height: h } = l;
   const n = w * h;
+  // 0. Shiny shafts: remove the thin reflection stripe so each hair is one dark band.
+  const toned = grayOpen(l, highlightRadius(w, h));
+  l = toned;
 
   // 1. Multi-scale Frangi vesselness for dark ridges.
   const vessel = new Float32Array(n);
@@ -112,21 +131,36 @@ export function segmentShafts(l: Gray, field: Uint8Array): ShaftSegmentation {
   for (let i = 0; i < n; i += 2) if (field[i]) inField.push(vessel[i]);
   const hi = percentile(inField, 99.5) || 1;
   const t = Math.max(otsu(inField, 1e-4, hi), hi * 0.08);
-  const local = boxMean(l, Math.max(6, Math.round(Math.min(w, h) / 60)));
+  // "Darker than its surroundings" needs a window wider than the hair: for a
+  // hair 20 px wide a fixed 17 px window sees only hair, so the middle of a
+  // thick shaft failed and only its edges were kept. The window grows with the
+  // scale that responded (≥ 3σ, about 1.5 hair widths each side).
+  const baseR = Math.max(6, Math.round(Math.min(w, h) / 60));
+  const localBySigma = new Map<number, Gray>();
+  const localFor = (sigma: number) => {
+    const r = Math.max(baseR, Math.round(3 * sigma));
+    let g = localBySigma.get(r);
+    if (!g) {
+      g = boxMean(l, r);
+      localBySigma.set(r, g);
+    }
+    return g;
+  };
+  const locals = new Map<number, Gray>(SIGMAS.map((sg) => [sg, localFor(sg)]));
   const mask = new Uint8Array(n);
   let fieldCount = 0;
   let hairCount = 0;
   for (let i = 0; i < n; i++) {
     if (!field[i]) continue;
     fieldCount++;
-    if (vessel[i] >= t && l.data[i] < local.data[i] - 2.5) {
+    if (vessel[i] >= t && l.data[i] < (locals.get(bestSigma[i]) ?? locals.get(SIGMAS[0])!).data[i] - 2.5) {
       mask[i] = 1;
     }
   }
   const scale = Math.max(w, h) / 1600;
   removeSmall(mask, w, h, Math.max(18, Math.round(40 * scale * scale)));
   for (let i = 0; i < n; i++) hairCount += mask[i];
-  return { mask, coverage: fieldCount ? hairCount / fieldCount : 0, bestSigma };
+  return { mask, coverage: fieldCount ? hairCount / fieldCount : 0, bestSigma, toned };
 }
 
 /** Steps 3–5: individual hairs and the junctions they fan out from. Cheap; may run twice. */
@@ -152,8 +186,8 @@ export function traceShafts(
   // 4. Merge straight continuations through junctions.
   const hairsRaw = mergeBranches(graph);
 
-  // 5. Widths and filtering.
-  const fine = blur(l, 0.7);
+  // 5. Widths and filtering (on the toned luma: a reflection stripe would split the profile).
+  const fine = blur(seg.toned ?? l, 0.7);
   const minLength = Math.max(12, Math.round(14 * scale));
   const hairs: Hair[] = [];
   const branchToHair = new Map<number, number>();
@@ -163,6 +197,9 @@ export function traceShafts(
     if (length < minLength) continue;
     const sigmaHint = sigmaAlong(points, bestSigma, w);
     const widthInfo = measureWidth(fine, points, sigmaHint);
+    // No cross-section darker than its sides anywhere along it: the rim of a
+    // round spot or a texture line, not a shaft.
+    if (widthInfo.width === null && widthInfo.depth < 6) continue;
     const id = hairs.length;
     for (const b of chain.branches) branchToHair.set(b, id);
     const contrast = widthInfo.depth;
@@ -184,6 +221,26 @@ export function traceShafts(
     });
   }
 
+  // 6. Pieces of one hair broken by a crossing hair or a reflection: join
+  //    pieces that continue each other across a short gap. Then drop pieces
+  //    too short for their width to be a hair (lint, skin creases).
+  const bridged = bridgeGaps(hairs, exits);
+  for (const [b, id] of branchToHair) branchToHair.set(b, bridged.remap[id]);
+  const kept: Hair[] = [];
+  const finalId = new Map<number, number>();
+  bridged.hairs.forEach((hair, i) => {
+    if (hair.width !== null && hair.length < 3 * hair.width) return;
+    finalId.set(i, kept.length);
+    kept.push({ ...hair, id: kept.length });
+  });
+  for (const [b, id] of branchToHair) {
+    const f = finalId.get(id);
+    if (f === undefined) branchToHair.delete(b);
+    else branchToHair.set(b, f);
+  }
+  hairs.length = 0;
+  hairs.push(...kept);
+
   // Junctions where several distinct hairs meet without continuing through.
   const fans: Fan[] = [];
   for (const node of graph.nodes) {
@@ -197,6 +254,107 @@ export function traceShafts(
   }
 
   return { hairs, fans };
+}
+
+/** Unit vector pointing out of a polyline at one end, from the last ~len px. */
+function endDirection(points: Point[], atStart: boolean, len: number): Point {
+  const pts = atStart ? points : [...points].reverse();
+  const tip = pts[0];
+  let ref = pts[pts.length - 1];
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (acc >= len) {
+      ref = pts[i];
+      break;
+    }
+  }
+  const dx = tip.x - ref.x;
+  const dy = tip.y - ref.y;
+  const n = Math.hypot(dx, dy) || 1;
+  return { x: dx / n, y: dy / n };
+}
+
+/**
+ * Joins hair pieces that continue each other across a short gap: the two
+ * ends face each other (within 25°), the gap runs along the hair (within
+ * 30°) with little sideways offset, the gap is at most 4 widths (≥ 10 px)
+ * and the widths agree. Closest pairs first; each end joins once.
+ * remap[old id] = index of the hair it ended up in.
+ */
+export function bridgeGaps(input: Hair[], exits: { x: number; y: number; r: number }[] = []): { hairs: Hair[]; remap: number[] } {
+  // Hairs leaving one opening are separate hairs, never one hair broken there.
+  const atExit = (p: Point) => exits.some((e) => Math.hypot(e.x - p.x, e.y - p.y) <= e.r + 4);
+  const hairs = input.map((hh) => ({ ...hh, points: [...hh.points] }));
+  const owner = input.map((_, i) => i);
+  const alive = hairs.map(() => true);
+  const COS_FACE = Math.cos((25 * Math.PI) / 180);
+  const COS_ALONG = Math.cos((30 * Math.PI) / 180);
+  for (;;) {
+    let best: { i: number; j: number; ai: boolean; aj: boolean; d: number } | null = null;
+    for (let i = 0; i < hairs.length; i++) {
+      if (!alive[i]) continue;
+      const hi = hairs[i];
+      const wi = hi.width ?? 3;
+      for (let j = i + 1; j < hairs.length; j++) {
+        if (!alive[j]) continue;
+        const hj = hairs[j];
+        const wj = hj.width ?? 3;
+        if (hi.width !== null && hj.width !== null && Math.max(wi, wj) / Math.max(0.5, Math.min(wi, wj)) > 1.6) continue;
+        const width = (wi + wj) / 2;
+        const maxGap = Math.max(10, 4 * width);
+        for (const ai of [true, false]) {
+          const pa = ai ? hi.points[0] : hi.points[hi.points.length - 1];
+          for (const aj of [true, false]) {
+            const pb = aj ? hj.points[0] : hj.points[hj.points.length - 1];
+            const vx = pb.x - pa.x;
+            const vy = pb.y - pa.y;
+            const d = Math.hypot(vx, vy);
+            // Ends that touch met at a junction, where the skeleton step already
+            // decided whether they are one hair; only real gaps are bridged here.
+            if (d <= 1.5 || d > maxGap || (best && d >= best.d)) continue;
+            if (atExit(pa) || atExit(pb)) continue;
+            const da = endDirection(hi.points, ai, Math.max(8, 3 * width));
+            const db = endDirection(hj.points, aj, Math.max(8, 3 * width));
+            if (da.x * db.x + da.y * db.y > -COS_FACE) continue;
+            if ((da.x * vx + da.y * vy) / d < COS_ALONG) continue;
+            if (Math.abs(da.x * vy - da.y * vx) > Math.max(3, 0.8 * width)) continue;
+            best = { i, j, ai, aj, d };
+          }
+        }
+      }
+    }
+    if (!best) break;
+    const { i, j, ai, aj, d } = best;
+    const a = hairs[i];
+    const b = hairs[j];
+    // Orient so a's chosen end meets b's chosen end: [a ... pa][pb ... b].
+    const pa = ai ? [...a.points].reverse() : a.points;
+    const pb = aj ? b.points : [...b.points].reverse();
+    const len = a.length + b.length;
+    const wAvg =
+      a.width !== null && b.width !== null ? (a.width * a.length + b.width * b.length) / len : (a.width ?? b.width);
+    hairs[i] = {
+      ...a,
+      points: [...pa, ...pb],
+      length: len + d,
+      width: wAvg,
+      widthSpread: a.widthSpread !== null && b.widthSpread !== null ? Math.max(a.widthSpread, b.widthSpread) : (a.widthSpread ?? b.widthSpread),
+      contrast: (a.contrast * a.length + b.contrast * b.length) / len,
+      ends: [pa[0], pb[pb.length - 1]],
+      confidence: Math.max(a.confidence, b.confidence),
+    };
+    alive[j] = false;
+    for (let k = 0; k < owner.length; k++) if (owner[k] === j) owner[k] = i;
+  }
+  const index = new Map<number, number>();
+  const out: Hair[] = [];
+  hairs.forEach((hh, i) => {
+    if (!alive[i]) return;
+    index.set(i, out.length);
+    out.push({ ...hh, id: out.length });
+  });
+  return { hairs: out, remap: owner.map((o) => index.get(o)!) };
 }
 
 /** Distance from a point to a polyline. */

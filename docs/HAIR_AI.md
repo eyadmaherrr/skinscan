@@ -1,6 +1,6 @@
 # Hair image analysis engine (`lib/hair-ai/`)
 
-**Dr Maher Hair Vision 1.0** (`drmaher-hair-cv@1.0.0`) proposes measurements
+**Dr Maher Hair Vision 1.1** (`drmaher-hair-cv@1.1.0`) proposes measurements
 from a scalp image for a doctor to review. It is deterministic image
 analysis written for this project. It contains **no trained model** and no
 third-party dataset, and **it does not diagnose**: every value it produces
@@ -37,22 +37,42 @@ plus an optional field of view in millimetres.
 
 1. **Quality gate** (`quality.ts`): optical field (dermoscopes show a dark
    circular border), sharpness (top 0.5% gradient magnitude), exposure,
-   glare, scalp visibility and obstruction. Failing images are refused with
-   the reason. A doctor may analyse anyway with a written reason; the result
-   is then marked `forced` and its findings limited.
-2. **Hair shafts** (`shafts.ts`): multi-scale Frangi ridge filter for dark
-   lines → mask → Zhang–Suen skeleton → branch graph. Branches continuing
-   straight through a junction form one hair (crossing hairs); branches that
-   fan out are separate hairs. Width = full width at half depth of the
-   intensity profile across the shaft, median along the hair (sub-pixel).
+   glare (clipped patches after a grey opening, so the reflection along shiny
+   shafts is not glare), resolution (passes when hairs are ≥ 4 px wide even
+   below 640 px: a microscope at 640 × 480 is not penalised for its pixel
+   count), scalp visibility (share of the field that is smooth, light skin:
+   hair lying flat over the scalp fails even where few pixels are dark) and
+   obstruction. Failing images are refused with the reason. A doctor may
+   analyse anyway with a written reason; the result is then marked `forced`
+   and its findings limited.
+2. **Hair shafts** (`shafts.ts`): a grey opening first removes the light's
+   reflection stripe from shiny shafts (radius ≈ 1 px per 480 px of the short
+   side), then a multi-scale Frangi ridge filter for dark lines (σ 1–7.5 px;
+   7.5 for thick shafts at high magnification) → mask (darker than a local
+   window that grows with the responding scale, so a 20 px shaft is kept
+   whole, not just its edges) → Zhang–Suen skeleton → branch graph. Branches
+   continuing straight through a junction form one hair (crossing hairs);
+   branches that fan out are separate hairs. Pieces of one hair broken by a
+   crossing hair or a reflection are joined across a short gap when their
+   ends face each other in line (never at an opening). Traces with no
+   cross-section darker than their sides, and pieces shorter than three
+   widths, are dropped. Width = full width at half depth of the intensity
+   profile across the shaft, median along the hair (sub-pixel).
 3. **Openings and units** (`follicles.ts`): scale-normalised Hessian blob
-   detection keeps round spots and rejects lines. Dark spots are "dark
-   openings"; lighter yellowish ones are "yellow-dot-like". Units are hairs
-   whose visible ends meet at one point. A hair whose exit point is not
-   visible is not assigned (not guessed).
-4. **Scalp surface** (`scalp.ts`): CIELAB a*/b* on scalp-only pixels,
-   focal redness share, white/yellow scale-like patches, redness around
-   openings.
+   detection keeps round spots and rejects lines. Spots whose surrounding
+   ring is mostly hair, or whose ring away from traced hairs is not smooth
+   skin, are dropped (on hair lying flat, gaps between shiny shafts look like
+   round spots). Dark spots are "dark openings"; lighter yellowish ones are
+   "yellow-dot-like". Units are hairs whose visible ends meet at one point. A
+   hair whose exit point is not visible is not assigned (not guessed).
+4. **Scalp surface** (`scalp.ts`): CIELAB a*/b* with the reference taken
+   from bare-skin pixels only (untraced hair would darken it), focal redness
+   share, white/yellow scale-like patches (lighter than the skin *around*
+   them, ≥ 3 × 3 px, at least a quarter hair-width squared, a half-width
+   band kept clear of shafts), redness around openings. When the skin is lit
+   almost white (median L* > 88) scale and colour are **not reported**, with
+   the reason and "turn the light down": there is no room for scale to be
+   lighter than skin, and colour is washed out.
 5. **Findings** (`engine.ts`): counts, coverage, low-coverage areas,
    thickness distribution (relative classes; µm only with a field of
    view), unit composition, openings without hair, scalp observations. Each
@@ -65,16 +85,56 @@ plus an optional field of view in millimetres.
 (doctor-entered, or from a device adapter), widths are given in µm and
 density in hairs/cm², labelled as based on the stated field of view.
 
+## Real microscope frames (engine 1.1, 2026-12-12)
+
+The first real images: 360 frames of one person's scalp (the owner's, with
+consent) from the clinic's USB microscope (Bysameyee SB-19, ring LED,
+640 × 480 through the browser), taken with a capture page that saves a
+frame every 250 ms. They stay on the clinic computer in
+`test-data/hair-scope/` (git-ignored) and are never committed.
+`scripts/evaluate-hair-real.ts <folder>` keeps the sharpest frame of every
+10 above the session's median focus (35 frames here), runs them through the
+app's own image processing and the engine, and writes overlays and a
+summary.
+
+There is **no ground truth**: nobody has annotated these frames, so the
+numbers below show what changed, not accuracy. Engine 1.0 → 1.1 on the same
+35 frames:
+
+| | 1.0 | 1.1 |
+|---|---|---|
+| Frames accepted by the quality gate | 31 | 19 (15 frames of hair lying flat now fail scalp visibility and are refused with "part the hair") |
+| "Openings without hair", median of accepted frames | 80 | 10.5 |
+| Scale share, median of accepted frames | 22.4% | 0.3% (on 11 frames; withheld on 8 frames lit almost white) |
+| Visible hair count, median of accepted frames | 136 | 79 |
+| Resolution warning (640 × 480) | 35 of 35 | 4 of 35 |
+| Time per 640 × 480 frame, median | 0.73 s | 0.90 s (1600 px: 5.4 s; limit 30 s) |
+
+What the 1.0 output looked like on these frames: the scope's LED reflection
+on shiny shafts and on bright skin was reported as scale on 12–35% of the
+scalp, and dark gaps between shafts of hair lying flat as dozens of "empty
+openings". Synthetic cases of each failure are now tests
+(`tests/hair-ai-microscope.test.ts`).
+
+Still wrong on these frames: shiny, broad silver shafts are sometimes traced
+as two parallel lines (two edges), so hair counts on such frames run high;
+sharpness thresholds still pass some soft frames (the frames overlap too much
+to retune safely; the microscope view's focus meter and burst capture
+address blur at capture instead).
+
 ## Limitations (shown with every result)
 
-- Validated **only on synthetic images** (`tests/hair-ai.test.ts`,
-  `tests/helpers/hair-synthetic.ts`: known hair positions, widths, crossings
-  and blur). It has **not** been evaluated on real patient images.
+- Validated on synthetic images (`tests/hair-ai.test.ts`,
+  `tests/hair-ai-microscope.test.ts`, `tests/helpers/hair-synthetic.ts`:
+  known hair positions, widths, crossings and blur) and inspected, without
+  annotations, on real frames from one microscope and one scalp (above). It
+  has **not** been measured against doctor annotations.
 - Light, grey, white and very fine hairs, heavy overlap, hairs entering or
   leaving the frame, and gel or styling residue can be miscounted.
 - Colour values depend on the device's light and white balance; compare only
   images from the same device and settings.
-- Quality thresholds were tuned on synthetic images and are conservative.
+- Quality thresholds were tuned on synthetic images and, for glare,
+  resolution and scalp visibility, on one microscope's frames.
 
 ## Before clinical reliance (Work Queue)
 

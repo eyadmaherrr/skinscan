@@ -260,6 +260,57 @@ export function sample(g: Gray, x: number, y: number): number {
   );
 }
 
+/** Separable min (take = Math.min) or max filter over a (2r+1)² square, clamped edges. */
+function rankFilter(src: Gray, r: number, takeMax: boolean): Gray {
+  const { width: w, height: h } = src;
+  const tmp = new Float32Array(w * h);
+  const out = gray(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let v = src.data[y * w + x];
+      for (let dx = -r; dx <= r; dx++) {
+        const xx = x + dx < 0 ? 0 : x + dx >= w ? w - 1 : x + dx;
+        const s = src.data[y * w + xx];
+        if (takeMax ? s > v : s < v) v = s;
+      }
+      tmp[y * w + x] = v;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let v = tmp[y * w + x];
+      for (let dy = -r; dy <= r; dy++) {
+        const yy = y + dy < 0 ? 0 : y + dy >= h ? h - 1 : y + dy;
+        const s = tmp[yy * w + x];
+        if (takeMax ? s > v : s < v) v = s;
+      }
+      out.data[y * w + x] = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * Grey-level opening (min filter, then max filter): removes bright details
+ * narrower than 2r+1 pixels and keeps dark ones and broad bright areas. Used
+ * to take the light's reflection stripe off shiny hair shafts, so a shaft is
+ * one dark band rather than two dark edges.
+ */
+export function grayOpen(src: Gray, r: number): Gray {
+  return r < 1 ? src : rankFilter(rankFilter(src, r, false), r, true);
+}
+
+/** Local standard deviation (Gaussian window of the given sigma). */
+export function localSd(src: Gray, sigma: number): Float32Array {
+  const sq = gray(src.width, src.height);
+  for (let i = 0; i < sq.data.length; i++) sq.data[i] = src.data[i] * src.data[i];
+  const m = blur(src, sigma);
+  const m2 = blur(sq, sigma);
+  const out = new Float32Array(src.data.length);
+  for (let i = 0; i < out.length; i++) out[i] = Math.sqrt(Math.max(0, m2.data[i] - m.data[i] * m.data[i]));
+  return out;
+}
+
 /** Dilates a mask by r pixels (square). */
 export function dilate(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
   const tmp = new Uint8Array(w * h);
