@@ -12,6 +12,14 @@ import type { QualityCheck, QualityReport } from './types';
 /** Mean of the top 0.5% gradient magnitudes (0–255 units per pixel). */
 export const SHARP_PASS = 30;
 export const SHARP_WARN = 18;
+/**
+ * Hair-edge focus (shafts.edgeSharpness), used when ≥ 20 clear edge profiles
+ * exist. Set on the 2026-12-12 microscope frames by eye: < 0.27 plainly
+ * blurred, 0.27–0.38 soft, ≥ 0.38 sharp enough (scalp and the hairs on it in
+ * focus; hairs lifted off it may be soft — the scope's depth of field).
+ */
+export const EDGE_PASS = 0.38;
+export const EDGE_WARN = 0.27;
 
 export interface FieldInfo {
   /** 1 = inside the optical field (dermoscopes often show a black circular border). */
@@ -77,7 +85,7 @@ export function scalpLikeMask(l: Gray, field: Uint8Array, maxSd = 7, darkPercent
 export function assessQuality(
   l: Gray,
   field: FieldInfo,
-  measured: { hairCoverage: number; processedMinSide: number; medianShaftWidthPx?: number | null },
+  measured: { hairCoverage: number; processedMinSide: number; medianShaftWidthPx?: number | null; edgeSharpness?: number | null },
 ): QualityReport {
   const { width: w, height: h, data } = l;
   const checks: QualityCheck[] = [];
@@ -150,10 +158,13 @@ export function assessQuality(
         : { en: 'Glare or reflections hide part of the scalp. Use polarised light or a contact fluid, and avoid overhead light.', ar: 'الوهج أو الانعكاسات تخفي جزءًا من فروة الرأس. استخدم ضوءًا مستقطبًا أو سائل تلامس وتجنب الضوء العلوي.' },
   });
 
-  // Sharpness: strongest local contrast. Hairs give steep edges in a focused
-  // trichoscopy image; defocus flattens them. Mean of the top 0.5% gradient
-  // magnitudes inside the field (0.5%, so a frame with few hairs is not
-  // mistaken for a blurred one).
+  // Sharpness, preferably on the hairs' own edges (steepness for their
+  // contrast): the light's glints stay steep in a blurred frame and fooled the
+  // picture-wide measure — 8 plainly blurred microscope frames passed it.
+  // Without enough clear hair edges: strongest local contrast. Hairs give
+  // steep edges in a focused trichoscopy image; defocus flattens them. Mean of
+  // the top 0.5% gradient magnitudes inside the field (0.5%, so a frame with
+  // few hairs is not mistaken for a blurred one).
   const grads: number[] = [];
   for (let y = 1; y < h - 1; y += 1) {
     for (let x = 1; x < w - 1; x += 1) {
@@ -166,8 +177,20 @@ export function assessQuality(
   }
   grads.sort((a, b) => b - a);
   const top = grads.slice(0, Math.max(1, Math.floor(grads.length * 0.005)));
-  const sharp = top.reduce((a, b) => a + b, 0) / top.length;
-  const sharpStatus = sharp >= SHARP_PASS ? 'pass' : sharp >= SHARP_WARN ? 'warn' : 'fail';
+  const edge = measured.edgeSharpness ?? null;
+  const sharp = edge ?? top.reduce((a, b) => a + b, 0) / top.length;
+  const sharpStatus =
+    edge !== null
+      ? edge >= EDGE_PASS
+        ? 'pass'
+        : edge >= EDGE_WARN
+          ? 'warn'
+          : 'fail'
+      : sharp >= SHARP_PASS
+        ? 'pass'
+        : sharp >= SHARP_WARN
+          ? 'warn'
+          : 'fail';
   checks.push({
     key: 'sharpness',
     status: sharpStatus,

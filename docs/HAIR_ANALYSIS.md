@@ -12,7 +12,8 @@ Owner decisions (2026-12-06):
 |---|---|
 | Who is a doctor | Every account with a **verified `@drmahermahmoud.com` email** (the same rule as Meet and Rosheta). Admins (`HAIR_ADMIN_EMAILS`, or promoted in the Staff page) can revoke a doctor or promote an admin. |
 | Tracking link for patients without an account | A random link **plus a 6-digit random code sent to the patient's phone** (WhatsApp first, SMS fallback) through the website. |
-| Prescriptions | **Reuse Rosheta.** Drafts live in the hair module; approving one creates a normal Rosheta prescription (`prescriptions` table, `/p/<token>` link and layout). |
+| Prescriptions | **Reuse Rosheta.** Drafts live in the hair module; approving one creates a normal Rosheta prescription (`prescriptions` table, `/p/<token>` link and layout). Since 2026-12-13 approving follows Rosheta's e-signing rules (ADR-022): only Rosheta's writer accounts (`maher@`, `eyad@`, `clinic@`) may approve, and the row is signed with Dr. Maher's latest signature exactly as Rosheta signs (`lib/hair/rosheta.ts`, a copy of the website's signing; a test checks the hash against the website's). |
+| Account linking | **Automatic by verified phone** (owner, 2026-12-13): when a patient opens Hair Progress with an account whose verified phone matches exactly one unlinked hair record, the record joins the account (audited `verified_phone`). Several records on one phone (a family) still need the phone code; an account that already has a record is merged by an admin. |
 
 ## Where things live
 
@@ -67,8 +68,8 @@ flowchart LR
 | ImageCaptureService, ImageUploadService, ImageProcessingService | `lib/hair/images.ts`, `lib/hair/storage.ts`, `components/hair/CapturePanel.tsx` |
 | ScalpMappingService | `lib/hair/regions.ts`, `ScalpMap` in `components/hair/ui.tsx` |
 | ImageComparisonService | `lib/hair/repo/sharing.ts` (comparisons), `components/hair/CompareView.tsx` |
-| PrescriptionService | `lib/hair/repo/prescriptions.ts` (→ Rosheta), `components/hair/PrescriptionPanel.tsx` |
-| PatientSharingService, HairReportService | `lib/hair/repo/sharing.ts` (reports, tracking links, codes, account linking), `components/hair/{ReportEditor,PatientReport,PatientPages}.tsx` |
+| PrescriptionService | `lib/hair/repo/prescriptions.ts` (→ Rosheta, signed), `lib/hair/rosheta.ts` (Rosheta's writer list and signing, copied), `components/hair/{PrescriptionPanel,RoshetaDialog,RoshetaSheet}.tsx` (sheet = copy of the website's, template `public/hair/rosheta-template.webp`) |
+| PatientSharingService, HairReportService | `lib/hair/repo/sharing.ts` (reports, tracking links, codes, account linking), `components/hair/{ReportEditor,PatientReport,PatientPages}.tsx`, `lib/hair/plain.ts` (plain-language wording of results) |
 | CaptureSessionService | `lib/hair/repo/capture.ts`, `components/hair/PhoneCapture.tsx` |
 | Access, staff, audit | `lib/hair/auth.ts`, `lib/hair/repo/staff.ts`, `lib/hair/audit.ts`, `components/hair/AdminPage.tsx` |
 
@@ -79,14 +80,14 @@ All are `noindex` and disallowed in `robots.txt`.
 | Page | Who | Component |
 |---|---|---|
 | `/hair` | staff | `HairDashboard` (search, filters, awaiting review, follow-ups, published reports) |
-| `/hair/new-report` | staff | `QuickReport` — the everyday flow on one screen: find or add the patient, add photos (**USB microscope** — a trichoscope/dermatoscope that shows up as a webcam, live view on the clinic computer via `components/hair/ScopeCamera.tsx`, the main button since 2026-12-11; since 2026-12-12 it shows a focus meter and hints (light too bright for colour and scale, too dark, hair covering the scalp; `lib/hair/scope-meter.ts`) and each press takes a 6-frame burst and keeps the sharpest; or upload, or phone QR; each is analysed automatically), check the draft (results per photo, a note pre-written from them, next visit), Send. `?visit=<assessment id>` resumes. Send = `POST assessments/:id/send` (`lib/hair/repo/quick.ts`): accepts the AI values the doctor left, shares photos and kept results, approves, compares each region with the last visit, publishes one report per visit and returns a new private link. The detailed screens below stay for anything else (“Advanced”). |
+| `/hair/new-report` | staff | `QuickReport` — the everyday flow on one screen: find or add the patient, add photos (**USB microscope** — a trichoscope/dermatoscope that shows up as a webcam, live view on the clinic computer via `components/hair/ScopeCamera.tsx`, the main button since 2026-12-11; since 2026-12-12 it shows a focus meter and hints (light too bright for colour and scale, too dark, hair covering the scalp; `lib/hair/scope-meter.ts`) and each press takes a 6-frame burst and keeps the sharpest; or upload, or phone QR; each is analysed automatically), check the draft (results per photo, a note pre-written from them in everyday words, **prescription**: "Add prescription (Rosheta)" opens a pop-up with the clinic's sheet filled in as you type and the clinic's past medicines suggested; "Sign and add to report" signs it into Rosheta, other accounts save a draft for Dr. Maher, next visit), Send. Finding the patient also searches **clinic accounts** without a hair record (name, phone or email, as the admin's patient list; phone and email masked): choosing one makes the record from the account, linked if its phone is verified. Nothing found → New patient, with the typed name or phone filled in. `?visit=<assessment id>` resumes. Send = `POST assessments/:id/send` (`lib/hair/repo/quick.ts`): accepts the AI values the doctor left, shares photos and kept results, approves, compares each region with the last visit, publishes one report per visit and returns a new private link. The detailed screens below stay for anything else (“Advanced”). |
 | `/hair/patients/new` | staff | `NewPatient` (phone lookup before creating, optional verified-account link) |
 | `/hair/patients/[id]` | staff | `PatientPage` (visits, images by region, comparisons, reports, tracking link, prescriptions, admin merge) |
 | `/hair/assessments/[id]` | staff | `AssessmentWorkspace` (Capture, Review, Prescription, Notes & follow-up, Patient report) |
 | `/hair/compare?patient=&before=&after=` or `&id=` | staff | `CompareView` (side by side, slider, difference, linked or independent zoom) |
 | `/hair/reports/[id]` | staff | `ReportEditor` (choose content, live patient preview, publish/update/unpublish) |
 | `/hair/admin` | admin | `AdminPage` (staff roles, possible duplicates, audit log) |
-| `/hair/progress` | signed-in patient | `ProgressPage` (published reports; link a clinic record with a phone code) |
+| `/hair/progress` | signed-in patient | `ProgressPage` (published reports; the one record with the account's verified phone is linked automatically; several → link with a phone code) |
 | `/hair/track/[token]` | anyone with the link + the phone | `TrackPage` (6-digit code, then published reports) |
 | `/hair/capture/[token]` | the first phone that opens the QR | `PhoneCapture` (no sign-in, no patient details) |
 
@@ -99,7 +100,8 @@ Every route checks the caller on the server (`getHairViewer`), and every
 write also checks the request's origin. Responses are `no-store`. Errors
 carry a code and a plain message, never patient data.
 
-- Staff: `me`, `dashboard`, `patients` (GET search, POST), `patients/lookup`
+- Staff: `me`, `dashboard`, `patients` (GET search, `&accounts=1` adds clinic
+  accounts; POST), `patients/from-account` (POST), `patients/lookup`
   (POST, so the phone is not in a URL), `patients/[id]` (GET, PATCH),
   `patients/[id]/{attach-account,tracking,merge,share-images}`,
   `tracking/[id]` (DELETE), `assessments`, `assessments/[id]`,
@@ -107,6 +109,8 @@ carry a code and a plain message, never patient data.
   `images/[id]`, `images/[id]/{analyse,transform,detections}`,
   `detections/[id]`, `findings/[id]`, `comparisons`, `comparisons/[id]`,
   `prescriptions`, `prescriptions/[id]`, `prescriptions/[id]/{approve,revoke}`,
+  `prescriptions/signing` (GET: may this account sign; the signature for the
+  preview), `prescriptions/medicines?q=` (past medicines and directions),
   `reports`, `reports/[id]`, `reports/[id]/{publish,unpublish}`,
   `capture-sessions/[id]`.
 - Admin: `staff`, `audit`, `admin/duplicates`, `patients/[id]/merge`.
@@ -156,6 +160,18 @@ are ≤ 2048 px JPEG with metadata stripped; thumbnails ≤ 480 px.
    notes, unselected images and drafts are never in it. The media route lets
    a patient load an image only if it is in one of their published reports
    (`hair_report_images`).
+   **Written for anyone** (since 2026-12-13): the patient report
+   (`PatientReport`) shows each result next to the photo it came from, with
+   a plain title, an everyday value ("hair covers about a third of the
+   scalp", "39 of every 100 hairs are thin"), a bar or a low/moderate/clear
+   scale, what it is, and how to read a change at the next visit; a short
+   "how this report was made" and a few words explained. The wording
+   (`lib/hair/plain.ts`, English and Arabic) is read back from the engine's
+   approved text, so older reports get it too, and a doctor's own wording is
+   shown as written. It explains; it never calls a value normal or
+   abnormal. A result not measured says so in plain words ("the light was
+   too bright to judge it"), not "capture again". Snapshots now also carry
+   each result's `key` and `imageId`.
 2. **No fabricated numbers.** Every AI value carries a confidence and its
    kind (`observation` vs `estimate`). Thickness is in pixels and relative
    categories; it is in micrometres, and density in hairs/cm², only when

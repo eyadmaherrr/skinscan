@@ -2,7 +2,7 @@
 
 import { Camera, Loader2, Microscope, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { focusLevel, hintsFor, laplacianVariance, grayFromRgba, measureFrame, nextPeak, METER_H, METER_W, type FrameMeasure } from '@/lib/hair/scope-meter';
+import { focusLevel, hintsFor, glintFreeFocus, grayFromRgba, measureFrame, nextPeak, FRAME_H, FRAME_W, type FrameMeasure } from '@/lib/hair/scope-meter';
 import { upload, useTr } from './client';
 import { InlineError } from './ui';
 
@@ -31,9 +31,9 @@ import { InlineError } from './ui';
 const BURST = 6;
 const BURST_GAP_MS = 70;
 
-/** Focus score of a full-size frame, measured on a 320 px copy. */
+/** Focus score of a full-size frame, measured like the live meter on a 320 px copy. */
 function sharpnessOf(source: HTMLCanvasElement): number {
-  const w = 320;
+  const w = FRAME_W;
   const h = Math.max(1, Math.round((source.height / source.width) * w));
   const c = document.createElement('canvas');
   c.width = w;
@@ -41,7 +41,7 @@ function sharpnessOf(source: HTMLCanvasElement): number {
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, 0, 0, w, h);
-  return laplacianVariance(grayFromRgba(ctx.getImageData(0, 0, w, h).data, w, h), w, h);
+  return glintFreeFocus(grayFromRgba(ctx.getImageData(0, 0, w, h).data, w, h), w, h);
 }
 
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -173,8 +173,8 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
   useEffect(() => {
     if (!live) return;
     const c = document.createElement('canvas');
-    c.width = METER_W;
-    c.height = METER_H;
+    c.width = FRAME_W;
+    c.height = FRAME_H;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     ctx.imageSmoothingQuality = 'high';
@@ -182,8 +182,8 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     const timer = window.setInterval(() => {
       const v = video.current;
       if (!v || !v.videoWidth || document.hidden) return;
-      ctx.drawImage(v, 0, 0, METER_W, METER_H);
-      const m = measureFrame(ctx.getImageData(0, 0, METER_W, METER_H).data, METER_W, METER_H);
+      ctx.drawImage(v, 0, 0, FRAME_W, FRAME_H);
+      const m = measureFrame(ctx.getImageData(0, 0, FRAME_W, FRAME_H).data, FRAME_W, FRAME_H);
       peak = nextPeak(peak, m.focus);
       meterRef.current = m;
       setMeter({ ...m, peak });

@@ -6,9 +6,10 @@ made: there is no ground-truth dataset of dermatologist-rated photos yet.
 
 ## 1. Automated tests (`npm test`)
 
-`tests/*.test.ts` (Node's built-in test runner via tsx): **211 tests in 62
-suites, all passing** (12 December 2026, hair engine 1.1; 190 in 56 at
-engine 5.5 on 10 December, 152 in 45 at v5.0, 102 in 35 at v4.0).
+`tests/*.test.ts` (Node's built-in test runner via tsx): **232 tests in 69
+suites, all passing** (13 December 2026, Rosheta pop-up and account linking;
+227 in 67 at the plain-language hair report, 222 in 66 at hair engine 1.2, 211 in 62 at hair engine 1.1, 190 in 56 at engine 5.5 on 10 December, 152 in 45 at v5.0, 102
+in 35 at v4.0).
 
 Hair engine 1.1 (12 December 2026) adds `tests/hair-ai-microscope.test.ts`:
 synthetic versions of what real USB-microscope frames showed — a shiny shaft
@@ -23,6 +24,38 @@ checks (light too bright or dark, hair covering the scalp, focus meter). The
 real frames themselves are not in the repo (a person's scalp); the
 before/after on them is in `docs/HAIR_AI.md` and is re-run with
 `npx tsx scripts/evaluate-hair-real.ts test-data/hair-scope/<session>`.
+
+Hair engine 1.2 (12 December 2026) adds, in the same file: a grey hair (a
+light grainy band with dark edges) is one hair of its full width; two thin
+hairs with skin between them stay two; a grey hair against a dark hair is
+two hairs at their own widths; a dark hair traced twice is joined but a
+shallow crossing is not; a scrap inside a wide hair is absorbed; a speck
+over the middle of a grey hair is not an opening; trace ends cut by the
+picture edge make no unit; focus is judged on the hairs' edges (sharp hairs
+pass, the same blurred fail, and glints on a blurred frame no longer pass
+it); openings and units need bare scalp around them (none on hair lying
+flat). `tests/scope-meter.test.ts` adds that the live focus score ignores
+the light level and glints.
+
+The plain-language patient report (13 December 2026) adds
+`tests/hair-plain.test.ts`: it runs the engine (in pixels, with a field of
+view, and on a scalp lit almost white) and checks that every result gets a
+plain title, an everyday value or a plain "not measured", an explanation and
+Arabic, with no technical words (a*, coefficient, px); numbers become words
+("about a quarter"); a doctor's own wording is kept; reports published
+before results carried their key are still read. The report itself was
+checked in the browser with sample results (English on a computer, Arabic on
+a phone); not yet with a real published report.
+
+`tests/hair-rosheta.test.ts` (13 December 2026): a hair prescription's
+e-signature hash equals the website's (reference value computed with the
+website's own `lib/rosheta/signing.ts`); only Rosheta's writer accounts with
+a verified email may sign; the pop-up's one "how to use it" line keeps up to
+240 characters; clinic emails are masked in New report's search; automatic
+linking picks the one record on a verified phone and never chooses between
+several. The pop-up and the patient's sheet were checked in the browser with
+sample data; signing, the account search and linking need the database and
+were not run here.
 
 Engine 5.5 (the guided face scan) has `tests/multiview.test.ts`: the
 landmark triangulation, which way each triangle faces and mapping a point

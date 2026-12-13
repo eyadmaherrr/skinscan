@@ -8,6 +8,7 @@ import { regionName, sameLocation } from '../regions';
 import { hashCode, hashToken, newCode, newToken, sameHex, uuid } from '../tokens';
 import { getAssessment, type ImageRow } from './assessments';
 import { getLivePatient, type PatientRow } from './patients';
+import { roshetaSheets, type RoshetaSheet } from './prescriptions';
 
 /**
  * Everything a patient can ever see goes through here (PatientSharingService,
@@ -189,6 +190,42 @@ export async function linkCandidates(account: AccountLike) {
     [stored],
   );
   return rows.map((r) => ({ id: r.id, since: r.created_at, assessments: r.assessments }));
+}
+
+/**
+ * Which record an account gets without a code (pure; tested). Only when the
+ * account has no record yet and exactly one unlinked record uses its
+ * verified phone: several records on one phone (a family sharing it) still
+ * need the patient to choose with a code.
+ */
+export function autoLinkChoice(candidates: { id: string }[], accountHasRecord: boolean): string | null {
+  if (accountHasRecord || candidates.length !== 1) return null;
+  return candidates[0].id;
+}
+
+/**
+ * The owner's rule (2026-12-13): a patient who makes a clinic account later
+ * finds the reports already there. The account's phone was verified by code
+ * when it was made, which is what the link code would prove again, so the
+ * one record with that phone is linked on their first visit to Hair
+ * Progress. Audited as method 'verified_phone'.
+ */
+export async function autoLinkAccount(account: AccountLike): Promise<boolean> {
+  if (!account.phoneVerified || !account.phone) return false;
+  const has = await queryOne<{ x: number }>('SELECT 1 AS x FROM hair_patients WHERE account_id = $1 AND merged_into IS NULL LIMIT 1', [account.id]);
+  const pick = autoLinkChoice(has ? [] : await linkCandidates(account), Boolean(has));
+  if (!pick) return false;
+  return transaction(async (tx) => {
+    const res = await tx.query(
+      `UPDATE hair_patients SET account_id = $2, updated_at = now()
+        WHERE id = $1 AND account_id IS NULL AND merged_into IS NULL
+          AND NOT EXISTS (SELECT 1 FROM hair_patients o WHERE o.account_id = $2 AND o.merged_into IS NULL)`,
+      [pick, account.id],
+    );
+    if (!res.rowCount) return false;
+    await audit({ actor: `patient:${account.id}`, action: 'patient.link_account', entity: 'patient', entityId: pick, patientId: pick, details: { method: 'verified_phone' } }, tx);
+    return true;
+  });
 }
 
 export async function startAccountLink(account: AccountLike, patientId: string, locale: 'en' | 'ar') {
@@ -420,7 +457,15 @@ export interface PatientSnapshot {
     before: { imageId: string; date: string; treatmentMonth: number | null };
     after: { imageId: string; date: string; treatmentMonth: number | null };
   }[];
-  findings: { name: { en: string; ar: string }; value: { en: string; ar: string }; regionName: { en: string; ar: string } | null; note: string | null }[];
+  /** key and imageId since 2026-12-13 (plain-language report); older snapshots lack them. */
+  findings: {
+    key?: string;
+    imageId?: string | null;
+    name: { en: string; ar: string };
+    value: { en: string; ar: string };
+    regionName: { en: string; ar: string } | null;
+    note: string | null;
+  }[];
   prescriptions: {
     date: string;
     doctorName: string;
@@ -428,6 +473,8 @@ export interface PatientSnapshot {
     items: { name: string; dosage: string; frequency: string; duration: string; instructions: string }[];
     notes: string | null;
     roshetaUrl: string | null;
+    /** The signed Rosheta sheet as it was published (since 2026-12-13; older snapshots have none). */
+    sheet?: RoshetaSheet | null;
   }[];
 }
 
@@ -504,8 +551,8 @@ export async function buildSnapshot(reportId: string) {
 
   const findings: PatientSnapshot['findings'] = [];
   if (sel.findingIds.length) {
-    const rows = await query<{ id: string; assessment_id: string; name: { en: string; ar: string }; value: { display?: string; displayAr?: string } | null; review: string; region: string | null; note: string | null; patient_id: string; a_status: string }>(
-      `SELECT f.id, f.assessment_id, f.name, f.value, f.review, f.region, f.note, a.patient_id, a.status AS a_status
+    const rows = await query<{ id: string; assessment_id: string; image_id: string | null; key: string; name: { en: string; ar: string }; value: { display?: string; displayAr?: string } | null; review: string; region: string | null; note: string | null; patient_id: string; a_status: string }>(
+      `SELECT f.id, f.assessment_id, f.image_id, f.key, f.name, f.value, f.review, f.region, f.note, a.patient_id, a.status AS a_status
          FROM hair_findings f JOIN hair_assessments a ON a.id = f.assessment_id WHERE f.id = ANY($1)`,
       [sel.findingIds],
     );
@@ -516,6 +563,8 @@ export async function buildSnapshot(reportId: string) {
       else if (!['approved', 'published'].includes(f.a_status)) excluded.push({ kind: 'finding', id: fid, reason: 'assessment not approved yet' });
       else
         findings.push({
+          key: f.key,
+          imageId: f.image_id,
           name: f.name ?? both(''),
           value: { en: f.value.display, ar: f.value.displayAr || f.value.display },
           regionName: f.region ? { en: regionName(f.region, null, 'en'), ar: regionName(f.region, null, 'ar') } : null,
@@ -526,10 +575,11 @@ export async function buildSnapshot(reportId: string) {
 
   const prescriptions: PatientSnapshot['prescriptions'] = [];
   if (sel.prescriptionIds.length) {
-    const rows = await query<{ id: string; patient_id: string; status: string; items: PatientSnapshot['prescriptions'][number]['items']; diagnosis: string | null; notes: string | null; doctor_name: string; approved_at: Date | null; rosheta_token: string | null }>(
-      `SELECT id, patient_id, status, items, diagnosis, notes, doctor_name, approved_at, rosheta_token FROM hair_prescriptions WHERE id = ANY($1)`,
+    const rows = await query<{ id: string; patient_id: string; status: string; items: PatientSnapshot['prescriptions'][number]['items']; diagnosis: string | null; notes: string | null; doctor_name: string; approved_at: Date | null; rosheta_id: string | null; rosheta_token: string | null }>(
+      `SELECT id, patient_id, status, items, diagnosis, notes, doctor_name, approved_at, rosheta_id, rosheta_token FROM hair_prescriptions WHERE id = ANY($1)`,
       [sel.prescriptionIds],
     );
+    const sheets = await roshetaSheets(rows.map((x) => x.rosheta_id).filter((x): x is string => Boolean(x)));
     for (const pid of sel.prescriptionIds) {
       const p = rows.find((x) => x.id === pid);
       if (!p || p.patient_id !== r.patient_id) excluded.push({ kind: 'prescription', id: pid, reason: 'not this patient’s prescription' });
@@ -542,6 +592,7 @@ export async function buildSnapshot(reportId: string) {
           items: p.items,
           notes: p.notes,
           roshetaUrl: p.rosheta_token ? `https://rosheta.drmahermahmoud.com/p/${p.rosheta_token}` : null,
+          sheet: (p.rosheta_id && sheets.get(p.rosheta_id)) || null,
         });
     }
   }

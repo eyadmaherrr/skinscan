@@ -1,6 +1,6 @@
 # Hair image analysis engine (`lib/hair-ai/`)
 
-**Dr Maher Hair Vision 1.1** (`drmaher-hair-cv@1.1.0`) proposes measurements
+**Dr Maher Hair Vision 1.2** (`drmaher-hair-cv@1.2.0`) proposes measurements
 from a scalp image for a doctor to review. It is deterministic image
 analysis written for this project. It contains **no trained model** and no
 third-party dataset, and **it does not diagnose**: every value it produces
@@ -36,7 +36,10 @@ plus an optional field of view in millimetres.
 ## Method
 
 1. **Quality gate** (`quality.ts`): optical field (dermoscopes show a dark
-   circular border), sharpness (top 0.5% gradient magnitude), exposure,
+   circular border), sharpness (on the traced hairs' own edges: steepest
+   brightness change across each edge divided by the hair's depth, median
+   over up to 600 profiles; pass ≥ 0.38, warn ≥ 0.27. With fewer than 20
+   clear profiles: top 0.5% gradient magnitude), exposure,
    glare (clipped patches after a grey opening, so the reflection along shiny
    shafts is not glare), resolution (passes when hairs are ≥ 4 px wide even
    below 640 px: a microscope at 640 × 480 is not penalised for its pixel
@@ -58,6 +61,15 @@ plus an optional field of view in millimetres.
    cross-section darker than their sides, and pieces shorter than three
    widths, are dropped. Width = full width at half depth of the intensity
    profile across the shaft, median along the hair (sub-pixel).
+   **Parallel traces** (1.2): a grey or white hair under the ring light is a
+   light, grainy band with a thin dark line along each edge, and was traced
+   as two thin hairs. Two traces running side by side (within 12°, over at
+   least 60% of the shorter) are rebuilt as one hair along their midline
+   when both are thin for their separation and the band between them is
+   darker than bare skin (marked `pale`); a thin edge beside a dark hair is
+   rebuilt as the grey hair next to it; a dark hair traced twice, or a short
+   scrap inside a wide hair, is joined into one. Two hairs with skin between
+   them are never joined.
 3. **Openings and units** (`follicles.ts`): scale-normalised Hessian blob
    detection keeps round spots and rejects lines. Spots whose surrounding
    ring is mostly hair, or whose ring away from traced hairs is not smooth
@@ -65,6 +77,11 @@ plus an optional field of view in millimetres.
    round spots). Dark spots are "dark openings"; lighter yellowish ones are
    "yellow-dot-like". Units are hairs whose visible ends meet at one point. A
    hair whose exit point is not visible is not assigned (not guessed).
+   Since 1.2 an opening or unit also needs bare scalp around it (hairs grow
+   out of skin): on hair lying flat every point is beside a hair and the
+   crossings there were counted as dozens of units. Trace ends cut by the
+   picture or field edge are not exit points, and a speck over the middle of
+   a grey hair is not an opening.
 4. **Scalp surface** (`scalp.ts`): CIELAB a*/b* with the reference taken
    from bare-skin pixels only (untraced hair would darken it), focal redness
    share, white/yellow scale-like patches (lighter than the skin *around*
@@ -85,7 +102,7 @@ plus an optional field of view in millimetres.
 (doctor-entered, or from a device adapter), widths are given in µm and
 density in hairs/cm², labelled as based on the stated field of view.
 
-## Real microscope frames (engine 1.1, 2026-12-12)
+## Real microscope frames (engines 1.1 and 1.2, 2026-12-12)
 
 The first real images: 360 frames of one person's scalp (the owner's, with
 consent) from the clinic's USB microscope (Bysameyee SB-19, ring LED,
@@ -116,11 +133,48 @@ scalp, and dark gaps between shafts of hair lying flat as dozens of "empty
 openings". Synthetic cases of each failure are now tests
 (`tests/hair-ai-microscope.test.ts`).
 
-Still wrong on these frames: shiny, broad silver shafts are sometimes traced
-as two parallel lines (two edges), so hair counts on such frames run high;
-sharpness thresholds still pass some soft frames (the frames overlap too much
-to retune safely; the microscope view's focus meter and burst capture
-address blur at capture instead).
+### Engine 1.2 (2026-12-12, same frames)
+
+Three faults found by looking at every overlay, each now with synthetic
+tests (`tests/hair-ai-microscope.test.ts`, "engine 1.2"):
+
+- **Grey hairs traced as two thin hairs** (their two dark edges). That
+  inflated the hair count, the thin share and the thickness spread — the
+  signal for miniaturisation. On one frame of grey hairs, side-by-side trace
+  pairs went from 43 to 23.
+- **Blurred frames passing the focus check.** The light's glints stay sharp
+  when the picture is blurred, and the old measure (steepest changes
+  anywhere) counted them: 8 plainly blurred frames passed. Focus is now
+  judged on the hairs' edges. On all 300 scalp frames it agrees with the old
+  measure in general (correlation 0.91) but sets the blurred ones apart;
+  thresholds were set by eye on contact sheets of frames sorted by it. The
+  microscope view's live focus meter now uses a glint-free measure too
+  (`lib/hair/scope-meter.ts`), so its green bar no longer lights on frames
+  the engine would refuse as blurred.
+- **Crossings on hair lying flat counted as follicular units.** 30–50
+  "units" per frame where no exit point is visible, changing by up to 2×
+  when the same view moved 6 px.
+
+| On the 17 frames both accept | 1.1 | 1.2 |
+|---|---|---|
+| Visible hair count, median | 82 | 70 |
+| Median shaft width (px) | 6.9 | 8.7 (grey hairs measured at their full width) |
+| Thin share, median | 46% | 39% |
+| Follicular units, median | 17 | 5 |
+| Openings without hair, median | 9 | 5 |
+| Frames accepted (of 35) | 19 | 17 (newly refused as blurred: one plainly blurred scalp frame and one ruler frame) |
+| Time per 640 × 480 frame, median | 0.85 s | 0.92 s (2048 px: 6.7–7.8 s; limit 30 s) |
+
+**Steadiness.** 24 sharp frames, each also flipped, turned 90°, shifted
+6 px and dimmed 10%: the same view should give the same answer. Change in
+follicular units: median 3 → 1, worst 10% 8 → 3 (absolute). Hair count,
+width and thin share move as much as in 1.1 (median 3–8% relative). The
+frames themselves could not be used for this: at 4 frames a second the hand
+moved the view between nearly every pair.
+
+Still open: the microscope's default light makes skin almost white, so scale
+and redness are withheld on about half of the frames until the light is
+turned down; and none of this is measured against annotations.
 
 ## Limitations (shown with every result)
 
@@ -130,11 +184,13 @@ address blur at capture instead).
   annotations, on real frames from one microscope and one scalp (above). It
   has **not** been measured against doctor annotations.
 - Light, grey, white and very fine hairs, heavy overlap, hairs entering or
-  leaving the frame, and gel or styling residue can be miscounted.
+  leaving the frame, and gel or styling residue can be miscounted (grey and
+  white hairs under a ring light are read better since 1.2, not perfectly).
 - Colour values depend on the device's light and white balance; compare only
   images from the same device and settings.
 - Quality thresholds were tuned on synthetic images and, for glare,
-  resolution and scalp visibility, on one microscope's frames.
+  resolution, scalp visibility and hair-edge focus, on one microscope's
+  frames.
 
 ## Before clinical reliance (Work Queue)
 

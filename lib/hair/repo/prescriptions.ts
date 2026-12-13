@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { audit } from '../audit';
 import type { Account } from '../auth';
 import { query, queryOne, transaction } from '../db';
-import { badRequest, conflict, notFound } from '../http';
+import { badRequest, conflict, HairHttpError, notFound } from '../http';
+import { canWritePrescriptions, checkCode, contentHash, latestSignature, pngDataUrl } from '../rosheta';
 import { text, oneOf } from '../validate';
 import { uuid } from '../tokens';
 import { getAssessment } from './assessments';
@@ -14,7 +15,9 @@ import { getLivePatient } from './patients';
  * "prescriptions" table (Rosheta), so it shows in the doctor's Rosheta list
  * and opens at rosheta.drmahermahmoud.com/p/<token> like any other.
  * Rosheta's limits are kept: 10 lines, name ≤120, directions ≤240,
- * diagnosis ≤200, notes ≤400.
+ * diagnosis ≤200, notes ≤400. Approving follows Rosheta's rules too
+ * (ADR-022): only its writer accounts may, and the row is e-signed with
+ * Dr. Maher's signature exactly as Rosheta signs (lib/hair/rosheta.ts).
  */
 
 export interface RxItem {
@@ -37,7 +40,8 @@ export function readItems(value: unknown): RxItem[] {
       dosage: text(r.dosage, 'dosage', 60) ?? '',
       frequency: text(r.frequency, 'frequency', 60) ?? '',
       duration: text(r.duration, 'duration', 60) ?? '',
-      instructions: text(r.instructions, 'instructions', 120) ?? '',
+      // Up to Rosheta's whole "directions" line: the pop-up puts all of it here.
+      instructions: text(r.instructions, 'instructions', 240) ?? '',
     };
     if (!item.name && !item.dosage && !item.frequency && !item.duration && !item.instructions) continue;
     if (!item.name) throw badRequest('Each line needs a medicine name.');
@@ -189,10 +193,33 @@ export async function approvePrescription(doctor: { email: string; account: Acco
   const rx = await getRx(id);
   if (rx.status !== 'draft') throw conflict('This prescription is already approved or revoked.');
   if (!rx.items.length && !rx.notes) throw badRequest('Add at least one medicine or a note.');
+  if (!canWritePrescriptions(doctor.account)) {
+    throw new HairHttpError(403, 'not_prescriber', 'Only Dr. Maher’s prescription accounts can sign a prescription. Save it as a draft for him to sign.');
+  }
+  const signature = await latestSignature();
+  if (!signature) throw conflict('Dr. Maher has not drawn his e-signature on Rosheta yet, so prescriptions cannot be signed.', 'signature_required');
   const patient = await getLivePatient(rx.patient_id);
   const token = randomBytes(24).toString('base64url');
   const roshetaId = cuidLike();
-  const authorName = doctor.account.name || rx.doctor_name;
+  const authorName = (doctor.account.name || rx.doctor_name).slice(0, 80);
+  const patientName = patient.name.slice(0, 80);
+  const patientAge = ageFrom(patient.birth_year);
+  const items = rx.items.map((item) => ({ name: item.name, directions: directions(item, rx.language) }));
+  // Signed now, over exactly what is stored (Rosheta re-checks it on every open).
+  const signedAt = new Date();
+  const hash = contentHash({
+    token,
+    authorName,
+    patientName,
+    patientAge,
+    diagnosis: rx.diagnosis,
+    items,
+    notes: rx.notes,
+    textSize: 'normal',
+    scanSha256: null,
+    signatureId: signature.id,
+    signedAt: signedAt.toISOString(),
+  });
 
   await transaction(async (tx) => {
     const locked = (await tx.query<{ status: string }>('SELECT status FROM hair_prescriptions WHERE id = $1 FOR UPDATE', [id])).rows[0];
@@ -202,21 +229,25 @@ export async function approvePrescription(doctor: { email: string; account: Acco
       ? (await tx.query<{ id: string }>('SELECT id FROM "Patient" WHERE id = $1', [patient.account_id])).rows[0]?.id ?? null
       : null;
     await tx.query(
-      `INSERT INTO prescriptions (id, token, author_id, author_name, patient_id, patient_name, patient_age, diagnosis, items, notes, phone, country_code)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      `INSERT INTO prescriptions (id, token, author_id, author_name, patient_id, patient_name, patient_age, diagnosis, items, notes, phone, country_code,
+                                  signature_id, signed_at, content_hash, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$14)`,
       [
         roshetaId,
         token,
         doctor.account.id,
-        authorName.slice(0, 80),
+        authorName,
         accountId,
-        patient.name.slice(0, 80),
-        ageFrom(patient.birth_year),
+        patientName,
+        patientAge,
         rx.diagnosis,
-        JSON.stringify(rx.items.map((item) => ({ name: item.name, directions: directions(item, rx.language) }))),
+        JSON.stringify(items),
         rx.notes,
         patient.phone,
         patient.country_code,
+        signature.id,
+        signedAt,
+        hash,
       ],
     );
     await tx.query(
@@ -238,4 +269,82 @@ export async function revokePrescription(actor: string, id: string) {
     await audit({ actor, action: 'prescription.revoke', entity: 'prescription', entityId: id, patientId: rx.patient_id }, tx);
   });
   return rxDTO(await getRx(id));
+}
+
+/** What the Rosheta sheet shows for a signed prescription (patient report, the doctor's preview). */
+export interface RoshetaSheet {
+  patientName: string;
+  patientAge: string | null;
+  diagnosis: string | null;
+  items: { name: string; directions: string }[];
+  notes: string | null;
+  createdAt: string;
+  signature: { dataUrl: string | null; signedAt: string; checkCode: string | null } | null;
+}
+
+/** Sheets of Rosheta rows by their id, read back from Rosheta itself (so it is exactly what was signed). */
+export async function roshetaSheets(roshetaIds: string[]): Promise<Map<string, RoshetaSheet>> {
+  const out = new Map<string, RoshetaSheet>();
+  if (!roshetaIds.length) return out;
+  const rows = await query<{
+    id: string;
+    patient_name: string;
+    patient_age: string | null;
+    diagnosis: string | null;
+    items: { name?: unknown; directions?: unknown }[] | null;
+    notes: string | null;
+    created_at: Date;
+    signed_at: Date | null;
+    content_hash: string | null;
+    image: Buffer | null;
+  }>(
+    `SELECT p.id, p.patient_name, p.patient_age, p.diagnosis, p.items, p.notes, p.created_at, p.signed_at, p.content_hash, s.image
+       FROM prescriptions p LEFT JOIN rosheta_signatures s ON s.id = p.signature_id
+      WHERE p.id = ANY($1) AND p.revoked_at IS NULL`,
+    [roshetaIds],
+  );
+  for (const r of rows) {
+    out.set(r.id, {
+      patientName: r.patient_name,
+      patientAge: r.patient_age,
+      diagnosis: r.diagnosis,
+      items: (Array.isArray(r.items) ? r.items : [])
+        .filter((i) => typeof i?.name === 'string' && i.name)
+        .map((i) => ({ name: String(i.name), directions: typeof i.directions === 'string' ? i.directions : '' })),
+      notes: r.notes,
+      createdAt: r.created_at.toISOString(),
+      signature: r.signed_at
+        ? { dataUrl: r.image ? pngDataUrl(r.image) : null, signedAt: r.signed_at.toISOString(), checkCode: checkCode(r.content_hash) }
+        : null,
+    });
+  }
+  return out;
+}
+
+/** For the pop-up: may this account sign, and Dr. Maher's signature to show on the preview. */
+export async function signingStatus(account: Account) {
+  const signature = await latestSignature();
+  return { canSign: canWritePrescriptions(account), signature: signature ? pngDataUrl(signature.image) : null };
+}
+
+/**
+ * Medicine names the clinic has prescribed before (Rosheta and hair), with
+ * the directions last used, for the pop-up's suggestions as you type.
+ * Word-start matching, like Rosheta's.
+ */
+export async function medicineSuggestions(q: string) {
+  const term = q.trim().toLowerCase().replace(/[%_\\]/g, '');
+  if (term.length < 2) return [];
+  const rows = await query<{ name: string; directions: string }>(
+    `SELECT DISTINCT ON (lower(name)) name, directions FROM (
+        SELECT item->>'name' AS name, coalesce(item->>'directions', '') AS directions, p.created_at
+          FROM prescriptions p CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(p.items::jsonb) = 'array' THEN p.items::jsonb ELSE '[]'::jsonb END) item
+         WHERE p.revoked_at IS NULL AND p.created_at > now() - interval '3 years'
+     ) m
+     WHERE name IS NOT NULL AND name <> '' AND (lower(name) LIKE $1 || '%' OR lower(name) LIKE '% ' || $1 || '%')
+     ORDER BY lower(name), created_at DESC
+     LIMIT 8`,
+    [term],
+  );
+  return rows.map((r) => ({ name: r.name.slice(0, 120), directions: r.directions.slice(0, 240) }));
 }

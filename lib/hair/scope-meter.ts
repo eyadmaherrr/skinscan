@@ -12,8 +12,18 @@
  *   not reported;
  * - scalp share < 0.05 matched the engine's scalp-visibility fail or warn
  *   (hair lying flat over the scalp).
+ *
+ * Focus (engine 1.2): measured on a 320 × 240 copy with the light's glints
+ * removed first (they stay sharp in a blurred frame) and divided by the
+ * picture's contrast. On the 300 scalp frames, none of the 144 frames at
+ * ≥ 0.15 was refused as blurred by the engine's hair-edge focus check, while
+ * 36 of the 191 frames above the old floor (Laplacian variance 800 on
+ * 160 × 120) were.
  */
 
+/** Size of the copy the view measures (focus); the hints use half of it. */
+export const FRAME_W = 320;
+export const FRAME_H = 240;
 export const METER_W = 160;
 export const METER_H = 120;
 /** Skin brighter than this: turn the light down. */
@@ -22,11 +32,11 @@ export const SKIN_TOO_BRIGHT = 225;
 export const SKIN_TOO_DARK = 110;
 /** Less smooth skin than this share of the view: part the hair. */
 export const SCALP_TOO_LITTLE = 0.05;
-/** Below this the frame is out of focus whatever the peak (Laplacian variance on 160 × 120). */
-export const FOCUS_FLOOR = 800;
+/** Below this the frame is out of focus whatever the peak (glintFreeFocus on 320 × 240). */
+export const FOCUS_FLOOR = 0.15;
 
 export interface FrameMeasure {
-  /** Laplacian variance: higher is sharper. Depends on content, so compare with the recent peak. */
+  /** glintFreeFocus: higher is sharper. Still depends on content, so also compare with the recent peak. */
   focus: number;
   /** Median luma of smooth, light pixels (bare skin), or null when too few. */
   skin: number | null;
@@ -56,8 +66,67 @@ export function laplacianVariance(g: Float32Array, w: number, h: number): number
   return n ? s2 / n - (s / n) ** 2 : 0;
 }
 
-export function measureFrame(rgba: Uint8ClampedArray | Uint8Array, w: number, h: number): FrameMeasure {
-  const g = grayFromRgba(rgba, w, h);
+/** 3 × 3 grey opening (minimum, then maximum): removes bright specks under 3 px — the light's glints. */
+function openGray(g: Float32Array, w: number, h: number): Float32Array {
+  const pass = (src: Float32Array, takeMax: boolean) => {
+    const out = new Float32Array(src.length);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let v = src[y * w + x];
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            const u = src[yy * w + xx];
+            if (takeMax ? u > v : u < v) v = u;
+          }
+        }
+        out[y * w + x] = v;
+      }
+    }
+    return out;
+  };
+  return pass(pass(g, false), true);
+}
+
+/**
+ * Focus that the light's glints can't fake: Laplacian variance of the frame
+ * with glints removed, divided by the frame's brightness variance (so the
+ * light level and hair colour cancel out).
+ */
+export function glintFreeFocus(g: Float32Array, w: number, h: number): number {
+  let s = 0;
+  let s2 = 0;
+  for (let i = 0; i < g.length; i++) {
+    s += g[i];
+    s2 += g[i] * g[i];
+  }
+  const variance = s2 / g.length - (s / g.length) ** 2;
+  return variance > 1 ? laplacianVariance(openGray(g, w, h), w, h) / variance : 0;
+}
+
+/** Box-averaged copy `f` times smaller in each direction. */
+function shrink(g: Float32Array, w: number, h: number, f: number): { g: Float32Array; w: number; h: number } {
+  if (f <= 1) return { g, w, h };
+  const sw = Math.floor(w / f);
+  const sh = Math.floor(h / f);
+  const out = new Float32Array(sw * sh);
+  for (let y = 0; y < sh; y++)
+    for (let x = 0; x < sw; x++) {
+      let acc = 0;
+      for (let dy = 0; dy < f; dy++) for (let dx = 0; dx < f; dx++) acc += g[(y * f + dy) * w + x * f + dx];
+      out[y * sw + x] = acc / (f * f);
+    }
+  return { g: out, w: sw, h: sh };
+}
+
+/** Focus on the frame as given (draw it at FRAME_W × FRAME_H); hints on a METER_W-wide copy of it. */
+export function measureFrame(rgba: Uint8ClampedArray | Uint8Array, fw: number, fh: number): FrameMeasure {
+  const full = grayFromRgba(rgba, fw, fh);
+  const focus = glintFreeFocus(full, fw, fh);
+  const { g, w, h } = shrink(full, fw, fh, Math.max(1, Math.round(fw / METER_W)));
   const sorted = Float32Array.from(g).sort();
   const p30 = sorted[Math.floor(sorted.length * 0.3)] ?? 0;
   const skinValues: number[] = [];
@@ -80,7 +149,7 @@ export function measureFrame(rgba: Uint8ClampedArray | Uint8Array, w: number, h:
   }
   skinValues.sort((a, b) => a - b);
   return {
-    focus: laplacianVariance(g, w, h),
+    focus,
     skin: skinValues.length >= 50 ? skinValues[skinValues.length >> 1] : null,
     scalp: inner ? skinValues.length / inner : 0,
   };

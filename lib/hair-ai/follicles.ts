@@ -144,12 +144,25 @@ function discVsRing(rgb: Uint8Array, w: number, h: number, cx: number, cy: numbe
  * kink along it. An opening is wider than the hair leaving it (a hair tip
  * measures ~0.75× the shaft width); a blob on a hair and not clearly wider
  * than it (1.15×) is the hair itself.
+ *
+ * On a grey hair (rebuilt from its two edges) a looser rule applies away
+ * from its ends: its light, grainy middle is full of dark specks, so a spot
+ * mostly over it (centre within half its radius of the shaft's edge, up to
+ * twice the shaft's width) is a speck on the hair, not a follicle. Only grey
+ * hairs: these traces come before the openings are known, so two dark hairs
+ * leaving one opening in opposite directions can look like one hair running
+ * through it — and that opening must stay.
  */
 export function rejectHairBlobs(openings: Opening[], hairs: Hair[], distanceToHair: (p: { x: number; y: number }, h: Hair) => number): Opening[] {
   return openings.filter((o) => {
     for (const hair of hairs) {
       if (hair.width === null) continue;
-      if (distanceToHair(o, hair) <= hair.width / 2 + 1 && o.r * 2 < hair.width * 1.15) return false;
+      const d = distanceToHair(o, hair);
+      if (d <= hair.width / 2 + 1 && o.r * 2 < hair.width * 1.15) return false;
+      if (!hair.pale) continue;
+      const clear = 2 * hair.width + o.r;
+      const midShaft = hair.ends.every((e) => Math.hypot(e.x - o.x, e.y - o.y) >= clear);
+      if (midShaft && d <= hair.width / 2 + 0.5 * o.r && o.r * 2 < hair.width * 2) return false;
     }
     return true;
   });
@@ -162,8 +175,8 @@ export function rejectHairBlobs(openings: Opening[], hairs: Hair[], distanceToHa
  * between reflections look like round spots; their ring is mostly hair.
  * Measured: the three hairs leaving a unit cover about a quarter of its ring;
  * spots found on hair lying flat in the 2026-12-12 microscope frames, over
- * 60%. The bar is 50%. With scalpLike given, at least 35% of a ring further
- * out must also look like bare skin.
+ * 60%. The bar is 50%. With scalpLike given, the spot must also sit on bare
+ * scalp (scalpAround).
  */
 export function rejectSpotsInHair(
   openings: Opening[],
@@ -172,51 +185,85 @@ export function rejectSpotsInHair(
   h: number,
   scalpLike: Uint8Array | null = null,
 ): Opening[] {
-  // Pixels beside a traced hair are textured because of the hair's edge; they
-  // say nothing about whether the rest of the ring is skin.
-  const nearHair = scalpLike ? dilate(hairMask, w, h, Math.max(2, Math.round(Math.min(w, h) / 80))) : hairMask;
-  const ringShare = (o: Opening, inner: number, outer: number, mask: Uint8Array, skip: Uint8Array | null) => {
-    let total = 0;
-    let on = 0;
-    for (let y = Math.floor(o.y - outer); y <= Math.ceil(o.y + outer); y++) {
-      if (y < 0 || y >= h) continue;
-      for (let x = Math.floor(o.x - outer); x <= Math.ceil(o.x + outer); x++) {
-        if (x < 0 || x >= w) continue;
-        const d = Math.hypot(x - o.x, y - o.y);
-        const i = y * w + x;
-        if (d < inner || d > outer || (skip && skip[i])) continue;
-        total++;
-        on += mask[i];
-      }
-    }
-    return total < 8 ? null : on / total;
-  };
+  const around = scalpLike ? scalpAround(hairMask, scalpLike, w, h) : null;
   return openings.filter((o) => {
-    const hair = ringShare(o, o.r * 1.4, Math.max(o.r * 2.2, o.r + 3), hairMask, null);
+    const hair = ringShare(o.x, o.y, o.r * 1.4, Math.max(o.r * 2.2, o.r + 3), hairMask, null, w, h);
     if (hair !== null && hair > 0.5) return false;
-    // Shiny hair lying flat is often missing from the hair mask, so also ask
-    // that the ring around the spot, away from traced hairs, looks like skin
-    // (smooth). The ring is taken a little further out so the spot's own
-    // edge does not count as texture.
-    if (scalpLike) {
-      const skin = ringShare(o, o.r * 2, Math.max(o.r * 3.2, o.r + 6), scalpLike, nearHair);
-      if (skin !== null && skin < 0.35) return false;
-    }
-    return true;
+    // The ring is taken a little further out so the spot's own edge does not
+    // count as texture.
+    return !around || around(o.x, o.y, o.r * 2, Math.max(o.r * 3.2, o.r + 6));
   });
 }
 
-export function groupUnits(hairs: Hair[], fans: Fan[], openings: Opening[], medianWidth: number): Unit[] {
+/** Share of a ring's pixels that are set in `mask`, leaving out `skip`; null with fewer than 8. */
+function ringShare(cx: number, cy: number, inner: number, outer: number, mask: Uint8Array, skip: Uint8Array | null, w: number, h: number) {
+  let total = 0;
+  let on = 0;
+  for (let y = Math.floor(cy - outer); y <= Math.ceil(cy + outer); y++) {
+    if (y < 0 || y >= h) continue;
+    for (let x = Math.floor(cx - outer); x <= Math.ceil(cx + outer); x++) {
+      if (x < 0 || x >= w) continue;
+      const d = Math.hypot(x - cx, y - cy);
+      const i = y * w + x;
+      if (d < inner || d > outer || (skip && skip[i])) continue;
+      total++;
+      on += mask[i];
+    }
+  }
+  return total < 8 ? null : on / total;
+}
+
+/**
+ * Whether a point is on bare scalp: hairs grow out of skin, so an opening or
+ * a unit needs skin around it. Asks that a ring around the point, away from
+ * traced hairs, looks like skin (smooth) — at least 35% of it — and that some
+ * of the ring (15%) is away from traced hairs at all. That second test is
+ * new in engine 1.2: on hair lying flat every ring pixel is beside a hair,
+ * the skin share could not be measured, and the crossings there were counted
+ * as openings and units (the counts then jumped by up to 2× when the same
+ * view moved 6 px).
+ */
+export function scalpAround(hairMask: Uint8Array, scalpLike: Uint8Array, w: number, h: number) {
+  // Pixels beside a traced hair are textured because of the hair's edge; they
+  // say nothing about whether the rest of the ring is skin.
+  const nearHair = dilate(hairMask, w, h, Math.max(2, Math.round(Math.min(w, h) / 80)));
+  const ones = new Uint8Array(w * h).fill(1);
+  return (x: number, y: number, inner: number, outer: number): boolean => {
+    const free = ringShare(x, y, inner, outer, ones, null, w, h) === null ? null : 1 - (ringShare(x, y, inner, outer, nearHair, null, w, h) ?? 0);
+    if (free !== null && free < 0.15) return false;
+    const skin = ringShare(x, y, inner, outer, scalpLike, nearHair, w, h);
+    return skin === null || skin >= 0.35;
+  };
+}
+
+/**
+ * A trace that stops at the edge of the picture (or of the optical field) has
+ * not ended there: the hair goes on out of view. Such ends say nothing about
+ * where the hair grows from.
+ */
+export type CutEnd = (p: { x: number; y: number }) => boolean;
+
+/** Whether a unit centred at (x, y) sits on bare scalp (scalpAround with a ring of r–2r). */
+export type OnScalp = (x: number, y: number, r: number) => boolean;
+
+export function groupUnits(
+  hairs: Hair[],
+  fans: Fan[],
+  openings: Opening[],
+  medianWidth: number,
+  isCut: CutEnd = () => false,
+  onScalp: OnScalp = () => true,
+): Unit[] {
   const r = Math.max(6, medianWidth * 1.5);
   const units: Unit[] = [];
   const assigned = new Set<number>();
   const endsNear = (hair: Hair, x: number, y: number, radius: number) =>
-    hair.ends.some((e) => Math.hypot(e.x - x, e.y - y) <= radius);
+    hair.ends.some((e) => !isCut(e) && Math.hypot(e.x - x, e.y - y) <= radius);
 
   // 1. Junctions hairs fan out from (only hairs that END there, so crossings don't count).
   for (const fan of fans) {
     const ids = fan.hairIds.filter((id) => !assigned.has(id) && endsNear(hairs[id], fan.x, fan.y, r * 1.5));
-    if (ids.length < 2) continue;
+    if (ids.length < 2 || !onScalp(fan.x, fan.y, r)) continue;
     ids.forEach((id) => assigned.add(id));
     const onOpening = openings.some((o) => o.type === 'dark' && Math.hypot(o.x - fan.x, o.y - fan.y) <= o.r + r);
     units.push({ x: fan.x, y: fan.y, r, hairIds: ids, basis: 'fan', confidence: onOpening ? 0.55 : 0.45 });
@@ -237,12 +284,13 @@ export function groupUnits(hairs: Hair[], fans: Fan[], openings: Opening[], medi
   for (let i = 0; i < free.length; i++) {
     if (assigned.has(free[i].id)) continue;
     for (const end of free[i].ends) {
+      if (isCut(end)) continue;
       const ids = [free[i].id];
       for (let j = 0; j < free.length; j++) {
         if (j === i || assigned.has(free[j].id)) continue;
         if (endsNear(free[j], end.x, end.y, r)) ids.push(free[j].id);
       }
-      if (ids.length >= 2) {
+      if (ids.length >= 2 && onScalp(end.x, end.y, r)) {
         ids.forEach((id) => assigned.add(id));
         units.push({ x: end.x, y: end.y, r, hairIds: ids, basis: 'ends', confidence: 0.35 });
         break;
@@ -254,6 +302,8 @@ export function groupUnits(hairs: Hair[], fans: Fan[], openings: Opening[], medi
 
 /** Openings without any hair end near them (look empty in this image). */
 export function emptyOpenings(openings: Opening[], hairs: Hair[], units: Unit[], medianWidth: number): Opening[] {
+  // (Ends at the frame edge are not excluded here: an opening near the edge
+  // with a hair end at it is given the benefit of the doubt.)
   const r = Math.max(6, medianWidth * 1.5);
   return openings.filter(
     (o) =>

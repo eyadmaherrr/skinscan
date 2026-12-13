@@ -1,7 +1,7 @@
 import { badRequest, json, readJson, withStaff } from '@/lib/hair/http';
 import { enforceLimit } from '@/lib/hair/limits';
 import { normalizePhone } from '@/lib/hair/phone';
-import { createPatient, patientDTO, searchPatients } from '@/lib/hair/repo/patients';
+import { createPatient, patientDTO, searchAccounts, searchPatients } from '@/lib/hair/repo/patients';
 import { int, oneOf, text } from '@/lib/hair/validate';
 
 export const runtime = 'nodejs';
@@ -9,8 +9,12 @@ export const runtime = 'nodejs';
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
     await enforceLimit('search', staff.email);
-    const q = text(new URL(request.url).searchParams.get('q'), 'search', 100) ?? '';
-    return json({ patients: await searchPatients(q) });
+    const url = new URL(request.url);
+    const q = text(url.searchParams.get('q'), 'search', 100) ?? '';
+    // New report also searches clinic accounts without a hair record, as the admin's patient list does.
+    const withAccounts = url.searchParams.get('accounts') === '1';
+    const [patients, accounts] = await Promise.all([searchPatients(q), withAccounts ? searchAccounts(q) : Promise.resolve([])]);
+    return json({ patients, accounts });
   });
 }
 

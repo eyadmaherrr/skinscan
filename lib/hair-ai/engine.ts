@@ -1,8 +1,8 @@
-import { detectOpenings, emptyOpenings, groupUnits, rejectHairBlobs, rejectSpotsInHair } from './follicles';
+import { detectOpenings, emptyOpenings, groupUnits, rejectHairBlobs, rejectSpotsInHair, scalpAround } from './follicles';
 import { assessQuality, scalpLikeMask, opticalField } from './quality';
-import { luma, median } from './raster';
+import { dilate, luma, median } from './raster';
 import { analyseScalp } from './scalp';
-import { distanceToPolyline, segmentShafts, traceShafts, type Hair } from './shafts';
+import { distanceToPolyline, edgeSharpness, segmentShafts, traceShafts, type Hair } from './shafts';
 import {
   WITHHOLD_BELOW,
   type Bilingual,
@@ -15,15 +15,17 @@ import {
 } from './types';
 
 /**
- * Dr Maher Hair Vision 1.1 (1.0 was the first; 1.1 is tuned on real USB
- * microscope frames, docs/HAIR_AI.md). Deterministic image
+ * Dr Maher Hair Vision 1.2 (1.0 was the first; 1.1 is tuned on real USB
+ * microscope frames; 1.2 reads grey hairs as one hair, judges focus on the
+ * hairs' own edges and counts exit points only on bare scalp;
+ * docs/HAIR_AI.md). Deterministic image
  * analysis, no trained model (no commercially usable, validated trichoscopy
  * model was found; docs/HAIR_AI.md). Replaceable: anything implementing
  * HairAnalysisEngine can take its place (lib/hair-ai/index.ts).
  */
 
 export const ENGINE_ID = 'drmaher-hair-cv';
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';
 const ANALYSIS_SIDE = 1600;
 
 export const hairCvEngine: HairAnalysisEngine = {
@@ -55,6 +57,7 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
   const firstPass = traceShafts(l, seg);
   const firstWidths = firstPass.hairs.map((hh) => hh.width).filter((v): v is number => v !== null);
   const widthHint = firstWidths.length >= 3 ? median(firstWidths) : null;
+  const smoothSkin = scalpLikeMask(l, field.mask, 10, 0);
   const openings = rejectSpotsInHair(
     rejectHairBlobs(detectOpenings(l, rgb, field.mask, widthHint), firstPass.hairs, (p, hair) =>
       distanceToPolyline(p, hair.points),
@@ -62,7 +65,7 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     seg.mask,
     width,
     height,
-    scalpLikeMask(l, field.mask, 10, 0),
+    smoothSkin,
   );
   checkTime();
   const darkOpenings = openings.filter((o) => o.type === 'dark');
@@ -75,6 +78,7 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     processedMinSide: Math.min(input.width, input.height),
     // In the stored image's pixels (the analysis copy may be smaller).
     medianShaftWidthPx: tracedWidths.length >= 3 ? median(tracedWidths) / factor : null,
+    edgeSharpness: edgeSharpness(seg.toned, shafts.hairs),
   });
 
   const scaleInfo = {
@@ -133,7 +137,20 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     }
 
     // --- Openings and units ----------------------------------------------
-    const units = groupUnits(hairs, shafts.fans, openings, medianWidth);
+    // Ends within a hair's width of the picture or field edge were cut by it.
+    const edgeBand = Math.max(3, Math.round(medianWidth));
+    const outside = new Uint8Array(width * height);
+    for (let i = 0; i < outside.length; i++) outside[i] = field.mask[i] ? 0 : 1;
+    const nearOutside = dilate(outside, width, height, edgeBand);
+    const isCut = (p: { x: number; y: number }) => {
+      const x = Math.round(p.x);
+      const y = Math.round(p.y);
+      if (x < edgeBand || y < edgeBand || x >= width - edgeBand || y >= height - edgeBand) return true;
+      return nearOutside[y * width + x] === 1;
+    };
+    // Hairs grow out of skin: a fan or a meeting of ends on hair lying flat is a crossing.
+    const around = scalpAround(shafts.mask, smoothSkin, width, height);
+    const units = groupUnits(hairs, shafts.fans, openings, medianWidth, isCut, (x, y, r) => around(x, y, r, 2 * r));
     const empty = emptyOpenings(openings, hairs, units, medianWidth);
     const emptySet = new Set(empty);
     openings.forEach((o, i) => {

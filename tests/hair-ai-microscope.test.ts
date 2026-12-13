@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { synthImage } from './helpers/hair-synthetic';
+import { rng, synthImage } from './helpers/hair-synthetic';
 import { hairCvEngine } from '@/lib/hair-ai/engine';
-import { rejectSpotsInHair, type Opening } from '@/lib/hair-ai/follicles';
-import { assessQuality, opticalField, scalpShare } from '@/lib/hair-ai/quality';
-import { grayOpen, luma, type Gray } from '@/lib/hair-ai/raster';
-import { bridgeGaps, detectShafts, type Hair } from '@/lib/hair-ai/shafts';
+import { groupUnits, rejectHairBlobs, rejectSpotsInHair, scalpAround, type Opening } from '@/lib/hair-ai/follicles';
+import { assessQuality, opticalField, scalpShare, EDGE_PASS, EDGE_WARN } from '@/lib/hair-ai/quality';
+import { blur, grayOpen, luma, type Gray } from '@/lib/hair-ai/raster';
+import {
+  bridgeGaps,
+  detectShafts,
+  distanceToPolyline,
+  edgeSharpness,
+  joinParallelTraces,
+  segmentShafts,
+  traceShafts,
+  type Hair,
+} from '@/lib/hair-ai/shafts';
 import type { HairAnalysisResult } from '@/lib/hair-ai/types';
 
 /**
@@ -206,5 +215,222 @@ describe('grey opening', () => {
     const o = grayOpen(g, 1);
     assert.equal(o.data[5 * 40 + 5], 50);
     assert.equal(o.data[5 * 40 + 25], 220);
+  });
+});
+
+/** Paints an anti-aliased band whose colour may vary per pixel. */
+function paintBand(
+  rgb: Uint8Array,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  width: number,
+  color: () => [number, number, number],
+) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len2 = dx * dx + dy * dy;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / len2));
+      const d = Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy));
+      const cov = Math.min(1, Math.max(0, width / 2 - d + 0.5));
+      if (!cov) continue;
+      const c = color();
+      const i = (y * W + x) * 3;
+      for (let k = 0; k < 3; k++) rgb[i + k] = Math.round(rgb[i + k] * (1 - cov) + c[k] * cov);
+    }
+  }
+}
+
+/**
+ * A grey (silver) hair as the ring-lit microscope shows it: a light, grainy
+ * middle darker than skin, with a thin dark line along each edge.
+ */
+function greyHair(rgb: Uint8Array, x0: number, y0: number, x1: number, y1: number, width: number) {
+  const r = rng(3);
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const nx = -(y1 - y0) / len;
+  const ny = (x1 - x0) / len;
+  paintBand(rgb, x0, y0, x1, y1, width, () => {
+    const g = 150 + (r() - 0.5) * 90;
+    return [g, g - 2, g + 4];
+  });
+  for (const side of [-1, 1]) {
+    const o = side * (width / 2 - 1);
+    paintBand(rgb, x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, 2, () => [78, 70, 72]);
+  }
+}
+
+const straight = (id: number, x0: number, x1: number, y: number, width: number | null, y1 = y): Hair => {
+  const points = [
+    { x: x0, y },
+    { x: (x0 + x1) / 2, y: (y + y1) / 2 },
+    { x: x1, y: y1 },
+  ];
+  return {
+    id,
+    points,
+    length: Math.hypot(x1 - x0, y1 - y),
+    width,
+    widthSpread: 0.2,
+    contrast: 40,
+    ends: [points[0], points[2]],
+    confidence: 0.6,
+  };
+};
+
+describe('microscope frames: grey hairs and doubled traces (engine 1.2)', () => {
+  it('reads a grey hair as one hair of its full width, not its two dark edges', () => {
+    const img = synthImage({ width: W, height: H, hairs: [] });
+    greyHair(img.rgb, 60, 140, 580, 320, 14);
+    const r = detectShafts(luma(img.rgb, W, H), ones);
+    assert.equal(r.hairs.length, 1, r.hairs.map((hh) => hh.width).join(','));
+    assert.ok(Math.abs((r.hairs[0].width ?? 0) - 14) <= 3, `width ${r.hairs[0].width}`);
+  });
+
+  it('keeps two thin hairs with skin between them as two hairs', () => {
+    const img = synthImage({
+      width: W,
+      height: H,
+      hairs: [
+        { x0: 60, y0: 140, x1: 580, y1: 320, width: 3 },
+        { x0: 60, y0: 154, x1: 580, y1: 334, width: 3 },
+      ],
+    });
+    const r = detectShafts(luma(img.rgb, W, H), ones);
+    assert.equal(r.hairs.length, 2);
+    for (const hh of r.hairs) assert.ok((hh.width ?? 0) <= 5, `width ${hh.width}`);
+  });
+
+  it('reads a grey hair lying against a dark hair as two hairs, the grey one at its own width', () => {
+    const img = synthImage({ width: W, height: H, hairs: [] });
+    greyHair(img.rgb, 60, 140, 580, 320, 14);
+    const len = Math.hypot(520, 180);
+    const o = 12; // dark hair centre: grey hair's half width + its own half width
+    paintBand(img.rgb, 60 - (180 / len) * o, 140 + (520 / len) * o, 580 - (180 / len) * o, 320 + (520 / len) * o, 10, () => [55, 38, 30]);
+    const r = detectShafts(luma(img.rgb, W, H), ones);
+    assert.equal(r.hairs.length, 2);
+    const widths = r.hairs.map((hh) => hh.width ?? 0).sort((a, b) => a - b);
+    assert.ok(widths[0] >= 9, `grey hair width ${widths[0]} (its edge alone would be ~2)`);
+  });
+
+  it('joins a loop of one dark hair around a crossing, but not a hair crossing it at a shallow angle', () => {
+    const l = { width: 400, height: 300, data: new Float32Array(400 * 300).fill(180) };
+    const mask = new Uint8Array(400 * 300);
+    const main = straight(0, 20, 380, 150, 10);
+    // Leaves the main trace, stays inside its 10 px band on one side, rejoins.
+    const loop: Hair = { ...straight(1, 100, 220, 150, 10), points: [{ x: 100, y: 151 }, { x: 130, y: 155 }, { x: 190, y: 155 }, { x: 220, y: 151 }] };
+    loop.ends = [loop.points[0], loop.points[3]];
+    loop.length = 125;
+    const joined = joinParallelTraces([main, loop], l, mask, null, 400, 300);
+    assert.equal(joined.hairs.length, 1);
+    assert.deepEqual(joined.remap, [0, 0]);
+    // A hair crossing at ~4°: inside the band only near the crossing, on both sides.
+    const crossing = straight(1, 100, 260, 144, 10, 156);
+    assert.equal(joinParallelTraces([main, crossing], l, mask, null, 400, 300).hairs.length, 2);
+  });
+
+  it('absorbs a short scrap lying inside a wider hair', () => {
+    const l = { width: 400, height: 300, data: new Float32Array(400 * 300).fill(180) };
+    const scrap: Hair = { ...straight(1, 150, 165, 153, null), points: [{ x: 150, y: 153 }, { x: 158, y: 147 }, { x: 165, y: 152 }] };
+    const joined = joinParallelTraces([straight(0, 20, 380, 150, 14), scrap], l, new Uint8Array(400 * 300), null, 400, 300);
+    assert.equal(joined.hairs.length, 1);
+    assert.equal(joined.hairs[0].width, 14);
+  });
+});
+
+describe('microscope frames: openings and units (engine 1.2)', () => {
+  const opening = (x: number, y: number, r: number): Opening => ({ x, y, r, type: 'dark', contrast: 30, confidence: 0.5 });
+
+  it('drops a speck over the middle of a grey hair, keeps a spot at the end it grows from', () => {
+    const grey = { ...straight(0, 50, 350, 150, 10), pale: true };
+    const mid = opening(200, 153, 6.5); // wider than the hair, but mid-shaft
+    const atEnd = opening(46, 150, 6.5); // where the hair starts
+    const near = (p: { x: number; y: number }, hh: Hair) => distanceToPolyline(p, hh.points);
+    assert.deepEqual(rejectHairBlobs([mid, atEnd], [grey], near), [atEnd]);
+    // On a dark trace the same spot may be an opening two hairs leave in opposite directions: kept.
+    assert.equal(rejectHairBlobs([mid], [straight(0, 50, 350, 150, 10)], near).length, 1);
+  });
+
+  it('does not group hairs whose traces stop together at the edge of the picture', () => {
+    const a = straight(0, 0, 200, 100, 8, 140);
+    const b = straight(1, 0, 200, 108, 8, 60);
+    const atEdge = (p: { x: number; y: number }) => p.x < 6;
+    assert.equal(groupUnits([a, b], [], [], 8, atEdge).length, 0);
+    // The same two ends inside the picture lie together: grouped.
+    assert.equal(groupUnits([a, b], [], [], 8).length, 1);
+  });
+});
+
+describe('microscope frames: focus on hair edges (engine 1.2)', () => {
+  const hairs = [
+    { x0: 40, y0: 60, x1: 600, y1: 140, width: 9 },
+    { x0: 60, y0: 420, x1: 580, y1: 300, width: 9 },
+    { x0: 320, y0: 20, x1: 290, y1: 460, width: 8 },
+    { x0: 120, y0: 30, x1: 200, y1: 470, width: 7 },
+  ];
+  const edgeOf = (l: Gray) => {
+    const seg = segmentShafts(l, ones);
+    return edgeSharpness(seg.toned, traceShafts(l, seg).hairs);
+  };
+  const sharpness = (l: Gray, edge: number | null) =>
+    assessQuality(l, opticalField(l), { hairCoverage: 0.1, processedMinSide: 480, medianShaftWidthPx: 9, edgeSharpness: edge }).checks.find(
+      (c) => c.key === 'sharpness',
+    )!;
+
+  it('scores sharp hairs as in focus and the same hairs blurred as out of focus', () => {
+    const l = luma(synthImage({ width: W, height: H, hairs }).rgb, W, H);
+    const sharpEdge = edgeOf(l);
+    const softEdge = edgeOf(blur(l, 3));
+    assert.ok(sharpEdge !== null && sharpEdge >= EDGE_PASS, `sharp ${sharpEdge}`);
+    assert.ok(softEdge !== null && softEdge < EDGE_WARN, `blurred ${softEdge}`);
+  });
+
+  it('is not fooled by the light\'s glints on a blurred frame', () => {
+    const soft = blur(luma(synthImage({ width: W, height: H, hairs }).rgb, W, H), 3);
+    const r = rng(11);
+    for (let k = 0; k < 400; k++) {
+      const x = 2 + Math.floor(r() * (W - 4));
+      const y = 2 + Math.floor(r() * (H - 4));
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) soft.data[(y + dy) * W + x + dx] = 255;
+    }
+    // The picture-wide measure sees the glints' steep edges and passes the frame…
+    assert.equal(sharpness(soft, null).status, 'pass');
+    // …the hairs' own edges show it is blurred.
+    assert.equal(sharpness(soft, edgeOf(soft)).status, 'fail');
+  });
+});
+
+describe('microscope frames: exit points need bare scalp (engine 1.2)', () => {
+  it('counts no opening or unit among hair lying flat, keeps one on bare skin', () => {
+    // Left half: hair lying flat (7 px hairs, 3 px gaps). Right half: bare skin with one hair.
+    const hairMask = new Uint8Array(W * H);
+    const smooth = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const hair = x < W / 2 ? y % 10 < 7 : Math.abs(y - 240) < 5;
+        hairMask[i] = hair ? 1 : 0;
+        smooth[i] = hair ? 0 : 1;
+      }
+    const around = scalpAround(hairMask, smooth, W, H);
+    assert.equal(around(160, 243, 12, 24), false);
+    assert.equal(around(480, 252, 12, 24), true);
+    const spots = [
+      { x: 160, y: 243, r: 5, type: 'dark' as const, contrast: 30, confidence: 0.5 },
+      { x: 480, y: 252, r: 5, type: 'dark' as const, contrast: 30, confidence: 0.5 },
+    ];
+    assert.deepEqual(
+      rejectSpotsInHair(spots, hairMask, W, H, smooth).map((o) => o.x),
+      [480],
+    );
+    // Two hair ends meeting on the mat are a crossing, not a unit.
+    const a = straight(0, 60, 160, 243, 8, 243);
+    const b = straight(1, 160, 260, 245, 8, 330);
+    const onScalp = (x: number, y: number, rr: number) => around(x, y, rr, 2 * rr);
+    assert.equal(groupUnits([a, b], [], [], 8, () => false, onScalp).length, 0);
+    assert.equal(groupUnits([a, b], [], [], 8).length, 1);
   });
 });

@@ -1,7 +1,7 @@
 import { audit } from '../audit';
 import { query, queryOne, transaction } from '../db';
 import { conflict, notFound } from '../http';
-import { maskPhone } from '../phone';
+import { accountPhoneToStored, maskPhone } from '../phone';
 import { uuid } from '../tokens';
 import { cairoToday } from '../validate';
 
@@ -73,6 +73,77 @@ export async function searchPatients(q: string, limit = 30) {
     [term.replace(/[%_\\]/g, ''), digits, limit],
   );
   return rows.map((r) => ({ ...patientDTO(r), lastAssessment: r.last_assessment }));
+}
+
+/** "a••••@gmail.com": enough to tell two accounts apart, not the whole address. */
+export function maskEmail(email: string | null | undefined): string {
+  if (!email || !email.includes('@')) return '';
+  const [user, domain] = email.split('@');
+  return `${user.slice(0, 1)}••••@${domain}`;
+}
+
+/**
+ * Clinic accounts (the website's patients, as in the admin's patient list)
+ * matching a name, phone or email, that have no hair record yet. Shown in
+ * New report next to the hair records so a patient who already has an
+ * account is picked, not added twice. Phone and email are masked.
+ */
+export async function searchAccounts(q: string, limit = 10) {
+  const term = q.trim();
+  if (term.length < 2) return [];
+  const digits = term.replace(/\D/g, '');
+  const rows = await query<{ id: string; name: string; phone: string; email: string; phoneVerified: boolean }>(
+    `SELECT a.id, a.name, a.phone, a.email, a."phoneVerified"
+       FROM "Patient" a
+      WHERE NOT EXISTS (SELECT 1 FROM hair_patients h WHERE h.account_id = a.id AND h.merged_into IS NULL)
+        AND (lower(a.name) LIKE '%' || lower($1) || '%'
+          OR ($2 <> '' AND length($2) >= 4 AND a.phone LIKE '%' || $2 || '%')
+          OR (position('@' in $1) > 0 AND lower(a.email) = lower($1))
+          OR (length($1) >= 3 AND lower(a.email) LIKE lower($1) || '%'))
+      ORDER BY a."createdAt" DESC LIMIT $3`,
+    [term.replace(/[%_\\]/g, ''), digits, limit],
+  );
+  return rows.map((r) => ({
+    accountId: r.id,
+    name: r.name,
+    phoneMasked: maskPhone(r.phone),
+    emailMasked: maskEmail(r.email),
+    phoneVerified: r.phoneVerified,
+  }));
+}
+
+/**
+ * New report: the doctor picked a clinic account that has no hair record.
+ * Makes the record from the account. It is linked to the account at once if
+ * the account's phone is verified; otherwise it keeps the phone and links
+ * itself when the patient verifies it (autoLinkAccount).
+ */
+export async function createFromAccount(actor: string, accountId: string) {
+  return transaction(async (tx) => {
+    const acc = (
+      await tx.query<{ id: string; name: string; phone: string; country_code: string | null; phoneVerified: boolean }>(
+        'SELECT id, name, phone, country_code, "phoneVerified" FROM "Patient" WHERE id = $1',
+        [accountId],
+      )
+    ).rows[0];
+    if (!acc) throw notFound();
+    const existing = (await tx.query<PatientRow>('SELECT * FROM hair_patients WHERE account_id = $1 AND merged_into IS NULL LIMIT 1', [acc.id])).rows[0];
+    if (existing) return existing;
+    const phone = acc.phone ? accountPhoneToStored(acc.phone, acc.country_code ?? 'EG') : null;
+    const id = uuid();
+    const row = (
+      await tx.query<PatientRow>(
+        `INSERT INTO hair_patients (id, account_id, name, phone, country_code, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+        [id, acc.phoneVerified ? acc.id : null, acc.name.slice(0, 120), phone, phone ? (acc.country_code ?? 'EG') : null, actor],
+      )
+    ).rows[0];
+    await audit(
+      { actor, action: 'patient.create', entity: 'patient', entityId: id, patientId: id, details: { fromAccount: true, linked: acc.phoneVerified } },
+      tx,
+    );
+    return row;
+  });
 }
 
 /**

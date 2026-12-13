@@ -1,5 +1,5 @@
 import { json, withAny } from '@/lib/hair/http';
-import { linkCandidates, patientIdsForAccount, publishedReports } from '@/lib/hair/repo/sharing';
+import { autoLinkAccount, linkCandidates, patientIdsForAccount, publishedReports } from '@/lib/hair/repo/sharing';
 
 export const runtime = 'nodejs';
 
@@ -9,6 +9,8 @@ export async function GET(request: Request) {
     if (viewer.kind === 'anonymous') {
       return json({ error: { code: viewer.unavailable ? 'auth_unavailable' : 'sign_in', message: 'Please sign in.' } }, viewer.unavailable ? 503 : 401);
     }
+    // A record made before the account, with its verified phone, joins it now.
+    await autoLinkAccount(viewer.account);
     const ids = await patientIdsForAccount(viewer.account.id);
     const [reports, candidates] = await Promise.all([publishedReports(ids), ids.length ? Promise.resolve([]) : linkCandidates(viewer.account)]);
     return json({

@@ -1,8 +1,11 @@
 'use client';
 
-import { Camera, Check, Copy, ImagePlus, Loader2, MessageCircle, Microscope, QrCode, Search, Send, Smartphone, Trash2, UserPlus, X } from 'lucide-react';
+import { Camera, Check, Copy, ExternalLink, FileSignature, ImagePlus, Loader2, MessageCircle, Microscope, QrCode, Search, Send, Smartphone, Trash2, UserPlus, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'react-qr-code';
+import { plainFinding } from '@/lib/hair/plain';
+import RoshetaDialog, { type DraftRx } from './RoshetaDialog';
+import RoshetaSheet, { type SheetData, type SheetSignature } from './RoshetaSheet';
 import { REGION_KEYS, REGIONS } from '@/lib/hair/regions';
 import { api, fmtDate, mediaUrl, upload, useApi, usePoll, useTr, type ApiError } from './client';
 import ScopeCamera from './ScopeCamera';
@@ -20,6 +23,24 @@ interface PatientHit {
   name: string;
   phone?: string | null;
   phoneMasked?: string | null;
+  accountLinked?: boolean;
+  lastAssessment?: string | null;
+}
+/** A clinic account (website patient) with no hair record yet. */
+interface AccountHit {
+  accountId: string;
+  name: string;
+  phoneMasked: string;
+  emailMasked: string;
+  phoneVerified: boolean;
+}
+interface Rx extends DraftRx {
+  status: 'draft' | 'approved' | 'revoked';
+  share: boolean;
+  rosheta_token: string | null;
+  approved_at: string | null;
+  doctor_name: string;
+  sheet: (SheetData & { signature: SheetSignature | null }) | null;
 }
 interface Img {
   id: string;
@@ -41,8 +62,9 @@ interface Finding {
 }
 interface Full {
   assessment: { id: string; date: string; status: string; patientSummary: string | null; followUpDate: string | null };
-  patient: { id: string; name: string; phone: string | null; accountLinked: boolean };
+  patient: { id: string; name: string; phone: string | null; accountLinked: boolean; birthYear: number | null };
   images: Img[];
+  prescriptions: Rx[];
   findings: Finding[];
   previous: { assessment: { date: string }; images: { id: string; region: string; customRegion: string | null }[] } | null;
 }
@@ -98,9 +120,10 @@ function Quick() {
 // 1. Patient
 
 function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
-  const { tr } = useTr();
+  const { tr, locale } = useTr();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<PatientHit[] | null>(null);
+  const [accounts, setAccounts] = useState<AccountHit[]>([]);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [country, setCountry] = useState('EG');
@@ -114,7 +137,9 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
     setBusy(true);
     setError(null);
     try {
-      setHits((await api<{ patients: PatientHit[] }>(`/patients?q=${encodeURIComponent(q.trim())}`)).patients);
+      const found = await api<{ patients: PatientHit[]; accounts: AccountHit[] }>(`/patients?q=${encodeURIComponent(q.trim())}&accounts=1`);
+      setHits(found.patients);
+      setAccounts(found.accounts ?? []);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -134,6 +159,19 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
     }
   };
 
+  /** A clinic account without a hair record: make the record from it, then start the visit. */
+  const fromAccount = async (accountId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { patient } = await api<{ patient: { id: string } }>('/patients/from-account', { body: { accountId } });
+      await begin(patient.id);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -143,6 +181,7 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
         const found = await api<{ records: { id: string; name: string }[] }>('/patients/lookup', { body: { phone, countryCode: country } });
         if (found.records.length) {
           setHits(found.records);
+          setAccounts([]);
           setAdding(false);
           setError(tr('This phone already has a record. Choose it below, or add the patient again only if it is a different person.', 'هذا الرقم له ملف بالفعل. اختره بالأسفل.'));
           setBusy(false);
@@ -166,8 +205,8 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={tr('Name or phone', 'الاسم أو الهاتف')}
-              aria-label={tr('Name or phone', 'الاسم أو الهاتف')}
+              placeholder={tr('Name, phone or email', 'الاسم أو الهاتف أو البريد')}
+              aria-label={tr('Name, phone or email', 'الاسم أو الهاتف أو البريد')}
               style={{ flex: '1 1 220px' }}
               autoFocus
             />
@@ -177,13 +216,44 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
           </form>
           {hits && (
             <ul className="hair-list" style={{ marginTop: 12 }}>
-              {hits.length === 0 && <li className="dim">{tr('No patient found.', 'لا يوجد مريض.')}</li>}
+              {hits.length === 0 && accounts.length === 0 && (
+                <li className="dim">{tr('No patient or clinic account found. Add them as a new patient below.', 'لا يوجد مريض ولا حساب بالعيادة بهذا الاسم أو الرقم. أضفه كمريض جديد بالأسفل.')}</li>
+              )}
               {hits.map((p) => (
                 <li key={p.id} className="hair-row between">
                   <span>
-                    <b>{p.name}</b> {p.phoneMasked && <span className="dim hair-small" dir="ltr">{p.phoneMasked}</span>}
+                    <b>{p.name}</b>{' '}
+                    {(p.phoneMasked || p.phone) && (
+                      <span className="dim hair-small" dir="ltr">
+                        {p.phoneMasked || `••• ${String(p.phone).slice(-3)}`}
+                      </span>
+                    )}
+                    <br />
+                    <span className="dim hair-small">
+                      {p.lastAssessment ? `${tr('Last hair visit', 'آخر زيارة شعر')} ${fmtDate(p.lastAssessment, locale)}` : tr('Hair record, no visits yet', 'ملف شعر بدون زيارات')}
+                      {p.accountLinked && ` · ${tr('has a clinic account', 'له حساب بالعيادة')}`}
+                    </span>
                   </span>
                   <button type="button" className="btn btn-primary sm" disabled={busy} onClick={() => begin(p.id)}>
+                    {tr('Choose', 'اختيار')}
+                  </button>
+                </li>
+              ))}
+              {accounts.map((a) => (
+                <li key={a.accountId} className="hair-row between">
+                  <span>
+                    <UserRound size={14} aria-hidden /> <b>{a.name}</b>{' '}
+                    <span className="dim hair-small" dir="ltr">
+                      {[a.phoneMasked, a.emailMasked].filter(Boolean).join(' · ')}
+                    </span>
+                    <br />
+                    <span className="dim hair-small">
+                      {a.phoneVerified
+                        ? tr('Clinic account, first hair visit. Reports go to their account.', 'حساب بالعيادة، أول زيارة شعر. تصل التقارير إلى حسابه.')
+                        : tr('Clinic account, phone not verified yet. Reports join it once they verify it.', 'حساب بالعيادة، الهاتف غير مؤكد. تنضم التقارير لحسابه عند تأكيده.')}
+                    </span>
+                  </span>
+                  <button type="button" className="btn btn-primary sm" disabled={busy} onClick={() => fromAccount(a.accountId)}>
                     {tr('Choose', 'اختيار')}
                   </button>
                 </li>
@@ -196,8 +266,8 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
               className="btn btn-ghost"
               onClick={() => {
                 setAdding(true);
-                setName(/\d/.test(q) ? '' : q);
-                setPhone(/\d/.test(q) ? q : '');
+                setName(/\d|@/.test(q) ? '' : q);
+                setPhone(/\d/.test(q) && !q.includes('@') ? q : '');
               }}
             >
               <UserPlus size={16} aria-hidden /> {tr('New patient', 'مريض جديد')}
@@ -209,7 +279,10 @@ function PickPatient({ onStart }: { onStart: (assessmentId: string) => void }) {
           <Field label={tr('Full name', 'الاسم الكامل')}>
             <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </Field>
-          <Field label={tr('Phone (to send the report)', 'الهاتف (لإرسال التقرير)')}>
+          <Field
+            label={tr('Phone (to send the report)', 'الهاتف (لإرسال التقرير)')}
+            hint={tr('When they make a clinic account with this phone, their reports appear in it.', 'عندما ينشئ حساباً بالعيادة بهذا الرقم تظهر تقاريره فيه.')}
+          >
             <div className="hair-row">
               <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={tr('Country code', 'كود الدولة')}>
                 {COUNTRIES.map(([c, code]) => (
@@ -472,14 +545,20 @@ function shown(f: Finding, ar: boolean): string {
   return d ? (ar ? d.ar || d.en : d.en) : '';
 }
 
-/** A plain first draft of the note to the patient, from the results; the doctor edits it. */
+/**
+ * A first draft of the note to the patient, from the results, in everyday
+ * words (lib/hair/plain.ts); the doctor edits it.
+ */
 function draftSummary(data: Full, ar: boolean, pick: (t: Bi | null | undefined) => string): string {
   const regions = [...new Set(data.images.map((i) => (i.region === 'custom' ? i.customRegion ?? '' : pick(REGIONS[i.region as keyof typeof REGIONS]?.name))))].filter(Boolean);
   const lines = data.images.flatMap((img, n) => {
-    const main = data.findings.filter((f) => f.image_id === img.id && f.review !== 'rejected' && MAIN.includes(f.key));
+    const main = data.findings
+      .filter((f) => f.image_id === img.id && f.review !== 'rejected' && MAIN.includes(f.key))
+      .map((f) => plainFinding({ key: f.key, name: f.name, value: { en: shown(f, false), ar: shown(f, true) } }))
+      .filter((p) => !p.withheld);
     if (!main.length) return [];
     const label = img.region === 'custom' ? img.customRegion ?? '' : pick(REGIONS[img.region as keyof typeof REGIONS]?.name);
-    return [`${label} (${ar ? 'صورة' : 'photo'} ${n + 1})`, ...main.map((f) => `• ${pick(f.name)}: ${shown(f, ar)}`)];
+    return [`${label} (${ar ? 'صورة' : 'photo'} ${n + 1})`, ...main.map((p) => `• ${pick(p.line)}`)];
   });
   const intro = ar
     ? `صور اليوم: ${regions.join('، ')}.${data.previous ? ' قارنّاها بصور زيارتك السابقة.' : ''}`
@@ -613,6 +692,8 @@ function Draft({
             </div>
           )}
 
+          <Prescriptions data={data} onChanged={onChanged} />
+
           <Field label={tr('Note to the patient', 'ملاحظة للمريض')}>
             <textarea rows={6} maxLength={4000} value={summary ?? ''} onChange={(e) => setSummary(e.target.value)} dir="auto" />
           </Field>
@@ -629,6 +710,103 @@ function Draft({
         </>
       )}
     </section>
+  );
+}
+
+/** This visit's prescriptions: add one in the Rosheta pop-up; signed ones go into the report. */
+function Prescriptions({ data, onChanged }: { data: Full; onChanged: () => void }) {
+  const { tr, locale } = useTr();
+  const [open, setOpen] = useState<DraftRx | 'new' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const list = data.prescriptions.filter((p) => p.status !== 'revoked');
+
+  const act = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    onChanged();
+  };
+
+  return (
+    <div className="hair-card flat" style={{ margin: '10px 0' }}>
+      <div className="hair-row between">
+        <b>{tr('Prescription', 'الروشتة')}</b>
+        <button type="button" className="btn btn-ghost sm" onClick={() => setOpen('new')}>
+          <FileSignature size={14} aria-hidden /> {tr('Add prescription (Rosheta)', 'إضافة روشتة')}
+        </button>
+      </div>
+      {list.length === 0 && <p className="dim hair-small">{tr('None. A signed prescription is shown to the patient in the report.', 'لا توجد. الروشتة الموقّعة تظهر للمريض في التقرير.')}</p>}
+      {list.map((rx) => (
+        <div key={rx.id} className="hair-rx-card" style={{ marginTop: 8 }}>
+          <div>{rx.sheet ? <RoshetaSheet data={rx.sheet} signature={rx.sheet.signature} /> : <span className="hair-badge">{tr('Draft', 'مسودة')}</span>}</div>
+          <div>
+            <p className="hair-small" style={{ margin: 0 }}>
+              {rx.items.map((i) => i.name).filter(Boolean).join(' · ') || rx.notes}
+            </p>
+            {rx.status === 'approved' ? (
+              <>
+                <p className="dim hair-small" style={{ margin: '2px 0 6px' }}>
+                  {tr('Signed', 'موقّعة')} {fmtDate(rx.approved_at, locale)} · {rx.doctor_name}
+                </p>
+                <div className="hair-row">
+                  <label className="hair-row hair-small">
+                    <input type="checkbox" checked={rx.share} onChange={(e) => act(() => api(`/prescriptions/${rx.id}`, { method: 'PATCH', body: { share: e.target.checked } }))} />
+                    {tr('Show in the report', 'إظهارها في التقرير')}
+                  </label>
+                  {rx.rosheta_token && (
+                    <a className="btn btn-ghost sm" href={`https://rosheta.drmahermahmoud.com/p/${rx.rosheta_token}`} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink size={14} aria-hidden /> Rosheta
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-ghost sm"
+                    onClick={() =>
+                      window.confirm(tr('Withdraw this prescription? Its Rosheta link stops working.', 'سحب هذه الروشتة؟ سيتوقف رابطها في روشتة.')) &&
+                      act(() => api(`/prescriptions/${rx.id}/revoke`, { body: {} }))
+                    }
+                  >
+                    {tr('Withdraw', 'سحب')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="hair-warn hair-small" style={{ margin: '2px 0 6px' }}>
+                  {tr('Not signed yet, so it will not be in the report.', 'لم تُوقّع بعد، فلن تظهر في التقرير.')}
+                </p>
+                <div className="hair-row">
+                  <button type="button" className="btn btn-primary sm" onClick={() => setOpen(rx)}>
+                    <FileSignature size={14} aria-hidden /> {tr('Open', 'فتح')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost sm"
+                    onClick={() => window.confirm(tr('Delete this draft?', 'حذف هذه المسودة؟')) && act(() => api(`/prescriptions/${rx.id}`, { method: 'DELETE' }))}
+                    aria-label={tr('Delete draft', 'حذف المسودة')}
+                  >
+                    <Trash2 size={14} aria-hidden />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
+      <InlineError error={error} />
+      {open && (
+        <RoshetaDialog
+          patient={{ id: data.patient.id, name: data.patient.name, birthYear: data.patient.birthYear }}
+          assessmentId={data.assessment.id}
+          draft={open === 'new' ? null : open}
+          onClose={() => setOpen(null)}
+          onSaved={onChanged}
+        />
+      )}
+    </div>
   );
 }
 

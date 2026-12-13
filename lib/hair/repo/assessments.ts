@@ -9,6 +9,7 @@ import { forward, statusIndex, type AssessmentStatus } from '../status';
 import { putFile, readFile, removeFiles, storagePath } from '../storage';
 import { uuid } from '../tokens';
 import { getLivePatient, patientDTO } from './patients';
+import { roshetaSheets } from './prescriptions';
 
 /**
  * Assessments, snapshots (images), analysis runs, overlay detections and
@@ -180,11 +181,14 @@ export async function getAssessmentFull(id: string) {
     ? await query<ImageRow>(`SELECT * FROM hair_images WHERE assessment_id = $1 AND ${LIVE_IMAGE} ORDER BY captured_at`, [a.previous_assessment_id])
     : [];
   const prevAssessment = a.previous_assessment_id ? await getAssessment(a.previous_assessment_id).catch(() => null) : null;
-  const prescriptions = await query(
-    `SELECT id, status, items, diagnosis, notes, language, share, rosheta_token, approved_at, created_at, doctor_name
+  const rxRows = await query<{ rosheta_id: string | null } & Record<string, unknown>>(
+    `SELECT id, status, items, diagnosis, notes, language, share, rosheta_id, rosheta_token, approved_at, created_at, doctor_name
        FROM hair_prescriptions WHERE assessment_id = $1 ORDER BY created_at`,
     [id],
   );
+  // Signed ones carry their Rosheta sheet, read back from Rosheta.
+  const sheets = await roshetaSheets(rxRows.map((r) => r.rosheta_id).filter((x): x is string => Boolean(x)));
+  const prescriptions = rxRows.map(({ rosheta_id, ...r }) => ({ ...r, sheet: (rosheta_id && sheets.get(rosheta_id)) || null }));
   const reports = await query(
     `SELECT id, title, status, published_at, updated_at FROM hair_reports WHERE assessment_id = $1 ORDER BY created_at`,
     [id],

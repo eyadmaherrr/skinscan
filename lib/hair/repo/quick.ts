@@ -89,6 +89,8 @@ export async function quickSend(
     imageIds: current.map((i) => i.id),
     comparisonIds: visitComparisons,
     findingIds: (await query<{ id: string }>(`SELECT id FROM hair_findings WHERE assessment_id = $1 AND share`, [a.id])).map((r) => r.id),
+    // Prescriptions signed in this visit (the pop-up), unless the doctor took one out of the report.
+    prescriptionIds: (await query<{ id: string }>(`SELECT id FROM hair_prescriptions WHERE assessment_id = $1 AND share AND status = 'approved' ORDER BY approved_at`, [a.id])).map((r) => r.id),
     summary: a.patient_summary,
     followUpDate: a.follow_up_date,
   };
