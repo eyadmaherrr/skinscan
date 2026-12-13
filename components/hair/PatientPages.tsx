@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, LogIn, ShieldCheck } from 'lucide-react';
+import { KeyRound, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/lib/client/use-auth';
 import { api, fmtDate, useApi, useTr } from './client';
@@ -121,90 +121,27 @@ function LinkRecord({ data, onLinked }: { data: Progress; onLinked: () => void }
 }
 
 interface Track {
-  verified: boolean;
-  phoneHint?: string;
-  reports?: Snapshot[];
+  reports: Snapshot[];
 }
 
-/** Private tracking link: phone code first, then the published reports only. */
+/** Private tracking link: the link opens the patient's published reports (no code since 2026-12-13). */
 export function TrackPage({ token }: { token: string }) {
-  const { tr, locale } = useTr();
+  const { tr } = useTr();
   const { data, error, reload } = useApi<Track>(`/track/${encodeURIComponent(token)}`);
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
 
   let body;
   if (error?.status === 404)
     body = <Notice title={tr('This link is not valid', 'هذا الرابط غير صالح')}>{tr('It may have been withdrawn by the clinic. Ask the clinic for a new link.', 'ربما ألغته العيادة. اطلب رابطاً جديداً من العيادة.')}</Notice>;
   else if (error && !data) body = <ErrorState message={error.message} onRetry={reload} />;
   else if (!data) body = <Loading />;
-  else if (!data.verified)
-    body = (
-      <section className="hair-card glass hair-notice">
-        <h1>
-          <ShieldCheck size={22} aria-hidden /> {tr('Your hair progress', 'متابعة شعرك')}
-        </h1>
-        <p>
-          {tr('To protect your privacy, we send a 6-digit code to your phone number ending in', 'لحماية خصوصيتك، نرسل رمزاً من ٦ أرقام إلى رقم هاتفك المنتهي بـ')} <span dir="ltr">{data.phoneHint}</span>.
-        </p>
-        {!sent ? (
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setErr(null);
-              try {
-                await api(`/track/${encodeURIComponent(token)}/code`, { body: { locale } });
-                setSent(true);
-              } catch (e) {
-                setErr((e as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {tr('Send me the code', 'أرسل لي الرمز')}
-          </button>
-        ) : (
-          <form
-            className="hair-row hair-code"
-            style={{ justifyContent: 'center' }}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setErr(null);
-              try {
-                await api(`/track/${encodeURIComponent(token)}/verify`, { body: { code } });
-                await reload();
-              } catch (e2) {
-                setErr((e2 as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label={tr('6-digit code', 'الرمز المكوّن من ٦ أرقام')} autoFocus />
-            <button type="submit" className="btn btn-primary" disabled={code.length !== 6 || busy}>
-              {tr('Open', 'فتح')}
-            </button>
-            <button type="button" className="btn btn-ghost sm" onClick={() => setSent(false)}>
-              {tr('Send again', 'أرسل مجدداً')}
-            </button>
-          </form>
-        )}
-        <InlineError error={err} />
-        <p className="dim hair-small">{tr('Have a clinic account? Sign in to see your progress there instead.', 'لديك حساب في العيادة؟ سجّل الدخول لترى متابعتك هناك.')}</p>
-      </section>
-    );
   else
     body = (
       <>
         <h1>{tr('Your hair progress', 'متابعة شعرك')}</h1>
-        {data.reports?.length ? data.reports.map((r) => <PatientReport key={r.id} report={r} />) : <Empty>{tr('Your doctor has not shared a report yet.', 'لم يشارك طبيبك تقريراً بعد.')}</Empty>}
+        {data.reports.length ? data.reports.map((r) => <PatientReport key={r.id} report={r} />) : <Empty>{tr('Your doctor has not shared a report yet.', 'لم يشارك طبيبك تقريراً بعد.')}</Empty>}
+        <p className="dim hair-small">
+          {tr('This link is private to you: do not forward it. Have a clinic account? Sign in to see your progress there.', 'هذا الرابط خاص بك: لا تعِد إرساله لأحد. لديك حساب في العيادة؟ سجّل الدخول لترى متابعتك هناك.')}
+        </p>
       </>
     );
   return <HairFrame>{body}</HairFrame>;

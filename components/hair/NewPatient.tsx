@@ -80,7 +80,7 @@ function Form() {
       <Field label={tr('Full name', 'الاسم الكامل')}>
         <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       </Field>
-      <Field label={tr('Phone', 'الهاتف')} hint={tr('Used for the private tracking link code. Never shown in links.', 'يُستخدم لرمز رابط المتابعة الخاص. لا يظهر في الروابط أبداً.')}>
+      <Field label={tr('Phone', 'الهاتف')} hint={tr('Used to text the patient their report link. Never shown in links.', 'يُستخدم لإرسال رابط التقرير إلى المريض. لا يظهر في الروابط أبداً.')}>
         <div className="hair-row">
           <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={tr('Country', 'الدولة')}>
             {COUNTRIES.map(([code, label]) => (

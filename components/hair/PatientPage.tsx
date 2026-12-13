@@ -245,8 +245,8 @@ function Patient({ id, me }: { id: string; me: Me }) {
             </h2>
             <p className="dim hair-small">
               {tr(
-                'For patients without an account. The link opens only after a 6-digit code sent to the patient’s phone. It shows published reports only.',
-                'للمرضى بدون حساب. لا يفتح الرابط إلا برمز من ٦ أرقام يُرسل إلى هاتف المريض، ويعرض التقارير المنشورة فقط.',
+                'For patients without an account. Anyone with the link can open it, so give it only to the patient. It shows published reports only; withdraw it to stop it working.',
+                'للمرضى بدون حساب. يفتحه أي شخص لديه الرابط، فأعطه للمريض فقط. يعرض التقارير المنشورة فقط؛ ألغِه ليتوقف عن العمل.',
               )}
             </p>
             {newLink && (

@@ -24,8 +24,10 @@ const TRACK_SESSION_HOURS = 12;
 // Tracking links
 
 export async function createTrackingLink(actor: string, patientId: string, origin: string) {
+  // The link opens the patient's published reports by itself (owner, 2026-12-13:
+  // no phone code), so it is a secret: only its hash is stored, and the doctor
+  // can withdraw it at any time.
   const patient = await getLivePatient(patientId);
-  if (!patient.phone) throw conflict('Add the patient’s phone number first: the link is confirmed with a code sent to it.', 'no_phone');
   const token = newToken();
   const id = uuid();
   await query('INSERT INTO hair_tracking_links (id, patient_id, token_hash, created_by) VALUES ($1,$2,$3,$4)', [
@@ -67,13 +69,6 @@ async function linkByToken(token: string): Promise<{ link: LinkRow; patient: Pat
   if (!link || link.revoked_at) throw notFound();
   const patient = await getLivePatient(link.patient_id);
   return { link, patient };
-}
-
-/** Public: what the link page may show before verification (a masked phone only). */
-export async function trackingIntro(token: string, ip: string) {
-  await enforceLimit('trackingOpen', ip);
-  const { patient } = await linkByToken(token);
-  return { phoneHint: maskPhone(patient.phone) };
 }
 
 async function issueCode(
@@ -118,34 +113,25 @@ async function checkCode(where: { purpose: string; linkId?: string; patientId?: 
   });
 }
 
-export async function sendTrackingCode(token: string, ip: string, locale: 'en' | 'ar') {
+/**
+ * Opening a tracking link → a 12-hour session for this link only (the cookie
+ * that lets the report's photos load). No phone code since 2026-12-13 (owner):
+ * the link itself is the key. Returns the cookie value.
+ */
+export async function openTrackingLink(token: string, ip: string) {
+  await enforceLimit('trackingOpen', ip);
   const { link, patient } = await linkByToken(token);
-  await enforceLimit('codeSend', `link:${link.id}`);
-  await enforceLimit('codeSend', `ip:${ip}`);
-  const result = await issueCode(null, 'tracking', patient, { linkId: link.id }, locale);
-  await audit({ actor: `tracking:${link.id}`, action: 'tracking.code_sent', entity: 'tracking_link', entityId: link.id, patientId: patient.id });
-  return result;
-}
-
-/** Correct code → a 12-hour session for this link only. Returns the cookie value. */
-export async function verifyTrackingCode(token: string, code: string, ip: string) {
-  const { link, patient } = await linkByToken(token);
-  await enforceLimit('codeCheck', `link:${link.id}`);
-  await enforceLimit('codeCheck', `ip:${ip}`);
-  if (!(await checkCode({ purpose: 'tracking', linkId: link.id }, code))) {
-    throw new HairHttpError(400, 'wrong_code', 'That code is not correct or has expired.');
-  }
   const session = newToken();
   await query(
     `INSERT INTO hair_tracking_sessions (token_hash, link_id, expires_at) VALUES ($1,$2, now() + make_interval(hours => $3))`,
     [hashToken(session, 'hair-track-session'), link.id, TRACK_SESSION_HOURS],
   );
   await query('UPDATE hair_tracking_links SET last_used_at = now() WHERE id = $1', [link.id]);
-  await audit({ actor: `tracking:${link.id}`, action: 'tracking.verified', entity: 'tracking_link', entityId: link.id, patientId: patient.id });
-  return { session, maxAge: TRACK_SESSION_HOURS * 3600 };
+  await audit({ actor: `tracking:${link.id}`, action: 'tracking.opened', entity: 'tracking_link', entityId: link.id, patientId: patient.id });
+  return { session, maxAge: TRACK_SESSION_HOURS * 3600, patient };
 }
 
-/** The patient behind a verified tracking session for this link, or null. */
+/** The patient behind an open tracking session for this link, or null. */
 export async function trackingSessionPatient(token: string, sessionValue: string | null): Promise<PatientRow | null> {
   if (!sessionValue) return null;
   const { link, patient } = await linkByToken(token);

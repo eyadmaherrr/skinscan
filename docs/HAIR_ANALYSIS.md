@@ -11,7 +11,7 @@ Owner decisions (2026-12-06):
 | Question | Decision |
 |---|---|
 | Who is a doctor | Every account with a **verified `@drmahermahmoud.com` email** (the same rule as Meet and Rosheta). Admins (`HAIR_ADMIN_EMAILS`, or promoted in the Staff page) can revoke a doctor or promote an admin. |
-| Tracking link for patients without an account | A random link **plus a 6-digit random code sent to the patient's phone** (WhatsApp first, SMS fallback) through the website. |
+| Tracking link for patients without an account | A random, unguessable link (43 characters, stored hashed) that **opens the published reports by itself** (owner, 2026-12-13: the 6-digit phone code was removed). The link is texted to the patient's phone (WhatsApp first, SMS fallback) through the website; anyone it is forwarded to can open it, so the doctor withdraws it if it reaches the wrong person. |
 | Prescriptions | **Reuse Rosheta.** Drafts live in the hair module; approving one creates a normal Rosheta prescription (`prescriptions` table, `/p/<token>` link and layout). Since 2026-12-13 approving follows Rosheta's e-signing rules (ADR-022): only Rosheta's writer accounts (`maher@`, `eyad@`, `clinic@`) may approve, and the row is signed with Dr. Maher's latest signature exactly as Rosheta signs (`lib/hair/rosheta.ts`, a copy of the website's signing; a test checks the hash against the website's). |
 | Account linking | **Automatic by verified phone** (owner, 2026-12-13): when a patient opens Hair Progress with an account whose verified phone matches exactly one unlinked hair record, the record joins the account (audited `verified_phone`). Several records on one phone (a family) still need the phone code; an account that already has a record is merged by an admin. |
 
@@ -88,7 +88,7 @@ All are `noindex` and disallowed in `robots.txt`.
 | `/hair/reports/[id]` | staff | `ReportEditor` (choose content, live patient preview, publish/update/unpublish) |
 | `/hair/admin` | admin | `AdminPage` (staff roles, possible duplicates, audit log) |
 | `/hair/progress` | signed-in patient | `ProgressPage` (published reports; the one record with the account's verified phone is linked automatically; several → link with a phone code) |
-| `/hair/track/[token]` | anyone with the link + the phone | `TrackPage` (6-digit code, then published reports) |
+| `/hair/track/[token]` | anyone with the link | `TrackPage` (published reports; no code since 2026-12-13) |
 | `/hair/capture/[token]` | the first phone that opens the QR | `PhoneCapture` (no sign-in, no patient details) |
 
 The account menu shows "My hair progress" to every signed-in user and
@@ -115,7 +115,7 @@ carry a code and a plain message, never patient data.
   `capture-sessions/[id]`.
 - Admin: `staff`, `audit`, `admin/duplicates`, `patients/[id]/merge`.
 - Patient: `progress`, `progress/link`.
-- Link holders: `track/[token]`, `track/[token]/{code,verify}`;
+- Link holders: `track/[token]` (opening it starts the link's session);
   `capture/[token]` (GET state, POST claim, DELETE end),
   `capture/[token]/upload`.
 - Media: `media/[imageId]/{thumb,processed,source}`. Staff may load any
@@ -130,8 +130,8 @@ carry a code and a plain message, never patient data.
 | Thing | Lifetime | Stored as |
 |---|---|---|
 | Tracking link token (43-char random) | until revoked | SHA-256 with purpose `hair-track` |
-| 6-digit code (tracking or account linking) | 10 min, 5 attempts | HMAC with the row id |
-| Tracking session cookie `hair_track` (httpOnly) | 12 h; deleted when the link is revoked | hashed |
+| 6-digit code (account linking only, since 2026-12-13) | 10 min, 5 attempts | HMAC with the row id |
+| Tracking session cookie `hair_track` (httpOnly), set when the link is opened | 12 h; deleted when the link is revoked | hashed |
 | Capture QR token | 15 min idle, 2 h max; one active session per assessment | hashed |
 | Capture device cookie `hair_device` (httpOnly) | the session | hashed on the session row |
 
@@ -189,10 +189,11 @@ are ≤ 2048 px JPEG with metadata stripped; thumbnails ≤ 480 px.
 6. **No personal data in URLs or logs.** Tracking and capture links carry
    random tokens (stored hashed); phone numbers live only in the database.
    Logs and audit details carry ids, never names, phones or images.
-7. **Accounts are linked only after verification**: a patient with a verified
-   phone must also enter a code sent to the record's phone; a doctor may
-   attach an account in clinic, which is audited. Duplicate records are
-   merged only by an admin.
+7. **Accounts are linked only by a verified phone**: automatically when the
+   account's verified phone matches exactly one unlinked record (ADR-027);
+   with several records on that phone, the patient also enters a code sent to
+   it; a doctor may attach an account in clinic, which is audited. Duplicate
+   records are merged only by an admin.
 
 ## Statuses
 
@@ -226,7 +227,7 @@ works as before.
 - Browser check (2026-12-07, local `hairdev` database and a stand-in for the
   website's `/api/auth/me`): create record → assessment → upload → analysis
   → accept findings → approve → report → publish; tracking link with phone
-  code (EN and AR); account linking with a phone code; QR phone capture,
+  code (EN and AR; the code was removed 2026-12-13); account linking with a phone code; QR phone capture,
   including a second device being refused and the session ending; comparison
   and difference view; admin audit (no names or phones). Patients got 403 on
   every staff route and 404 on images outside their published reports.

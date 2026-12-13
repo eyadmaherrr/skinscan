@@ -173,41 +173,35 @@ describe('hair flow (database)', { skip }, () => {
     assert.equal((await r.assessments.getAssessment(assessmentId)).status, 'published');
   });
 
-  it('tracking link: phone code required, wrong codes counted, revocable', async () => {
+  it('tracking link: the link opens the reports (no code), revocable', async () => {
     const { url } = await r.sharing.createTrackingLink(doctor.email, patientId, 'https://skinscan.test');
     const token = url.split('/').pop()!;
     assert.ok(!url.includes(patientAccount.phone), 'phone never in the URL');
-    const intro = await r.sharing.trackingIntro(token, '1.1.1.1');
-    assert.equal(intro.phoneHint, '••• 002');
     assert.equal(await r.sharing.trackingSessionPatient(token, null), null);
+    const sent = codes.length;
 
-    await r.sharing.sendTrackingCode(token, '1.1.1.1', 'en');
-    const code = codes.pop()!;
-    assert.match(code, /^\d{6}$/);
-    const wrong = code === '000000' ? '111111' : '000000';
-    await assert.rejects(r.sharing.verifyTrackingCode(token, wrong, '1.1.1.1'), /not correct/);
-    const { session } = await r.sharing.verifyTrackingCode(token, code, '1.1.1.1');
-    await assert.rejects(r.sharing.verifyTrackingCode(token, code, '1.1.1.1'), /not correct/, 'a code works once');
+    const { session, patient } = await r.sharing.openTrackingLink(token, '1.1.1.1');
+    assert.equal(patient.id, patientId);
+    assert.equal(codes.length, sent, 'opening a link sends no code');
     const seen = await r.sharing.trackingSessionPatient(token, session);
     assert.equal(seen?.id, patientId);
     assert.deepEqual(await r.sharing.patientIdsForTrackingSession(session), [patientId]);
     const reports = await r.sharing.publishedReports([patientId]);
     assert.equal(reports.length, 1);
+    await assert.rejects(r.sharing.openTrackingLink('x'.repeat(43), '1.1.1.1'), /Not found/, 'an unknown link opens nothing');
 
     const link = (await r.sharing.listTrackingLinks(patientId))[0] as { id: string };
     await r.sharing.revokeTrackingLink(doctor.email, link.id);
-    await assert.rejects(r.sharing.trackingIntro(token, '1.1.1.1'), /Not found/);
+    await assert.rejects(r.sharing.openTrackingLink(token, '1.1.1.1'), /Not found/);
     assert.deepEqual(await r.sharing.patientIdsForTrackingSession(session), []);
   });
 
-  it('five wrong codes end a code', async () => {
-    const { url } = await r.sharing.createTrackingLink(doctor.email, patientId, 'https://skinscan.test');
-    const token = url.split('/').pop()!;
-    await r.sharing.sendTrackingCode(token, '2.2.2.2', 'ar');
+  it('five wrong codes end a code (account linking)', async () => {
+    await r.sharing.startAccountLink(patientAccount, patientId, 'ar');
     const code = codes.pop()!;
     const wrong = code === '000000' ? '111111' : '000000';
-    for (let i = 0; i < 5; i++) await assert.rejects(r.sharing.verifyTrackingCode(token, wrong, `3.3.3.${i}`));
-    await assert.rejects(r.sharing.verifyTrackingCode(token, code, '3.3.3.9'), /not correct/);
+    for (let i = 0; i < 5; i++) await assert.rejects(r.sharing.finishAccountLink(patientAccount, patientId, wrong), /not correct/);
+    await assert.rejects(r.sharing.finishAccountLink(patientAccount, patientId, code), /not correct/);
   });
 
   it('account linking needs the account’s verified phone AND a code to the record’s phone', async () => {
