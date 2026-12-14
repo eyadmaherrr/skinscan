@@ -1,4 +1,4 @@
-import { blur, dilate, hessianEigen, rgbToLab, type Gray } from './raster';
+import { beyondDist, blur, dilate, hessianEigen, rgbToLab, withinDist, type Gray } from './raster';
 import type { Hair, Fan } from './shafts';
 
 /**
@@ -119,24 +119,47 @@ function conf(contrast: number): number {
  * the background look as dark as the opening.
  */
 function discVsRing(rgb: Uint8Array, w: number, h: number, cx: number, cy: number, r: number) {
-  const disc: [number, number, number][] = [];
-  const ring: [number, number, number][] = [];
+  // Sums and orders exactly as before (disc in scan order; ring sorted by L*,
+  // ties in scan order), so the results are bit-for-bit the same: only the
+  // lists of [L, a, b] arrays are gone.
+  let discL = 0;
+  let discB = 0;
+  let discN = 0;
+  const ringL: number[] = [];
+  const ringB: number[] = [];
   const outer = r * 2;
+  const inner = r * 0.7;
+  const ringIn = r * 1.4;
   for (let y = Math.floor(cy - outer); y <= Math.ceil(cy + outer); y++) {
     if (y < 0 || y >= h) continue;
     for (let x = Math.floor(cx - outer); x <= Math.ceil(cx + outer); x++) {
       if (x < 0 || x >= w) continue;
-      const dist = Math.hypot(x - cx, y - cy);
+      const dx = x - cx;
+      const dy = y - cy;
       const p = (y * w + x) * 3;
-      if (dist <= r * 0.7) disc.push(rgbToLab(rgb[p], rgb[p + 1], rgb[p + 2]));
-      else if (dist >= r * 1.4 && dist <= outer) ring.push(rgbToLab(rgb[p], rgb[p + 1], rgb[p + 2]));
+      if (withinDist(dx, dy, inner)) {
+        const lab = rgbToLab(rgb[p], rgb[p + 1], rgb[p + 2]);
+        discL += lab[0];
+        discB += lab[2];
+        discN++;
+      } else if (beyondDist(dx, dy, ringIn) && withinDist(dx, dy, outer)) {
+        const lab = rgbToLab(rgb[p], rgb[p + 1], rgb[p + 2]);
+        ringL.push(lab[0]);
+        ringB.push(lab[2]);
+      }
     }
   }
-  if (disc.length < 3 || ring.length < 8) return null;
-  ring.sort((a, b) => b[0] - a[0]);
-  const bright = ring.slice(0, Math.max(4, Math.ceil(ring.length * 0.6)));
-  const mean = (list: [number, number, number][], k: number) => list.reduce((s, v) => s + v[k], 0) / list.length;
-  return { dL: mean(disc, 0) - mean(bright, 0), db: mean(disc, 2) - mean(bright, 2) };
+  if (discN < 3 || ringL.length < 8) return null;
+  const order = ringL.map((_, i) => i);
+  order.sort((a, b) => ringL[b] - ringL[a]); // stable: ties keep scan order
+  const k = Math.max(4, Math.ceil(ringL.length * 0.6));
+  let brightL = 0;
+  let brightB = 0;
+  for (let i = 0; i < k; i++) {
+    brightL += ringL[order[i]];
+    brightB += ringB[order[i]];
+  }
+  return { dL: discL / discN - brightL / k, db: discB / discN - brightB / k };
 }
 
 /**
@@ -203,9 +226,9 @@ function ringShare(cx: number, cy: number, inner: number, outer: number, mask: U
     if (y < 0 || y >= h) continue;
     for (let x = Math.floor(cx - outer); x <= Math.ceil(cx + outer); x++) {
       if (x < 0 || x >= w) continue;
-      const d = Math.hypot(x - cx, y - cy);
       const i = y * w + x;
-      if (d < inner || d > outer || (skip && skip[i])) continue;
+      if (skip && skip[i]) continue;
+      if (!beyondDist(x - cx, y - cy, inner) || !withinDist(x - cx, y - cy, outer)) continue;
       total++;
       on += mask[i];
     }

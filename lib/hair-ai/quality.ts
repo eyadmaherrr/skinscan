@@ -1,4 +1,4 @@
-import { boxMean, grayOpen, localSd, percentile, type Gray } from './raster';
+import { boxMean, grayOpen, localSd, percentile, selectKth, type Gray } from './raster';
 import type { QualityCheck, QualityReport } from './types';
 
 /**
@@ -165,20 +165,8 @@ export function assessQuality(
   // steep edges in a focused trichoscopy image; defocus flattens them. Mean of
   // the top 0.5% gradient magnitudes inside the field (0.5%, so a frame with
   // few hairs is not mistaken for a blurred one).
-  const grads: number[] = [];
-  for (let y = 1; y < h - 1; y += 1) {
-    for (let x = 1; x < w - 1; x += 1) {
-      const i = y * w + x;
-      if (!field.mask[i]) continue;
-      const gx = data[i + 1] - data[i - 1];
-      const gy = data[i + w] - data[i - w];
-      grads.push(Math.sqrt(gx * gx + gy * gy) / 2);
-    }
-  }
-  grads.sort((a, b) => b - a);
-  const top = grads.slice(0, Math.max(1, Math.floor(grads.length * 0.005)));
   const edge = measured.edgeSharpness ?? null;
-  const sharp = edge ?? top.reduce((a, b) => a + b, 0) / top.length;
+  const sharp = edge ?? topGradientMean(data, field.mask, w, h);
   const sharpStatus =
     edge !== null
       ? edge >= EDGE_PASS
@@ -263,6 +251,37 @@ export function assessQuality(
   const warns = checks.filter((c) => c.status === 'warn').length;
   const score = Math.max(0, Math.min(1, 1 - 0.12 * warns - 0.35 * fails));
   return { ok: fails === 0, score: round(score), checks };
+}
+
+/**
+ * Mean of the top 0.5% gradient magnitudes inside the field (NaN with no
+ * pixels). Only needed when the hairs' own edges could not be measured. The
+ * top values are picked by selection, not by sorting every pixel, then added
+ * largest first, as the old full sort did, so the number is the same.
+ */
+export function topGradientMean(data: Float32Array, mask: Uint8Array, w: number, h: number): number {
+  const grads = new Float64Array(Math.max(0, (w - 2) * (h - 2)));
+  let n = 0;
+  for (let y = 1; y < h - 1; y += 1) {
+    for (let x = 1; x < w - 1; x += 1) {
+      const i = y * w + x;
+      if (!mask[i]) continue;
+      const gx = data[i + 1] - data[i - 1];
+      const gy = data[i + w] - data[i - w];
+      grads[n++] = Math.sqrt(gx * gx + gy * gy) / 2;
+    }
+  }
+  if (!n) return NaN;
+  const all = grads.subarray(0, n);
+  const k = Math.max(1, Math.floor(n * 0.005));
+  const cut = selectKth(all.slice(), n - k); // the k-th largest
+  const top: number[] = [];
+  for (let i = 0; i < n; i++) if (all[i] > cut) top.push(all[i]);
+  while (top.length < k) top.push(cut);
+  top.sort((a, b) => b - a);
+  let sum = 0;
+  for (const v of top) sum += v;
+  return sum / k;
 }
 
 function round(v: number): number {

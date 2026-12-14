@@ -3,6 +3,7 @@ import {
   boxMean,
   grayOpen,
   hessianEigen,
+  hypot2,
   otsu,
   percentile,
   median,
@@ -120,7 +121,7 @@ export function segmentShafts(l: Gray, field: Uint8Array): ShaftSegmentation {
     const { lambdaMax, lambdaMin } = hessianEigen(s, sigma);
     let maxS = 0;
     for (let i = 0; i < n; i++) {
-      const sv = Math.hypot(lambdaMax[i], lambdaMin[i]);
+      const sv = hypot2(lambdaMax[i], lambdaMin[i]);
       if (sv > maxS) maxS = sv;
     }
     const c = Math.max(1e-6, maxS / 2);
@@ -128,7 +129,7 @@ export function segmentShafts(l: Gray, field: Uint8Array): ShaftSegmentation {
       const l1 = lambdaMax[i];
       if (l1 <= 0 || !field[i]) continue;
       const rb = Math.abs(lambdaMin[i]) / l1;
-      const sv = Math.hypot(l1, lambdaMin[i]);
+      const sv = hypot2(l1, lambdaMin[i]);
       const v = Math.exp(-(rb * rb) / 0.5) * (1 - Math.exp(-(sv * sv) / (2 * c * c)));
       if (v > vessel[i]) {
         vessel[i] = v;
@@ -175,6 +176,9 @@ export function segmentShafts(l: Gray, field: Uint8Array): ShaftSegmentation {
 }
 
 /** Steps 3–5: individual hairs and the junctions they fan out from. Cheap; may run twice. */
+/** Per segmentation: its skeleton and finely blurred luma (read only, shared by both traces). */
+const traceCache = new WeakMap<ShaftSegmentation, { skel: Uint8Array; fine: Gray }>();
+
 export function traceShafts(
   l: Gray,
   seg: ShaftSegmentation,
@@ -185,8 +189,15 @@ export function traceShafts(
   const { mask, bestSigma } = seg;
   const scale = Math.max(w, h) / 1600;
 
-  // 3. Skeleton graph.
-  const skel = thin(mask, w, h);
+  // 3. Skeleton graph. The skeleton and the fine blur below do not depend on
+  //    the exits, and the engine traces each image twice (before and after
+  //    the openings are known): both are made once per segmentation.
+  let pre = traceCache.get(seg);
+  if (!pre) {
+    pre = { skel: thin(mask, w, h), fine: blur(seg.toned ?? l, 0.7) };
+    traceCache.set(seg, pre);
+  }
+  const skel = pre.skel;
   const graph = buildGraph(skel, w, h);
   const spur = Math.max(6, Math.round(8 * scale));
   pruneSpurs(graph, spur);
@@ -199,7 +210,7 @@ export function traceShafts(
   const hairsRaw = mergeBranches(graph);
 
   // 5. Widths and filtering (on the toned luma: a reflection stripe would split the profile).
-  const fine = blur(seg.toned ?? l, 0.7);
+  const fine = pre.fine;
   const minLength = Math.max(12, Math.round(14 * scale));
   const hairs: Hair[] = [];
   const branchToHair = new Map<number, number>();
@@ -305,6 +316,8 @@ function endDirection(points: Point[], atStart: boolean, len: number): Point {
   return { x: dx / n, y: dy / n };
 }
 
+const BOTH_ENDS = [true, false] as const;
+
 /**
  * Joins hair pieces that continue each other across a short gap: the two
  * ends face each other (within 25°), the gap runs along the hair (within
@@ -333,12 +346,17 @@ export function bridgeGaps(input: Hair[], exits: { x: number; y: number; r: numb
         if (hi.width !== null && hj.width !== null && Math.max(wi, wj) / Math.max(0.5, Math.min(wi, wj)) > 1.6) continue;
         const width = (wi + wj) / 2;
         const maxGap = Math.max(10, 4 * width);
-        for (const ai of [true, false]) {
+        for (const ai of BOTH_ENDS) {
           const pa = ai ? hi.points[0] : hi.points[hi.points.length - 1];
-          for (const aj of [true, false]) {
+          for (const aj of BOTH_ENDS) {
             const pb = aj ? hj.points[0] : hj.points[hj.points.length - 1];
             const vx = pb.x - pa.x;
             const vy = pb.y - pa.y;
+            // Most end pairs are far apart: settle those on the squared
+            // distance (clear of the bar by far more than rounding) before the
+            // exact Math.hypot the tests below compare.
+            const d2 = vx * vx + vy * vy;
+            if (d2 > maxGap * maxGap * (1 + 1e-9) || (best && d2 > best.d * best.d * (1 + 1e-9))) continue;
             const d = Math.hypot(vx, vy);
             // Ends that touch met at a junction, where the skeleton step already
             // decided whether they are one hair; only real gaps are bridged here.

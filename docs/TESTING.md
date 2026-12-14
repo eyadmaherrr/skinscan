@@ -6,9 +6,9 @@ made: there is no ground-truth dataset of dermatologist-rated photos yet.
 
 ## 1. Automated tests (`npm test`)
 
-`tests/*.test.ts` (Node's built-in test runner via tsx): **232 tests in 69
-suites, all passing** (13 December 2026, Rosheta pop-up and account linking;
-227 in 67 at the plain-language hair report, 222 in 66 at hair engine 1.2, 211 in 62 at hair engine 1.1, 190 in 56 at engine 5.5 on 10 December, 152 in 45 at v5.0, 102
+`tests/*.test.ts` (Node's built-in test runner via tsx): **239 tests in 69
+suites, all passing** (13 December 2026, hair engine speed-up; 232 in 69 at
+the Rosheta pop-up and account linking, 227 in 67 at the plain-language hair report, 222 in 66 at hair engine 1.2, 211 in 62 at hair engine 1.1, 190 in 56 at engine 5.5 on 10 December, 152 in 45 at v5.0, 102
 in 35 at v4.0).
 
 Hair engine 1.1 (12 December 2026) adds `tests/hair-ai-microscope.test.ts`:
@@ -46,6 +46,14 @@ Arabic, with no technical words (a*, coefficient, px); numbers become words
 before results carried their key are still read. The report itself was
 checked in the browser with sample results (English on a computer, Arabic on
 a phone); not yet with a real published report.
+
+`tests/hair-raster.test.ts` (13 December 2026, hair engine speed-up): each
+rewritten image function (blur, grey opening, dilate, percentile, median,
+fallback sharpness, `hypot2`) gives exactly the numbers of the plain version
+it replaced, on random images, odd sizes (1-pixel lines, windows wider than
+the image) and many ties. Also run by hand, not in the suite: the whole
+engine, old and new, on 25 real microscope frames and one 2048 × 1536 photo
+gave byte-identical results (docs/HAIR_AI.md, Speed).
 
 `tests/hair-rosheta.test.ts` (13 December 2026): a hair prescription's
 e-signature hash equals the website's (reference value computed with the

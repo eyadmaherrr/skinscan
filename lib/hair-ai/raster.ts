@@ -36,34 +36,72 @@ function kernel(sigma: number): Float32Array {
   return k;
 }
 
-/** Separable Gaussian blur with clamped edges. */
+/**
+ * Separable Gaussian blur with clamped edges.
+ *
+ * Speed (2026-12-13), with the same result bit for bit (tests/hair-raster.test.ts):
+ * - horizontal pass: each row is copied once, as float64 and padded with its
+ *   end values, so the loop has no edge tests and no float32 conversions;
+ *   four pixels are summed side by side (each its own sum, same terms in the
+ *   same order), which lets the processor overlap their additions;
+ * - vertical pass: whole rows (contiguous memory) are added into a float64
+ *   row of sums instead of walking down a column per pixel.
+ */
 export function blur(src: Gray, sigma: number): Gray {
   if (sigma <= 0) return { ...src, data: src.data.slice() };
   const { width: w, height: h } = src;
-  const k = kernel(sigma);
-  const r = (k.length - 1) >> 1;
+  const k = Float64Array.from(kernel(sigma));
+  const taps = k.length;
+  const r = (taps - 1) >> 1;
+  const d = src.data;
   const tmp = new Float32Array(w * h);
   const out = gray(w, h);
+  const line = new Float64Array(w + 2 * r);
   for (let y = 0; y < h; y++) {
     const row = y * w;
-    for (let x = 0; x < w; x++) {
-      let acc = 0;
-      for (let i = -r; i <= r; i++) {
-        const xx = x + i < 0 ? 0 : x + i >= w ? w - 1 : x + i;
-        acc += src.data[row + xx] * k[i + r];
+    const first = d[row];
+    const last = d[row + w - 1];
+    for (let i = 0; i < r; i++) {
+      line[i] = first;
+      line[r + w + i] = last;
+    }
+    for (let x = 0; x < w; x++) line[r + x] = d[row + x];
+    let x = 0;
+    for (; x + 3 < w; x += 4) {
+      let a0 = 0;
+      let a1 = 0;
+      let a2 = 0;
+      let a3 = 0;
+      for (let j = 0; j < taps; j++) {
+        const kj = k[j];
+        const q = x + j;
+        a0 += line[q] * kj;
+        a1 += line[q + 1] * kj;
+        a2 += line[q + 2] * kj;
+        a3 += line[q + 3] * kj;
       }
+      tmp[row + x] = a0;
+      tmp[row + x + 1] = a1;
+      tmp[row + x + 2] = a2;
+      tmp[row + x + 3] = a3;
+    }
+    for (; x < w; x++) {
+      let acc = 0;
+      for (let j = 0; j < taps; j++) acc += line[x + j] * k[j];
       tmp[row + x] = acc;
     }
   }
+  const acc = new Float64Array(w);
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let acc = 0;
-      for (let i = -r; i <= r; i++) {
-        const yy = y + i < 0 ? 0 : y + i >= h ? h - 1 : y + i;
-        acc += tmp[yy * w + x] * k[i + r];
-      }
-      out.data[y * w + x] = acc;
+    acc.fill(0);
+    for (let i = -r; i <= r; i++) {
+      const yy = y + i < 0 ? 0 : y + i >= h ? h - 1 : y + i;
+      const kv = k[i + r];
+      const srow = yy * w;
+      for (let x = 0; x < w; x++) acc[x] += tmp[srow + x] * kv;
     }
+    const orow = y * w;
+    for (let x = 0; x < w; x++) out.data[orow + x] = acc[x];
   }
   return out;
 }
@@ -119,20 +157,71 @@ export function hessianEigen(smoothed: Gray, sigma: number): { lambdaMax: Float3
   return { lambdaMax, lambdaMin };
 }
 
+/**
+ * The k-th smallest value (0-based) of a, partially reordering a in place
+ * (Hoare's quickselect, median-of-three pivot): O(n) on average instead of a
+ * full sort, and exactly the value a sorted copy would have at k.
+ */
+export function selectKth(a: Float32Array | Float64Array, k: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (hi > lo) {
+    const mid = (lo + hi) >> 1;
+    // Median of three as the pivot value.
+    let x = a[lo], y = a[mid], z = a[hi];
+    if (x > y) [x, y] = [y, x];
+    if (y > z) [y, z] = [z, y];
+    if (x > y) [x, y] = [y, x];
+    const pivot = y;
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i] < pivot) i++;
+      while (a[j] > pivot) j--;
+      if (i <= j) {
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        i++;
+        j--;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else return a[k];
+  }
+  return a[k];
+}
+
+/** Smallest value of a[from..] (after selectKth(a, from - 1), the next order statistic). */
+function minFrom(a: Float32Array | Float64Array, from: number): number {
+  let m = a[from];
+  for (let i = from + 1; i < a.length; i++) if (a[i] < m) m = a[i];
+  return m;
+}
+
 export function percentile(values: ArrayLike<number>, p: number): number {
   const n = values.length;
   if (!n) return 0;
   const copy = Float32Array.from(values as ArrayLike<number>);
-  copy.sort();
   const idx = Math.min(n - 1, Math.max(0, Math.round((p / 100) * (n - 1))));
-  return copy[idx];
+  // A sorted Float32Array puts NaN last; so must this (the engine's values have none).
+  return selectKth(copy, idx);
 }
 
 export function median(values: number[]): number {
-  if (!values.length) return 0;
-  const s = [...values].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  const n = values.length;
+  if (!n) return 0;
+  if (n < 64) {
+    const s = [...values].sort((a, b) => a - b);
+    const m = n >> 1;
+    return n % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+  const copy = Float64Array.from(values);
+  const m = n >> 1;
+  if (n % 2) return selectKth(copy, m);
+  const below = selectKth(copy, m - 1);
+  return (below + minFrom(copy, m)) / 2;
 }
 
 /** Otsu threshold of values in [lo, hi] over 256 bins. */
@@ -260,33 +349,60 @@ export function sample(g: Gray, x: number, y: number): number {
   );
 }
 
-/** Separable min (take = Math.min) or max filter over a (2r+1)² square, clamped edges. */
+/**
+ * Running min or max over windows of 2r+1 values along one line (van Herk /
+ * Gil-Werman: a few comparisons per value whatever r is). The line is padded
+ * with r copies of each end value, which is what the clamped edges did.
+ * line[i] = src[off + i*stride] for n values; pad, g and hh are scratch of
+ * length >= n + 2r.
+ */
+function runningRank(src: Float32Array, off: number, stride: number, n: number, r: number, takeMax: boolean, dst: Float32Array, pad: Float32Array, g: Float32Array, hh: Float32Array) {
+  const win = 2 * r + 1;
+  const m = n + 2 * r;
+  const first = src[off];
+  const last = src[off + (n - 1) * stride];
+  for (let i = 0; i < r; i++) {
+    pad[i] = first;
+    pad[r + n + i] = last;
+  }
+  for (let i = 0; i < n; i++) pad[r + i] = src[off + i * stride];
+  // Extrema from each block's start (g) and to each block's end (hh).
+  for (let b = 0; b < m; b += win) {
+    const end = Math.min(m, b + win);
+    let v = pad[b];
+    g[b] = v;
+    for (let i = b + 1; i < end; i++) {
+      const s = pad[i];
+      if (takeMax ? s > v : s < v) v = s;
+      g[i] = v;
+    }
+    v = pad[end - 1];
+    hh[end - 1] = v;
+    for (let i = end - 2; i >= b; i--) {
+      const s = pad[i];
+      if (takeMax ? s > v : s < v) v = s;
+      hh[i] = v;
+    }
+  }
+  // Window [i, i + 2r] of the padded line = output i: suffix of one block + prefix of the next.
+  for (let i = 0; i < n; i++) {
+    const u = hh[i];
+    const t = g[i + 2 * r];
+    dst[off + i * stride] = takeMax ? (u > t ? u : t) : u < t ? u : t;
+  }
+}
+
+/** Separable min or max filter over a (2r+1)² square, clamped edges. */
 function rankFilter(src: Gray, r: number, takeMax: boolean): Gray {
   const { width: w, height: h } = src;
   const tmp = new Float32Array(w * h);
   const out = gray(w, h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let v = src.data[y * w + x];
-      for (let dx = -r; dx <= r; dx++) {
-        const xx = x + dx < 0 ? 0 : x + dx >= w ? w - 1 : x + dx;
-        const s = src.data[y * w + xx];
-        if (takeMax ? s > v : s < v) v = s;
-      }
-      tmp[y * w + x] = v;
-    }
-  }
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let v = tmp[y * w + x];
-      for (let dy = -r; dy <= r; dy++) {
-        const yy = y + dy < 0 ? 0 : y + dy >= h ? h - 1 : y + dy;
-        const s = tmp[yy * w + x];
-        if (takeMax ? s > v : s < v) v = s;
-      }
-      out.data[y * w + x] = v;
-    }
-  }
+  const n = Math.max(w, h) + 2 * r;
+  const pad = new Float32Array(n);
+  const g = new Float32Array(n);
+  const hh = new Float32Array(n);
+  for (let y = 0; y < h; y++) runningRank(src.data, y * w, 1, w, r, takeMax, tmp, pad, g, hh);
+  for (let x = 0; x < w; x++) runningRank(tmp, x, w, h, r, takeMax, out.data, pad, g, hh);
   return out;
 }
 
@@ -311,44 +427,111 @@ export function localSd(src: Gray, sigma: number): Float32Array {
   return out;
 }
 
-/** Dilates a mask by r pixels (square). */
+/**
+ * Dilates a mask by r pixels (square). A running count of set pixels in the
+ * window, so each pixel costs the same whatever r is; same result as testing
+ * every neighbour.
+ */
 export function dilate(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
   const tmp = new Uint8Array(w * h);
   const out = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let count = 0;
+    for (let x = 0; x <= r && x < w; x++) if (mask[row + x]) count++;
     for (let x = 0; x < w; x++) {
-      let on = 0;
-      for (let dx = -r; dx <= r && !on; dx++) {
-        const xx = x + dx;
-        if (xx >= 0 && xx < w && mask[y * w + xx]) on = 1;
-      }
-      tmp[y * w + x] = on;
+      tmp[row + x] = count > 0 ? 1 : 0;
+      const add = x + r + 1;
+      const drop = x - r;
+      if (add < w && mask[row + add]) count++;
+      if (drop >= 0 && mask[row + drop]) count--;
     }
   }
+  const count = new Int32Array(w);
+  for (let y = 0; y <= r && y < h; y++) for (let x = 0; x < w; x++) count[x] += tmp[y * w + x];
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let on = 0;
-      for (let dy = -r; dy <= r && !on; dy++) {
-        const yy = y + dy;
-        if (yy >= 0 && yy < h && tmp[yy * w + x]) on = 1;
-      }
-      out[y * w + x] = on;
-    }
+    const row = y * w;
+    for (let x = 0; x < w; x++) out[row + x] = count[x] > 0 ? 1 : 0;
+    const add = y + r + 1;
+    const drop = y - r;
+    if (add < h) for (let x = 0; x < w; x++) count[x] += tmp[add * w + x];
+    if (drop >= 0) for (let x = 0; x < w; x++) count[x] -= tmp[drop * w + x];
   }
   return out;
 }
 
 /** sRGB (0–255) to CIELAB (D65). */
-export function rgbToLab(r: number, g: number, b: number): [number, number, number] {
-  const lin = (c: number) => {
+// sRGB 0–255 → linear, once per level: the same float64 values the formula
+// gives, without a Math.pow per channel per pixel.
+const SRGB_TO_LINEAR = (() => {
+  const t = new Float64Array(256);
+  for (let c = 0; c < 256; c++) {
     const v = c / 255;
-    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-  };
-  const R = lin(r), G = lin(g), B = lin(b);
+    t[c] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+  return t;
+})();
+
+function labF(t: number): number {
+  return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+}
+
+export function rgbToLab(r: number, g: number, b: number): [number, number, number] {
+  const R = SRGB_TO_LINEAR[r], G = SRGB_TO_LINEAR[g], B = SRGB_TO_LINEAR[b];
   const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047;
   const Y = 0.2126 * R + 0.7152 * G + 0.0722 * B;
   const Z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883;
-  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const fx = f(X), fy = f(Y), fz = f(Z);
+  const fx = labF(X), fy = labF(Y), fz = labF(Z);
   return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/**
+ * √(a² + b²), computed step for step as V8 computes Math.hypot for two finite
+ * numbers (scaled by the larger, Kahan-compensated sum, then the root), so
+ * the result is the same number (tests/hair-raster.test.ts checks it against
+ * Math.hypot). Math.hypot itself is a slow, uninlined call; this is about
+ * 2.5× faster in the engine's per-pixel loops.
+ */
+export function hypot2(a: number, b: number): number {
+  const x = Math.abs(a);
+  const y = Math.abs(b);
+  const max = x > y ? x : y;
+  if (max === 0) return 0;
+  if (max === Infinity || x !== x || y !== y) return Math.hypot(a, b);
+  let sum = 0;
+  let comp = 0;
+  let n = x / max;
+  let summand = n * n - comp;
+  let pre = sum + summand;
+  comp = pre - sum - summand;
+  sum = pre;
+  n = y / max;
+  summand = n * n - comp;
+  pre = sum + summand;
+  comp = pre - sum - summand;
+  sum = pre;
+  return Math.sqrt(sum) * max;
+}
+
+/**
+ * Whether the distance √(dx² + dy²) is at most t, deciding exactly as
+ * Math.hypot(dx, dy) <= t would. Math.hypot is slow; the squared distance
+ * settles every case except those within a hair's breadth (1e-12) of t, and
+ * those still go to Math.hypot.
+ */
+export function withinDist(dx: number, dy: number, t: number): boolean {
+  const d2 = dx * dx + dy * dy;
+  const t2 = t * t;
+  if (d2 < t2 * (1 - 1e-12)) return true;
+  if (d2 > t2 * (1 + 1e-12)) return false;
+  return Math.hypot(dx, dy) <= t;
+}
+
+/** Whether √(dx² + dy²) is at least t, exactly as Math.hypot(dx, dy) >= t (see withinDist). */
+export function beyondDist(dx: number, dy: number, t: number): boolean {
+  const d2 = dx * dx + dy * dy;
+  const t2 = t * t;
+  if (d2 > t2 * (1 + 1e-12)) return true;
+  if (d2 < t2 * (1 - 1e-12)) return false;
+  return Math.hypot(dx, dy) >= t;
 }

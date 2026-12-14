@@ -176,6 +176,53 @@ Still open: the microscope's default light makes skin almost white, so scale
 and redness are withheld on about half of the frames until the light is
 turned down; and none of this is measured against annotations.
 
+## Speed (2026-12-13, same results)
+
+The engine's image maths were rewritten for speed with one rule: every
+result stays the same number, so nothing a doctor sees changes and the
+engine stays version 1.2.
+
+| | Before | After |
+|---|---|---|
+| 640 × 480 microscope frame (median of 25) | 1.9 s | 0.7 s |
+| 2048 × 1536 photo (median of 3) | 13.8 s | 4.5 s |
+
+Measured on the development laptop, the committed engine and the new one
+timed alternately in one run on the same frames from the 2026-12-12
+session (timings on that laptop swing with load, so only side-by-side runs
+compare). The full output of every frame (every hair's points, every
+opening, every finding, everything except `durationMs`) hashed the same for
+all 25 frames and the large photo.
+
+What changed (`lib/hair-ai/raster.ts` unless named):
+
+- Gaussian blur: rows copied once as padded float64 lines, four pixels
+  summed side by side, vertical pass row by row. Each pixel's sum has the
+  same terms in the same order.
+- Grey opening (min/max filter): van Herk / Gil-Werman running extremes,
+  a few comparisons per pixel whatever the radius.
+- `dilate`: running counts instead of testing every neighbour.
+- `percentile` / `median`: selection (quickselect) instead of sorting.
+- `rgbToLab`: sRGB → linear from a 256-entry table (same values, no
+  `Math.pow` per channel).
+- `hypot2`: V8's own `Math.hypot` steps in plain JavaScript (scaled,
+  compensated sum, root), about 2.5× faster; used per pixel in
+  `shafts.ts` segmentation.
+- `withinDist` / `beyondDist`: distance tests settled on the squared
+  distance, with `Math.hypot` only within 1e-12 of the threshold
+  (`follicles.ts` spot colour and ring tests).
+- `follicles.ts` `discVsRing`: no per-pixel arrays; same sums in the same
+  order.
+- `shafts.ts`: the skeleton and fine blur are made once per image (the
+  tracer runs twice: before and after openings are found); gap bridging
+  skips far-apart ends on the squared distance first.
+- `quality.ts`: the picture-wide sharpness (used only when too few hair
+  edges can be measured) is computed only then, by selection.
+- `scalp.ts`: chroma measured only for pixels that pass the lightness tests.
+
+`tests/hair-raster.test.ts` holds each fast function to the plain version it
+replaced, with exact equality.
+
 ## Limitations (shown with every result)
 
 - Validated on synthetic images (`tests/hair-ai.test.ts`,

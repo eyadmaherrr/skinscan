@@ -118,15 +118,16 @@ export function analyseScalp(
 
   let focal = 0;
   const raw = new Uint8Array(n);
+  const paleChroma = Math.max(18, Math.hypot(aMed, bMed) * 0.7);
   for (let i = 0; i < n; i++) {
     if (!scalp[i]) continue;
     if (A[i] > aMed + 8) focal++;
-    const chroma = Math.hypot(A[i], B[i]);
     const local = wSum.data[i] > 0.05 ? lSum.data[i] / wSum.data[i] : lMed;
     // Scale / flakes: clearly lighter than the scalp around it and pale (white
     // or yellowish-white). Where the scalp itself is nearly white there is no
-    // room to be lighter: skip.
-    if (local <= SCALP_L_MAX && L[i] > local + 12 && L[i] > 70 && chroma < Math.max(18, Math.hypot(aMed, bMed) * 0.7)) raw[i] = 1;
+    // room to be lighter: skip. (Chroma is measured last: most pixels fail the
+    // lightness tests first.)
+    if (local <= SCALP_L_MAX && L[i] > local + 12 && L[i] > 70 && Math.hypot(A[i], B[i]) < paleChroma) raw[i] = 1;
   }
   // Glints are 1–2 px wide (light on skin texture or a shaft's rim); flakes are
   // wider. Keep only pixels that belong to a 3 × 3 block of candidates.
