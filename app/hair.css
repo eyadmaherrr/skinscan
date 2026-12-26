@@ -579,7 +579,8 @@
   padding: 12px;
 }
 .hair-dialog > div {
-  background: var(--lg-fill-card-solid, #fff);
+  /* Opaque: the page behind must not show through what the doctor is checking. */
+  background: linear-gradient(var(--lg-fill-card-solid, #fff), var(--lg-fill-card-solid, #fff)), #fff;
   border-radius: 20px;
   padding: 16px;
   width: min(760px, 100%);
@@ -1184,4 +1185,104 @@
 .hair-report .hair-rx-report {
   display: grid;
   gap: 10px;
+}
+
+/* Checking results one by one (New report) */
+.hair-check {
+  margin-bottom: 12px;
+  display: grid;
+  gap: 8px;
+}
+.hair-check > .btn {
+  justify-self: start;
+}
+.hair-check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.hair-check-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.hair-check-row:hover {
+  background: var(--accent-soft);
+}
+.hair-check-row > span:last-child {
+  display: grid;
+}
+.hair-check-row.out b {
+  text-decoration: line-through;
+  font-weight: 500;
+}
+.hair-check-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+  display: grid;
+  place-items: center;
+}
+.hair-check-dot.ok {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.hair-check-dot.out {
+  color: var(--muted);
+}
+.hair-check-now {
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+.hair-check-line {
+  font-size: 1.08rem;
+  margin: 6px 0;
+}
+.hair-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.hair-check-actions .btn {
+  flex: 1 1 130px;
+  min-height: 52px;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+.hair-check-scale select,
+.hair-check-scale input {
+  padding: 6px 8px;
+}
+.hair-final {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 10px;
+}
+.hair-final-note {
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 4px 0 0;
 }

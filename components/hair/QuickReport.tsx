@@ -1,9 +1,11 @@
 'use client';
 
-import { Camera, Check, Copy, ExternalLink, FileSignature, ImagePlus, Loader2, MessageCircle, Microscope, QrCode, Search, Send, Smartphone, Trash2, UserPlus, UserRound, X } from 'lucide-react';
+import { ArrowUp, Camera, Check, Copy, ExternalLink, FileSignature, ImagePlus, Loader2, MessageCircle, Microscope, QrCode, RefreshCw, Search, Send, Smartphone, Trash2, UserPlus, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'react-qr-code';
-import { plainFinding } from '@/lib/hair/plain';
+import { MAIN_KEYS } from '@/lib/hair/plain';
+import type { Detection } from './ImageViewer';
+import ResultReview, { currentFindings, inOrder, plainOf, type Finding, type ReviewPhoto } from './ResultReview';
 import RoshetaDialog, { type DraftRx } from './RoshetaDialog';
 import RoshetaSheet, { type SheetData, type SheetSignature } from './RoshetaSheet';
 import { REGION_KEYS, REGIONS } from '@/lib/hair/regions';
@@ -13,7 +15,9 @@ import { Field, InlineError, Loading, StaffGate } from './ui';
 
 /**
  * "Photos in, report out" — the whole visit on one screen:
- * 1 patient, 2 photos (analysed automatically), 3 draft report, 4 send.
+ * 1 patient, 2 photos (analysed automatically), 3 the doctor checks every
+ * result (components/hair/ResultReview.tsx), 4 prescription, 5 note, then a
+ * last look at what the patient will get before it is sent.
  * The detailed screens (patient page, assessment workspace) stay available.
  */
 
@@ -42,23 +46,12 @@ interface Rx extends DraftRx {
   doctor_name: string;
   sheet: (SheetData & { signature: SheetSignature | null }) | null;
 }
-interface Img {
-  id: string;
+interface Img extends ReviewPhoto {
   region: string;
   customRegion: string | null;
   qualityOk: boolean | null;
   quality: { checks: { status: string; message: Bi }[] } | null;
-  analysis: { status: string; refused: boolean; forced: boolean } | null;
-}
-interface Finding {
-  id: string;
-  image_id: string | null;
-  region: string | null;
-  key: string;
-  name: Bi;
-  ai_value: { display?: Bi } | null;
-  value: { display?: string; displayAr?: string } | null;
-  review: string;
+  analysis: { id: string; status: string; refused: boolean; forced: boolean } | null;
 }
 interface Full {
   assessment: { id: string; date: string; status: string; patientSummary: string | null; followUpDate: string | null };
@@ -66,6 +59,7 @@ interface Full {
   images: Img[];
   prescriptions: Rx[];
   findings: Finding[];
+  detections: (Detection & { image_id: string })[];
   previous: { assessment: { date: string }; images: { id: string; region: string; customRegion: string | null }[] } | null;
 }
 interface Sent {
@@ -384,6 +378,23 @@ function Visit({ assessmentId }: { assessmentId: string }) {
   );
 }
 
+/** DinoCapture saves .bmp, which the server does not read: turn it into a PNG (no quality lost). */
+async function asPhoto(file: File): Promise<File> {
+  if (!/bmp/i.test(file.type) && !/\.bmp$/i.test(file.name)) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+    return blob ? new File([blob], file.name.replace(/\.bmp$/i, '.png'), { type: 'image/png', lastModified: file.lastModified }) : file;
+  } catch {
+    return file; // The server says what is wrong with it.
+  }
+}
+
 function AddPhotos({ assessmentId, onAdded }: { assessmentId: string; onAdded: () => void }) {
   const { tr, pick } = useTr();
   const [region, setRegion] = useState<string>('vertex');
@@ -402,7 +413,7 @@ function AddPhotos({ assessmentId, onAdded }: { assessmentId: string; onAdded: (
     for (let i = 0; i < list.length; i++) {
       setProgress(tr(`Uploading ${i + 1} of ${list.length}…`, `جارٍ رفع ${i + 1} من ${list.length}…`));
       const form = new FormData();
-      form.set('file', list[i]);
+      form.set('file', await asPhoto(list[i]));
       form.set('region', region);
       form.set('source', 'upload');
       if (list[i].lastModified) form.set('capturedAt', new Date(Math.min(list[i].lastModified, Date.now())).toISOString());
@@ -437,7 +448,11 @@ function AddPhotos({ assessmentId, onAdded }: { assessmentId: string; onAdded: (
       <p className="dim hair-small">{tr('Choose the area, then add its photos.', 'اختر المنطقة ثم أضف صورها.')}</p>
       <div className="hair-row" role="group" aria-label={tr('Scalp area', 'منطقة فروة الرأس')} style={{ flexWrap: 'wrap', gap: 6 }}>
         {REGION_KEYS.map((k) => (
-          <button key={k} type="button" className="hair-chip" aria-pressed={region === k} onClick={() => setRegion(k)}>
+          <button key={k} type="button" className="hair-chip" aria-pressed={region === k} onClick={(e) => {
+            setRegion(k);
+            // After a mouse click, let Space take the photo instead of pressing the area again.
+            if (e.detail > 0) e.currentTarget.blur();
+          }}>
             {pick(REGIONS[k].name)}
           </button>
         ))}
@@ -536,33 +551,36 @@ function PhotoTile({ img, analysing, error, onChanged, onRetry }: { img: Img; an
   );
 }
 
-/** The results shown first; the rest sit under "More results". */
-const MAIN = ['hair_coverage', 'shaft_thickness', 'thin_shaft_share', 'scalp_redness'];
+const regionLabel = (img: { region: string; customRegion: string | null }, pick: (t: Bi | null | undefined) => string) =>
+  img.region === 'custom' ? img.customRegion ?? '' : pick(REGIONS[img.region as keyof typeof REGIONS]?.name);
 
-function shown(f: Finding, ar: boolean): string {
-  if (f.value?.display) return ar ? f.value.displayAr || f.value.display : f.value.display;
-  const d = f.ai_value?.display;
-  return d ? (ar ? d.ar || d.en : d.en) : '';
+/** Today's photos next to the same area at the last visit. */
+function pairsOf(data: Full) {
+  if (!data.previous) return [];
+  const same = (a: { region: string; customRegion: string | null }, b: { region: string; customRegion: string | null }) =>
+    a.region === b.region && (a.region !== 'custom' || (a.customRegion ?? '').toLowerCase() === (b.customRegion ?? '').toLowerCase());
+  return data.images
+    .map((after) => ({ after, before: data.previous!.images.find((b) => same(b, after)) }))
+    .filter((p, i, all) => p.before && all.findIndex((q) => same(q.after, p.after)) === i);
 }
 
 /**
- * A first draft of the note to the patient, from the results, in everyday
+ * The note to the patient, from the results the doctor checked, in everyday
  * words (lib/hair/plain.ts); the doctor edits it.
  */
 function draftSummary(data: Full, ar: boolean, pick: (t: Bi | null | undefined) => string): string {
-  const regions = [...new Set(data.images.map((i) => (i.region === 'custom' ? i.customRegion ?? '' : pick(REGIONS[i.region as keyof typeof REGIONS]?.name))))].filter(Boolean);
+  const regions = [...new Set(data.images.map((i) => regionLabel(i, pick)))].filter(Boolean);
   const lines = data.images.flatMap((img, n) => {
-    const main = data.findings
-      .filter((f) => f.image_id === img.id && f.review !== 'rejected' && MAIN.includes(f.key))
-      .map((f) => plainFinding({ key: f.key, name: f.name, value: { en: shown(f, false), ar: shown(f, true) } }))
+    const main = inOrder(data.findings.filter((f) => f.image_id === img.id && f.review !== 'rejected' && f.review !== 'proposed' && MAIN_KEYS.includes(f.key)))
+      .map(plainOf)
       .filter((p) => !p.withheld);
     if (!main.length) return [];
-    const label = img.region === 'custom' ? img.customRegion ?? '' : pick(REGIONS[img.region as keyof typeof REGIONS]?.name);
-    return [`${label} (${ar ? 'صورة' : 'photo'} ${n + 1})`, ...main.map((p) => `• ${pick(p.line)}`)];
+    return [`${regionLabel(img, pick)} (${ar ? 'صورة' : 'photo'} ${n + 1})`, ...main.map((p) => `• ${pick(p.line)}`)];
   });
+  const compared = pairsOf(data).length > 0;
   const intro = ar
-    ? `صور اليوم: ${regions.join('، ')}.${data.previous ? ' قارنّاها بصور زيارتك السابقة.' : ''}`
-    : `Today's photos: ${regions.join(', ')}.${data.previous ? ' We compared them with your last visit.' : ''}`;
+    ? `صور اليوم: ${regions.join('، ')}.${compared ? ' قارنّاها بصور زيارتك السابقة.' : ''}`
+    : `Today's photos: ${regions.join(', ')}.${compared ? ' We compared them with your last visit.' : ''}`;
   return [intro, ...lines].join('\n');
 }
 
@@ -579,142 +597,212 @@ function Draft({
   ready: boolean;
   waiting: number;
   unclear: number;
-  onChanged: () => void;
+  onChanged: () => Promise<unknown> | void;
   onSent: (s: Sent) => void;
   pick: (t: Bi | null | undefined) => string;
 }) {
   const { tr, ar, locale } = useTr();
-  const [summary, setSummary] = useState<string | null>(null);
+  // The note follows the results until the doctor writes in it; `from` is what it was written from.
+  const [own, setOwn] = useState<{ text: string; from: string | null } | null>(
+    data.assessment.patientSummary ? { text: data.assessment.patientSummary, from: null } : null,
+  );
   const [followUp, setFollowUp] = useState(data.assessment.followUpDate ?? '');
+  const [last, setLast] = useState(false);
+  const checkRef = useRef<HTMLDivElement>(null);
+
+  const photos = data.images.map((img, n) => ({ img, n, findings: currentFindings(data.findings, img) }));
+  const left = data.findings.filter((f) => f.review === 'proposed').length;
+  const pairs = pairsOf(data);
+  const auto = draftSummary(data, ar, pick);
+  const note = own?.text ?? auto;
+  const resultsChanged = Boolean(own && own.from !== null && own.from !== auto);
+
+  if (!ready) {
+    return (
+      <section className="hair-card glass">
+        <h3>{tr('3. Check the results', '٣. مراجعة النتائج')}</h3>
+        <p className="dim">
+          {waiting > 0
+            ? tr(`Analysing ${waiting === 1 ? '1 photo' : `${waiting} photos`}… the results appear here when done.`, `جارٍ تحليل ${waiting} صورة… تظهر النتائج هنا عند الانتهاء.`)
+            : tr(`${unclear === 1 ? '1 photo is not clear: use it anyway or remove it.' : `${unclear} photos are not clear: use them anyway or remove them.`}`, `${unclear} صورة غير واضحة: استخدمها أو احذفها.`)}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="hair-card glass">
+      <div ref={checkRef} style={{ scrollMarginTop: 90 }}>
+        <h3>{tr('3. Check the results', '٣. مراجعة النتائج')}</h3>
+        <p className="dim hair-small">
+          {tr('Look at each result next to the photo and say if it is right. The patient sees only what you checked.', 'انظر إلى كل نتيجة بجانب الصورة وحدد إن كانت صحيحة. لن يرى المريض إلا ما راجعته.')}
+        </p>
+      </div>
+      {photos.map(({ img, n, findings }) =>
+        findings.length ? (
+          <ResultReview
+            key={img.id}
+            photo={img}
+            title={`${regionLabel(img, pick)} · ${tr('photo', 'صورة')} ${n + 1}`}
+            findings={findings}
+            detections={data.detections.filter((d) => d.image_id === img.id)}
+            onChanged={onChanged}
+          />
+        ) : null,
+      )}
+      {pairs.length > 0 && (
+        <>
+          <p className="dim hair-small">
+            {tr('The report also compares these with', 'يقارن التقرير هذه الصور أيضًا بزيارة')} {fmtDate(data.previous!.assessment.date, locale)}
+          </p>
+          <div className="hair-grid two">
+            {pairs.map(({ before, after }) => (
+              <div key={after.id} className="hair-row" style={{ gap: 6 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(before!.id, 'thumb')} alt={tr('Last visit', 'الزيارة السابقة')} style={{ width: '48%', borderRadius: 10 }} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(after.id, 'thumb')} alt={tr('Today', 'اليوم')} style={{ width: '48%', borderRadius: 10 }} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <h3>{tr('4. Prescription', '٤. الروشتة')}</h3>
+      <Prescriptions data={data} onChanged={onChanged} />
+
+      <h3>{tr('5. Note and next visit', '٥. الملاحظة والزيارة القادمة')}</h3>
+      {left > 0 && own === null ? (
+        <p className="dim hair-small">{tr('The note is written for you from the results once you have checked them all. You can then change it.', 'تُكتب الملاحظة تلقائيًا من النتائج بعد مراجعتها كلها، ثم يمكنك تعديلها.')}</p>
+      ) : (
+        <>
+          <Field label={tr('Note to the patient', 'ملاحظة للمريض')}>
+            <textarea rows={7} maxLength={4000} value={note} onChange={(e) => setOwn({ text: e.target.value, from: auto })} dir="auto" />
+          </Field>
+          {own && left === 0 && (
+            <p className="hair-row hair-small" style={{ marginTop: 0 }}>
+              {resultsChanged && <span className="hair-warn">{tr('A result changed after you wrote this note.', 'تغيّرت نتيجة بعد كتابة هذه الملاحظة.')}</span>}
+              <button type="button" className="btn btn-ghost sm" onClick={() => setOwn(null)}>
+                <RefreshCw size={14} aria-hidden /> {tr('Write it again from the results', 'إعادة كتابتها من النتائج')}
+              </button>
+            </p>
+          )}
+        </>
+      )}
+      <Field label={tr('Next visit (optional)', 'الزيارة القادمة (اختياري)')}>
+        <input type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
+      </Field>
+
+      {left > 0 ? (
+        <button
+          type="button"
+          className="btn btn-ghost hair-big"
+          onClick={() => (checkRef.current?.parentElement?.querySelector('.hair-check-now') ?? checkRef.current)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+        >
+          <ArrowUp size={16} aria-hidden /> {tr(`Check ${left} more result${left === 1 ? '' : 's'} to send`, `راجع ${left} نتيجة أخرى للإرسال`)}
+        </button>
+      ) : (
+        <button type="button" className="btn btn-primary hair-big" onClick={() => setLast(true)}>
+          <Send size={16} aria-hidden /> {tr('Finish and send', 'إنهاء وإرسال')}
+        </button>
+      )}
+      {last && left === 0 && <LastLook data={data} note={note} followUp={followUp} resultsChanged={resultsChanged} onClose={() => setLast(false)} onSent={onSent} onChanged={onChanged} />}
+    </section>
+  );
+}
+
+/** What the patient is about to get, on one screen, before it is sent (a sent text cannot be taken back). */
+function LastLook({
+  data,
+  note,
+  followUp,
+  resultsChanged,
+  onClose,
+  onSent,
+  onChanged,
+}: {
+  data: Full;
+  note: string;
+  followUp: string;
+  resultsChanged: boolean;
+  onClose: () => void;
+  onSent: (s: Sent) => void;
+  onChanged: () => Promise<unknown> | void;
+}) {
+  const { tr, locale } = useTr();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // First draft once the analysis is in; after that it is the doctor's text.
-  if (ready && summary === null) setSummary(data.assessment.patientSummary ?? draftSummary(data, ar, pick));
-
-  const findings = data.findings.filter((f) => f.review !== 'rejected');
-  const pairs = data.previous
-    ? data.images
-        .map((after) => ({ after, before: data.previous!.images.find((b) => b.region === after.region && (after.region !== 'custom' || b.customRegion === after.customRegion)) }))
-        .filter((p, i, all) => p.before && all.findIndex((q) => q.after.region === p.after.region) === i)
-    : [];
-
-  const edit = async (f: Finding, value: string) => {
-    if (value.trim() === shown(f, ar).trim() || !value.trim()) return;
-    try {
-      await api(`/findings/${f.id}`, { method: 'PATCH', body: { review: 'edited', value: value.trim() } });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    onChanged();
-  };
-  const remove = async (f: Finding) => {
-    try {
-      await api(`/findings/${f.id}`, { method: 'PATCH', body: { review: 'rejected' } });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    onChanged();
-  };
+  const kept = data.findings.filter((f) => f.review !== 'rejected').length;
+  const rx = data.prescriptions.filter((p) => p.status === 'approved' && p.share);
+  const unsigned = data.prescriptions.filter((p) => p.status === 'draft').length;
 
   const send = async () => {
     setBusy(true);
     setError(null);
     try {
-      onSent(await api<Sent>(`/assessments/${data.assessment.id}/send`, { body: { summary, followUpDate: followUp || null, locale } }));
+      onSent(await api<Sent>(`/assessments/${data.assessment.id}/send`, { body: { summary: note, followUpDate: followUp || null, locale } }));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
+      void onChanged();
     }
   };
 
   return (
-    <section className="hair-card glass">
-      <h3>{tr('3. Report', '٣. التقرير')}</h3>
-      {!ready ? (
-        <p className="dim">
-          {waiting > 0
-            ? tr(`Analysing ${waiting} photo(s)… the report appears here when done.`, `جارٍ تحليل ${waiting} صورة… يظهر التقرير هنا عند الانتهاء.`)
-            : tr(`${unclear} photo(s) are not clear: use them anyway or remove them.`, `${unclear} صورة غير واضحة: استخدمها أو احذفها.`)}
-        </p>
-      ) : (
-        <>
-          {pairs.length > 0 && (
-            <>
-              <p className="dim hair-small">
-                {tr('Compared with', 'مقارنة مع')} {fmtDate(data.previous!.assessment.date, locale)}
+    <div className="hair-dialog" role="dialog" aria-modal="true" aria-label={tr('Last look before sending', 'نظرة أخيرة قبل الإرسال')}>
+      <div>
+        <h2>{tr('Last look before sending', 'نظرة أخيرة قبل الإرسال')}</h2>
+        <ul className="hair-final">
+          <li>
+            <span className="dim hair-small">{tr('Patient', 'المريض')}</span>
+            <br />
+            <b>{data.patient.name}</b>{' '}
+            {data.patient.phone ? <span dir="ltr">{data.patient.phone}</span> : <span className="hair-warn">{tr('No phone, so no text is sent.', 'لا يوجد رقم هاتف، فلن تُرسل رسالة.')}</span>}
+          </li>
+          <li>
+            <span className="dim hair-small">{tr('Report', 'التقرير')}</span>
+            <br />
+            {tr(`${data.images.length === 1 ? '1 photo' : `${data.images.length} photos`}, ${kept === 1 ? '1 result' : `${kept} results`} you checked`, `${data.images.length} صورة، ${kept} نتيجة راجعتها`)}
+          </li>
+          <li>
+            <span className="dim hair-small">{tr('Prescription', 'الروشتة')}</span>
+            <br />
+            {rx.length ? rx.map((p) => p.items.map((i) => i.name).filter(Boolean).join(' · ') || p.notes || tr('Signed', 'موقّعة')).join(' | ') : tr('None', 'لا توجد')}
+            {unsigned > 0 && <p className="hair-warn hair-small" style={{ margin: 0 }}>{tr('A prescription is not signed yet, so it will not be sent. Go back to sign it.', 'توجد روشتة غير موقّعة ولن تُرسل. ارجع لتوقيعها.')}</p>}
+          </li>
+          <li>
+            <span className="dim hair-small">{tr('Note', 'الملاحظة')}</span>
+            {resultsChanged && <span className="hair-warn hair-small"> {tr('A result changed after you wrote it.', 'تغيّرت نتيجة بعد كتابتها.')}</span>}
+            {note.trim() ? (
+              <p className="hair-final-note" dir="auto">
+                {note}
               </p>
-              <div className="hair-grid two">
-                {pairs.map(({ before, after }) => (
-                  <div key={after.id} className="hair-row" style={{ gap: 6 }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={mediaUrl(before!.id, 'thumb')} alt={tr('Last visit', 'الزيارة السابقة')} style={{ width: '48%', borderRadius: 10 }} />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={mediaUrl(after.id, 'thumb')} alt={tr('Today', 'اليوم')} style={{ width: '48%', borderRadius: 10 }} />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {findings.length > 0 && (
-            <div style={{ marginTop: 10 }}>
-              <p className="dim hair-small">{tr('Results — you can change or remove any line.', 'النتائج — يمكنك تعديل أو حذف أي سطر.')}</p>
-              {data.images.map((img, n) => {
-                const mine = findings.filter((f) => f.image_id === img.id);
-                if (!mine.length) return null;
-                const main = mine.filter((f) => MAIN.includes(f.key));
-                const more = mine.filter((f) => !MAIN.includes(f.key));
-                const label = img.region === 'custom' ? img.customRegion ?? '' : pick(REGIONS[img.region as keyof typeof REGIONS]?.name);
-                return (
-                  <div key={img.id} className="hair-card flat" style={{ marginBottom: 8 }}>
-                    <div className="hair-row" style={{ gap: 8 }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={mediaUrl(img.id, 'thumb')} alt="" style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 8 }} />
-                      <b>
-                        {label} · {tr('photo', 'صورة')} {n + 1}
-                      </b>
-                    </div>
-                    {main.map((f) => (
-                      <ResultLine key={f.id} f={f} onEdit={edit} onRemove={remove} />
-                    ))}
-                    {more.length > 0 && (
-                      <details>
-                        <summary className="dim hair-small">{tr(`More results (${more.length})`, `نتائج أخرى (${more.length})`)}</summary>
-                        {more.map((f) => (
-                          <ResultLine key={f.id} f={f} onEdit={edit} onRemove={remove} />
-                        ))}
-                      </details>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <Prescriptions data={data} onChanged={onChanged} />
-
-          <Field label={tr('Note to the patient', 'ملاحظة للمريض')}>
-            <textarea rows={6} maxLength={4000} value={summary ?? ''} onChange={(e) => setSummary(e.target.value)} dir="auto" />
-          </Field>
-          <Field label={tr('Next visit (optional)', 'الزيارة القادمة (اختياري)')}>
-            <input type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
-          </Field>
-          <p className="dim hair-small">{tr('The patient gets a text with a link to this report.', 'سيصل للمريض رسالة فيها رابط هذا التقرير.')}</p>
-          <InlineError error={error} />
-          <div>
-            <button type="button" className="btn btn-primary hair-big" disabled={busy} onClick={send}>
-              {busy ? <Loader2 className="hair-spin" size={16} aria-hidden /> : <Send size={16} aria-hidden />} {tr('Send report', 'إرسال التقرير')}
-            </button>
-          </div>
-        </>
-      )}
-    </section>
+            ) : (
+              <p style={{ margin: 0 }}>{tr('None', 'لا توجد')}</p>
+            )}
+          </li>
+          <li>
+            <span className="dim hair-small">{tr('Next visit', 'الزيارة القادمة')}</span>
+            <br />
+            {followUp ? fmtDate(followUp, locale) : tr('Not set', 'غير محددة')}
+          </li>
+        </ul>
+        <InlineError error={error} />
+        <div className="hair-check-actions">
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={send}>
+            {busy ? <Loader2 className="hair-spin" size={18} aria-hidden /> : <Send size={18} aria-hidden />} {tr('Send to the patient', 'إرسال للمريض')}
+          </button>
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={onClose}>
+            {tr('Go back', 'رجوع')}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
 /** This visit's prescriptions: add one in the Rosheta pop-up; signed ones go into the report. */
-function Prescriptions({ data, onChanged }: { data: Full; onChanged: () => void }) {
+function Prescriptions({ data, onChanged }: { data: Full; onChanged: () => Promise<unknown> | void }) {
   const { tr, locale } = useTr();
   const [open, setOpen] = useState<DraftRx | 'new' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -803,25 +891,9 @@ function Prescriptions({ data, onChanged }: { data: Full; onChanged: () => void 
           assessmentId={data.assessment.id}
           draft={open === 'new' ? null : open}
           onClose={() => setOpen(null)}
-          onSaved={onChanged}
+          onSaved={() => void onChanged()}
         />
       )}
-    </div>
-  );
-}
-
-function ResultLine({ f, onEdit, onRemove }: { f: Finding; onEdit: (f: Finding, v: string) => void; onRemove: (f: Finding) => void }) {
-  const { tr, pick, ar } = useTr();
-  const value = shown(f, ar);
-  return (
-    <div style={{ display: 'grid', gap: 2, marginTop: 6 }}>
-      <span className="hair-small">{pick(f.name)}</span>
-      <div className="hair-row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-        <input key={value} defaultValue={value} onBlur={(e) => onEdit(f, e.target.value)} maxLength={300} style={{ flex: '1 1 auto', minWidth: 0 }} aria-label={pick(f.name)} />
-        <button type="button" className="btn btn-ghost sm" onClick={() => onRemove(f)} aria-label={tr('Remove', 'حذف')}>
-          <X size={14} aria-hidden />
-        </button>
-      </div>
     </div>
   );
 }

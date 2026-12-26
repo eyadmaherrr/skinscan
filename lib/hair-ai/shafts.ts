@@ -507,6 +507,31 @@ function signedOffset(p: Point, points: Point[]): number {
   return best * sign;
 }
 
+/** Whether the middle of the gap between two side-by-side traces is about as light as the darker of the two outer sides. */
+function betweenAsLightAsOutside(l: Gray, from: Point[], across: (Point | null)[], wTo: number, wFrom: number): boolean {
+  const { width: w, height: h, data } = l;
+  const mid: number[] = [];
+  const near: number[] = [];
+  const far: number[] = [];
+  across.forEach((v, k) => {
+    if (!v) return;
+    const d = Math.hypot(v.x, v.y);
+    if (!d) return;
+    const read = (t: number, into: number[]) => {
+      const x = Math.round(from[k].x + (v.x * t) / d);
+      const y = Math.round(from[k].y + (v.y * t) / d);
+      if (x >= 0 && y >= 0 && x < w && y < h) into.push(data[y * w + x]);
+    };
+    for (const t of [-1, 0, 1]) read(d / 2 + t, mid);
+    for (const t of [3, 4, 5]) {
+      read(-(wFrom / 2 + t), near);
+      read(d + wTo / 2 + t, far);
+    }
+  });
+  if (!mid.length || !near.length || !far.length) return false;
+  return median(mid) >= 0.9 * Math.min(median(near), median(far));
+}
+
 /**
  * Joins two traces that are one hair seen side by side (step 7):
  *
@@ -566,6 +591,8 @@ export function joinParallelTraces(
     return { x0, y0, x1, y1 };
   });
   const widthOf = (hh: Hair) => hh.width ?? 2;
+  // The edges of grey hairs measured 1–3.7 px at 480 px picture height, dark hairs from 5 px.
+  const minHairPx = (4 * Math.min(w, h)) / 480;
 
   // kind 0 = halves of one thick shaft, 1 = two edges of a silver shaft,
   // 2 = edge `a` of a silver shaft beside dark hair `b`, 3 = scrap `b` inside
@@ -651,6 +678,11 @@ export function joinParallelTraces(
       if (overlap < 0.6 || s < 2 || n < 8 || skinShare >= 0.6 || maskShare >= 0.4) continue;
       const thinP = wp <= 0.4 * s;
       const thinQ = wq <= 0.4 * s;
+      // Two hairs of ordinary width with, between them, something as light as
+      // what lies outside them: skin (in a darker corner of the picture it falls
+      // under this image's skin level). The edges of a grey hair are fine lines.
+      const twoHairs = Math.min(wp, wq) >= minHairPx && betweenAsLightAsOutside(l, dense[q], along, wp, wq);
+      if (twoHairs) continue;
       if (thinP && thinQ) candidates.push({ kind: 1, a: p, b: q, s });
       else if (thinQ && wq <= 0.5 * wp) candidates.push({ kind: 2, a: q, b: p, s });
       else if (thinP && wp <= 0.5 * wq) candidates.push({ kind: 2, a: p, b: q, s });

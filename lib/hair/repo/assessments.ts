@@ -152,6 +152,13 @@ export function imageDTO(i: ImageRow) {
 }
 
 const LIVE_IMAGE = 'deleted_at IS NULL AND replaced_by IS NULL';
+/**
+ * Results that belong to the visit as it is now: a doctor's own (no photo), or
+ * from a photo still in the visit. Results of a removed or replaced photo stay
+ * in the file as history but are never reviewed, shared or published.
+ */
+export const LIVE_FINDING = `(hair_findings.image_id IS NULL OR EXISTS (
+  SELECT 1 FROM hair_images li WHERE li.id = hair_findings.image_id AND li.deleted_at IS NULL AND li.replaced_by IS NULL))`;
 
 export async function getAssessmentFull(id: string) {
   const a = await getAssessment(id);
@@ -174,7 +181,7 @@ export async function getAssessmentFull(id: string) {
     : [];
   const findings = await query(
     `SELECT id, image_id, analysis_id, region, key, name, kind, ai_value, value, confidence, limitations, origin, review, note, share, reviewed_by, reviewed_at
-       FROM hair_findings WHERE assessment_id = $1 ORDER BY created_at`,
+       FROM hair_findings WHERE assessment_id = $1 AND ${LIVE_FINDING} ORDER BY created_at`,
     [id],
   );
   const previous = a.previous_assessment_id
@@ -280,6 +287,13 @@ export async function updateAssessment(
 }
 
 /** Approve: every AI proposal must have been accepted, edited or rejected first. */
+/** Every AI result must have had the doctor's own decision; there is no way to accept them all at once. */
+export async function assertAllReviewed(assessmentId: string, tx?: Tx) {
+  const sql = `SELECT count(*)::int AS n FROM hair_findings WHERE assessment_id = $1 AND review = 'proposed' AND ${LIVE_FINDING}`;
+  const n = tx ? (await tx.query<{ n: number }>(sql, [assessmentId])).rows[0].n : ((await queryOne<{ n: number }>(sql, [assessmentId]))?.n ?? 0);
+  if (n > 0) throw conflict(`${n} AI ${n === 1 ? 'finding still needs' : 'findings still need'} your review (accept, edit or reject).`, 'pending_review');
+}
+
 export async function approveAssessment(actor: string, id: string) {
   return transaction(async (tx) => {
     const a = (await tx.query<AssessmentRow>(`SELECT ${ASSESSMENT_COLS} FROM hair_assessments WHERE id = $1 FOR UPDATE`, [id])).rows[0];
@@ -287,10 +301,7 @@ export async function approveAssessment(actor: string, id: string) {
     assertEditable(a);
     const imgs = await tx.query(`SELECT 1 FROM hair_images WHERE assessment_id = $1 AND ${LIVE_IMAGE}`, [id]);
     if (!imgs.rowCount) throw conflict('Add at least one image before approving.', 'no_images');
-    const pending = await tx.query(`SELECT count(*)::int AS n FROM hair_findings WHERE assessment_id = $1 AND review = 'proposed'`, [id]);
-    if (pending.rows[0].n > 0) {
-      throw conflict(`${pending.rows[0].n} AI findings still need your review (accept, edit or reject).`, 'pending_review');
-    }
+    await assertAllReviewed(id, tx);
     await tx.query(
       `UPDATE hair_images SET review_status = 'approved', updated_at = now() WHERE assessment_id = $1 AND ${LIVE_IMAGE} AND review_status <> 'rejected'`,
       [id],
@@ -527,9 +538,13 @@ export async function analyseImage(actor: string, imageId: string, overrideReaso
     ]);
     if (result.refused) return;
 
-    // Earlier AI proposals for this image that nobody reviewed are superseded by this run.
+    // This run replaces the earlier AI results of the image, also the ones already
+    // accepted: they were measured differently (another scale, say), so the doctor
+    // checks the new ones. A value the doctor wrote themself stays, and the new
+    // proposal for the same result is dropped.
     await tx.query(`UPDATE hair_detections SET state = 'rejected', updated_at = now() WHERE image_id = $1 AND origin = 'ai' AND state = 'active'`, [imageId]);
-    await tx.query(`UPDATE hair_findings SET review = 'rejected', updated_at = now(), note = coalesce(note, 'Superseded by a new analysis') WHERE image_id = $1 AND origin = 'ai' AND review = 'proposed'`, [imageId]);
+    await tx.query(`UPDATE hair_findings SET review = 'rejected', share = false, updated_at = now(), note = coalesce(note, 'Superseded by a new analysis') WHERE image_id = $1 AND origin = 'ai' AND review IN ('proposed', 'accepted')`, [imageId]);
+    const kept = new Set((await tx.query<{ key: string }>(`SELECT key FROM hair_findings WHERE image_id = $1 AND origin = 'ai' AND review = 'edited'`, [imageId])).rows.map((r) => r.key));
 
     const refToId = new Map<string, string>();
     for (const d of result.detections) {
@@ -541,7 +556,7 @@ export async function analyseImage(actor: string, imageId: string, overrideReaso
         [did, imageId, analysisId, d.kind, JSON.stringify(d.geometry), JSON.stringify({ ...d.attrs, ref: d.ref }), d.confidence, actor],
       );
     }
-    for (const f of result.findings) await insertAiFinding(tx, a.id, img, analysisId, f, refToId);
+    for (const f of result.findings) if (!kept.has(f.key)) await insertAiFinding(tx, a.id, img, analysisId, f, refToId);
     await setStatus(tx, a, 'awaiting_review');
   });
   await audit({
@@ -668,8 +683,8 @@ export async function reviewFinding(
   findingId: string,
   body: { review: 'accepted' | 'edited' | 'rejected' | null; value: string | null; note: string | null | undefined; share: boolean | null },
 ) {
-  const f = await queryOne<{ id: string; assessment_id: string; origin: string; ai_value: { display?: { en: string; ar?: string } } | null }>(
-    'SELECT id, assessment_id, origin, ai_value FROM hair_findings WHERE id = $1',
+  const f = await queryOne<{ id: string; assessment_id: string; origin: string; ai_value: { display?: { en: string; ar?: string } } | null; value: { display?: string } | null }>(
+    'SELECT id, assessment_id, origin, ai_value, value FROM hair_findings WHERE id = $1',
     [findingId],
   );
   if (!f) throw notFound();
@@ -683,7 +698,9 @@ export async function reviewFinding(
     const params: unknown[] = [findingId];
     if (body.review) {
       // A doctor's own finding stays 'added' unless rejected; an AI finding takes the doctor's verdict.
-      params.push(body.review === 'rejected' ? 'rejected' : f.origin === 'doctor' ? 'added' : body.review);
+      // Accepting (or putting back) one the doctor had rewritten keeps their text, and says so.
+      const ownText = body.review === 'accepted' && Boolean(f.value?.display) && f.value?.display !== f.ai_value?.display?.en;
+      params.push(body.review === 'rejected' ? 'rejected' : f.origin === 'doctor' ? 'added' : ownText ? 'edited' : body.review);
       sets.push(`review = $${params.length}`);
       params.push(actor);
       sets.push(`reviewed_by = $${params.length}, reviewed_at = now()`);
@@ -709,21 +726,6 @@ export async function reviewFinding(
     if (!onlyShare) await setStatus(tx, a, 'doctor_reviewed');
     await audit({ actor, action: 'finding.review', entity: 'finding', entityId: findingId, patientId: a.patient_id, details: { review: body.review, share: body.share } }, tx);
   });
-}
-
-/** Accept every remaining AI proposal of an assessment as the AI gave it. */
-export async function acceptRemaining(actor: string, assessmentId: string) {
-  const a = await getAssessment(assessmentId);
-  assertEditable(a);
-  const rows = await query<{ id: string }>(
-    `UPDATE hair_findings SET review = 'accepted', reviewed_by = $2, reviewed_at = now(), updated_at = now(),
-            value = coalesce(value, jsonb_build_object('display', ai_value->'display'->>'en', 'displayAr', ai_value->'display'->>'ar'))
-      WHERE assessment_id = $1 AND review = 'proposed' RETURNING id`,
-    [assessmentId, actor],
-  );
-  await transaction(async (tx) => setStatus(tx, a, 'doctor_reviewed'));
-  await audit({ actor, action: 'finding.accept_all', entity: 'assessment', entityId: assessmentId, patientId: a.patient_id, details: { count: rows.length } });
-  return rows.length;
 }
 
 export async function addFinding(

@@ -3,6 +3,7 @@
 import { Camera, Loader2, Microscope, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { focusLevel, hintsFor, glintFreeFocus, grayFromRgba, measureFrame, nextPeak, FRAME_H, FRAME_W, type FrameMeasure } from '@/lib/hair/scope-meter';
+import { chooseScope, DINO_ZOOMS, isDinoLite, mmForZoom } from '@/lib/hair/scope-scale';
 import { upload, useTr } from './client';
 import { InlineError } from './ui';
 
@@ -10,7 +11,8 @@ import { InlineError } from './ui';
  * Live capture from a USB trichoscope / dermatoscope on the clinic computer.
  * These scopes present themselves to Windows and the browser as an ordinary
  * webcam, so no vendor software is needed. The scope is picked by itself
- * (the last one used, else the first camera that is not the laptop's own),
+ * (a Dino-Lite, else the last one used, else the first camera that is not the
+ * laptop's own; lib/hair/scope-scale.ts),
  * and each photo uploads straight away as source "camera".
  *
  * The SNAP button on the scope body cannot reach a web page (it is a UVC
@@ -47,17 +49,22 @@ function sharpnessOf(source: HTMLCanvasElement): number {
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 const SAVED_KEY = 'hair-scope-camera';
-// Labels of cameras that are not a scope: the laptop's own, IR, phone links, virtual.
-const NOT_SCOPE = /integrated|built-?in|facetime|front|rear|back camera|\bir\b|infrared|windows studio|virtual|obs|droidcam|phone link|continuity/i;
+const ZOOM_KEY = 'hair-scope-zoom';
 
-function chooseScope(list: MediaDeviceInfo[]): MediaDeviceInfo | undefined {
-  let saved: string | null = null;
+function stored(key: string): string | null {
   try {
-    saved = window.localStorage.getItem(SAVED_KEY);
+    return window.localStorage.getItem(key);
+  } catch {
+    return null; // storage blocked
+  }
+}
+function store(key: string, value: string | null) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
   } catch {
     /* storage blocked */
   }
-  return list.find((d) => d.deviceId === saved) ?? list.find((d) => d.label && !NOT_SCOPE.test(d.label));
 }
 
 async function openDevice(id: string | null): Promise<MediaStream> {
@@ -88,6 +95,16 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
   const [error, setError] = useState<string | null>(null);
   const [meter, setMeter] = useState<(FrameMeasure & { peak: number }) | null>(null);
   const meterRef = useRef<FrameMeasure | null>(null);
+  // The number on the Dino-Lite's dial: gives real sizes. Kept between visits, and always on screen.
+  const [zoom, setZoom] = useState<number | null>(() => {
+    const z = Number(stored(ZOOM_KEY));
+    return mmForZoom(z) ? z : null;
+  });
+  const dino = isDinoLite(devices.find((d) => d.deviceId === deviceId)?.label);
+  const pickZoom = (z: number | null) => {
+    setZoom(z);
+    store(ZOOM_KEY, z === null ? null : String(z));
+  };
 
   const stop = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -111,7 +128,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
         name === 'NotAllowedError' || name === 'SecurityError'
           ? tr('Camera access is blocked. Allow the camera for this site in the browser (the camera icon in the address bar), then try again.', 'الوصول إلى الكاميرا محظور. اسمح بالكاميرا لهذا الموقع من المتصفح (أيقونة الكاميرا في شريط العنوان) ثم حاول مرة أخرى.')
           : name === 'NotReadableError'
-            ? tr('The microscope is busy. Close any other program using it (Camera, Digital Viewer, Zoom…), or unplug it and plug it back in.', 'الميكروسكوب مشغول. أغلق أي برنامج آخر يستخدمه (الكاميرا، Digital Viewer، Zoom…) أو افصله وأعد توصيله.')
+            ? tr('The microscope is busy. Close any other program using it (DinoCapture, Camera, Digital Viewer, Zoom…), or unplug it and plug it back in.', 'الميكروسكوب مشغول. أغلق أي برنامج آخر يستخدمه (DinoCapture، الكاميرا، Digital Viewer، Zoom…) أو افصله وأعد توصيله.')
             : name === 'NotFoundError'
               ? tr('No camera found. Check the microscope is plugged in.', 'لا توجد كاميرا. تأكد من توصيل الميكروسكوب.')
               : tr('The microscope could not be opened. Unplug it, plug it back in, and try again.', 'تعذّر فتح الميكروسكوب. افصله وأعد توصيله ثم حاول مرة أخرى.'),
@@ -128,7 +145,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
         let s = await openDevice(null);
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
-        const scope = chooseScope(list);
+        const scope = chooseScope(list, stored(SAVED_KEY));
         const current = s.getVideoTracks()[0]?.getSettings().deviceId;
         if (scope && scope.deviceId !== current) {
           s.getTracks().forEach((t) => t.stop());
@@ -159,11 +176,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     try {
       attach(await openDevice(id));
       setNoScope(false);
-      try {
-        window.localStorage.setItem(SAVED_KEY, id);
-      } catch {
-        /* storage blocked */
-      }
+      store(SAVED_KEY, id);
     } catch (e) {
       fail(e);
     }
@@ -235,6 +248,8 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     form.set('region', region);
     form.set('source', 'camera');
     form.set('capturedAt', new Date().toISOString());
+    const mm = isDinoLite(track?.label) ? mmForZoom(zoom) : null;
+    if (mm) form.set('fieldOfViewMm', String(mm));
     form.set(
       'captureMeta',
       JSON.stringify({
@@ -242,6 +257,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
         width: canvas.width,
         height: canvas.height,
         scope: true,
+        ...(mm ? { zoom } : {}),
         burst: BURST,
         burstFocus: Math.round(best),
         // What the live check showed when the photo was taken.
@@ -252,11 +268,8 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     try {
       await upload(`/assessments/${assessmentId}/images`, form, () => {});
       // Remember the camera that took a photo, so it opens first next time.
-      try {
-        if (track?.getSettings().deviceId) window.localStorage.setItem(SAVED_KEY, track.getSettings().deviceId!);
-      } catch {
-        /* storage blocked */
-      }
+      const used = track?.getSettings().deviceId;
+      if (used) store(SAVED_KEY, used);
       setCount((c) => c + 1);
       onAdded();
     } catch (e) {
@@ -264,7 +277,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     } finally {
       setBusy(false);
     }
-  }, [assessmentId, region, onAdded, busy]);
+  }, [assessmentId, region, onAdded, busy, zoom]);
 
   // Space or Enter takes a photo (keyboard or a foot pedal), unless typing somewhere.
   useEffect(() => {
@@ -311,6 +324,30 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
         <p className="hair-warn hair-small">
           {tr('This looks like the computer’s own camera. Plug in the microscope, or choose it in the list above.', 'يبدو أن هذه كاميرا الكمبيوتر. وصّل الميكروسكوب أو اختره من القائمة أعلاه.')}
         </p>
+      )}
+      {dino && (
+        <div className="hair-row hair-small" role="group" aria-label={tr('Number on the microscope’s dial', 'الرقم على عجلة الميكروسكوب')} style={{ gap: 6, marginBottom: 8 }}>
+          <b>{tr('Number on the dial', 'الرقم على العجلة')}</b>
+          {DINO_ZOOMS.map((z) => (
+            <button
+              key={z.zoom}
+              type="button"
+              className="hair-chip"
+              aria-pressed={zoom === z.zoom}
+              onClick={(e) => {
+                pickZoom(zoom === z.zoom ? null : z.zoom);
+                if (e.detail > 0) e.currentTarget.blur();
+              }}
+            >
+              {z.zoom}×
+            </button>
+          ))}
+          <span className={zoom ? 'dim' : 'hair-warn'}>
+            {zoom
+              ? tr('Change it whenever you turn the dial.', 'غيّره كلما أدرت العجلة.')
+              : tr('Choose it to measure hairs in real sizes.', 'اختره لقياس الشعر بأحجام حقيقية.')}
+          </span>
+        </div>
       )}
       <div style={{ position: 'relative' }}>
         <video ref={video} autoPlay playsInline muted onClick={() => void shoot()} style={{ width: '100%', borderRadius: 14, background: '#000', display: 'block', cursor: live ? 'pointer' : 'default', aspectRatio: '4 / 3', objectFit: 'contain' }} />

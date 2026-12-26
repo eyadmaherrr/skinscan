@@ -43,6 +43,20 @@ Source code wins over anything here; fix this file when it drifts.
 | 9e3e469 | Hair report links open without a phone code (the link is the key) | Database or browser run |
 | 5cf8172 | Hair engine 2.7–3× faster, output byte-identical (`tests/hair-raster.test.ts` pins each fast function to the plain one) | — |
 
+### 2026-12-27: Dino-Lite, report review, hair engine 1.3
+
+- The doctor must check every hair result before a report can be sent; "accept
+  all" is gone, on the server too (`docs/HAIR_ANALYSIS.md` rule 8).
+- New report screen: one result at a time beside its photo, note written from
+  the kept results, last look before sending.
+- Dino-Lite chosen by itself, dial number → millimetres (`lib/hair/scope-scale.ts`).
+- Hair engine `1.3.0` (`docs/HAIR_AI.md`): flakes, false empty openings, two
+  hairs drawn as one, false "0% thin".
+- `scripts/capture-hair-session.mjs`: the 1000-photo session the owner offered.
+- Checked: 263 tests including the database flow on a throwaway Postgres; the
+  whole flow in a browser (EN desktop, AR phone) with a stand-in sign-in.
+  Not checked: the live Dino-Lite in the browser, or a real sign-in.
+
 ## 4. Open work, most important first
 
 None of this is in progress; pick only what the owner asks for.
@@ -104,6 +118,8 @@ State on 2026-12-27 at `5cf8172`, run for this handover: `npm test` →
 Lint was not run.
 
 Known quirks:
+- **Run `tests/hair-flow.test.ts` with a throwaway `TEST_DATABASE_URL`** after
+  hair changes; three of its tests had been failing unnoticed.
 - Without `TEST_DATABASE_URL` the hair database-flow tests don't touch a
   database (the reporter still counts them, 0 skipped), so 239/239 says
   nothing about the SQL paths.
@@ -122,6 +138,5 @@ Known quirks:
   1.2 "uncommitted"; now main 6122122, live.
 - `.env.example`, the README env table and `docs/TESTING.md` said the scan
   timeout default was 25 s; the code default is 35 000 ms (`lib/config.ts`)
-  and has been since v3.0. **Not checked:** whether Vercel `skinscan` sets
-  `SKIN_SCAN_TIMEOUT_MS` to something else in Production. If it does, the
-  three-photo scan has less time than SS-26 assumes.
+  and has been since v3.0. Vercel `skinscan` doesn't set
+  `SKIN_SCAN_TIMEOUT_MS` (checked 2026-12-27), so production uses 35 s.

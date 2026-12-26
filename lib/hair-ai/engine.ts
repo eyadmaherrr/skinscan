@@ -1,7 +1,7 @@
 import { detectOpenings, emptyOpenings, groupUnits, rejectHairBlobs, rejectSpotsInHair, scalpAround } from './follicles';
 import { assessQuality, scalpLikeMask, opticalField } from './quality';
 import { dilate, luma, median } from './raster';
-import { analyseScalp } from './scalp';
+import { analyseScalp, localSkin, rejectSkinBetweenScale } from './scalp';
 import { distanceToPolyline, edgeSharpness, segmentShafts, traceShafts, type Hair } from './shafts';
 import {
   WITHHOLD_BELOW,
@@ -15,9 +15,11 @@ import {
 } from './types';
 
 /**
- * Dr Maher Hair Vision 1.2 (1.0 was the first; 1.1 is tuned on real USB
+ * Dr Maher Hair Vision 1.3 (1.0 was the first; 1.1 is tuned on real USB
  * microscope frames; 1.2 reads grey hairs as one hair, judges focus on the
- * hairs' own edges and counts exit points only on bare scalp;
+ * hairs' own edges and counts exit points only on bare scalp; 1.3 finds scale
+ * by colour on moderately lit skin, as Dino-Lite frames show it, and does not
+ * take the skin between flakes for empty openings;
  * docs/HAIR_AI.md). Deterministic image
  * analysis, no trained model (no commercially usable, validated trichoscopy
  * model was found; docs/HAIR_AI.md). Replaceable: anything implementing
@@ -25,8 +27,10 @@ import {
  */
 
 export const ENGINE_ID = 'drmaher-hair-cv';
-export const ENGINE_VERSION = '1.2.0';
+export const ENGINE_VERSION = '1.3.0';
 const ANALYSIS_SIDE = 1600;
+/** Pixels a 30 µm hair must span for thin and thick to be told by micrometres. */
+const MIN_THIN_PX = 4;
 
 export const hairCvEngine: HairAnalysisEngine = {
   id: ENGINE_ID,
@@ -58,7 +62,8 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
   const firstWidths = firstPass.hairs.map((hh) => hh.width).filter((v): v is number => v !== null);
   const widthHint = firstWidths.length >= 3 ? median(firstWidths) : null;
   const smoothSkin = scalpLikeMask(l, field.mask, 10, 0);
-  const openings = rejectSpotsInHair(
+  const skin = localSkin(rgb, width, height, field.mask, seg.mask);
+  const openings = rejectSkinBetweenScale(rejectSpotsInHair(
     rejectHairBlobs(detectOpenings(l, rgb, field.mask, widthHint), firstPass.hairs, (p, hair) =>
       distanceToPolyline(p, hair.points),
     ),
@@ -66,7 +71,7 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     width,
     height,
     smoothSkin,
-  );
+  ), skin);
   checkTime();
   const darkOpenings = openings.filter((o) => o.type === 'dark');
   const traced = darkOpenings.length ? traceShafts(l, seg, darkOpenings) : firstPass;
@@ -119,7 +124,11 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
     const medianWidth = widths.length ? median(widths) : 4;
 
     // --- Shafts and thickness categories ---------------------------------
-    const category = categoriser(widths, mmPerPx);
+    // Thin is ≤ 30 µm. Where that is only 2–3 pixels, blur makes every hair wider
+    // than it and "0% thin" would be reported whatever the scalp shows, so hairs are
+    // then compared with each other, as without a scale.
+    const classMm = mmPerPx && 0.03 / mmPerPx >= MIN_THIN_PX ? mmPerPx : null;
+    const category = categoriser(widths, classMm);
     for (const hair of hairs) {
       const cat = hair.width !== null ? category(hair.width) : null;
       detections.push({
@@ -196,6 +205,7 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
       openings,
       tracedWidths.length >= 3 ? median(tracedWidths) : null,
       scalpLikeMask(l, field.mask),
+      skin,
     );
     // A washed-out scalp gives no scale result, so draw none of its patches.
     if (scalp.overexposed) scalp.scale = { share: 0, patches: [] };
@@ -367,15 +377,15 @@ function analyse(input: StandardImage, deadlineMs: number, force: boolean): Hair
         thinPct,
         '%',
         {
-          en: `${thinPct}% thin, ${Math.round((thick / widths.length) * 100)}% thick (${mmPerPx ? 'thin ≤ 30 µm, thick > 50 µm' : 'relative to the thickest shafts in this image'})`,
-          ar: `${thinPct}٪ رفيعة، ${Math.round((thick / widths.length) * 100)}٪ سميكة (${mmPerPx ? 'رفيعة ≤ ٣٠ ميكرومتر، سميكة > ٥٠ ميكرومتر' : 'نسبةً إلى أسمك الشعيرات في هذه الصورة'})`,
+          en: `${thinPct}% thin, ${Math.round((thick / widths.length) * 100)}% thick (${classMm ? 'thin ≤ 30 µm, thick > 50 µm' : 'relative to the thickest shafts in this image'})`,
+          ar: `${thinPct}٪ رفيعة، ${Math.round((thick / widths.length) * 100)}٪ سميكة (${classMm ? 'رفيعة ≤ ٣٠ ميكرومتر، سميكة > ٥٠ ميكرومتر' : 'نسبةً إلى أسمك الشعيرات في هذه الصورة'})`,
         },
-        mmPerPx ? 0.45 : 0.4,
+        classMm ? 0.45 : 0.4,
         {
-          en: mmPerPx
+          en: classMm
             ? 'Depends on the stated field of view being correct.'
             : 'Without a physical scale, categories are relative within this image and cannot show a uniform change across the whole scalp.',
-          ar: mmPerPx
+          ar: classMm
             ? 'تعتمد على صحة مجال الرؤية المُدخل.'
             : 'بدون مقياس فعلي تكون الفئات نسبية داخل الصورة ولا تُظهر تغيّرًا متساويًا في كل فروة الرأس.',
         },

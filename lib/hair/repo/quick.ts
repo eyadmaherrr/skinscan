@@ -4,15 +4,16 @@ import { deliverReportLink } from '../delivery';
 import { badRequest } from '../http';
 import { sameLocation } from '../regions';
 import { statusIndex } from '../status';
-import { acceptRemaining, approveAssessment, getAssessment, updateAssessment, type ImageRow } from './assessments';
+import { approveAssessment, assertAllReviewed, getAssessment, LIVE_FINDING, updateAssessment, type ImageRow } from './assessments';
 import { getLivePatient } from './patients';
 import { createReport, createTrackingLink, getReport, publishReport, updateReport, type Selection } from './sharing';
 
 /**
- * "Photos in, report out": the doctor checks the draft on one screen and
- * presses Send. This does what the detailed screens do step by step:
- * accept the AI values the doctor left as they are, share the photos and
- * the kept results, approve the visit, compare each photo with the same
+ * "Photos in, report out": the doctor checks every result on one screen and
+ * presses Send. Send is refused while any AI result has not had the doctor's
+ * own decision (right, changed or left out): nothing is accepted for them.
+ * Then it does what the detailed screens do step by step: share the photos
+ * and the kept results, approve the visit, compare each photo with the same
  * region at the last visit, then build and publish the patient report.
  * Each step is safe to repeat, so a Send that failed half-way can be retried.
  */
@@ -25,10 +26,10 @@ export async function quickSend(
   const patient = await getLivePatient(a.patient_id);
 
   if (statusIndex(a.status) < statusIndex('approved')) {
+    await assertAllReviewed(a.id);
     await updateAssessment(actor, a.id, { patient_summary: input.summary, follow_up_date: input.followUpDate });
-    await acceptRemaining(actor, a.id);
     await query(
-      `UPDATE hair_findings SET share = true, updated_at = now() WHERE assessment_id = $1 AND review <> 'rejected' AND review <> 'proposed'`,
+      `UPDATE hair_findings SET share = true, updated_at = now() WHERE assessment_id = $1 AND review IN ('accepted', 'edited', 'added') AND ${LIVE_FINDING}`,
       [a.id],
     );
     await approveAssessment(actor, a.id);
@@ -88,7 +89,7 @@ export async function quickSend(
     assessmentIds: [a.id],
     imageIds: current.map((i) => i.id),
     comparisonIds: visitComparisons,
-    findingIds: (await query<{ id: string }>(`SELECT id FROM hair_findings WHERE assessment_id = $1 AND share`, [a.id])).map((r) => r.id),
+    findingIds: (await query<{ id: string }>(`SELECT id FROM hair_findings WHERE assessment_id = $1 AND share AND ${LIVE_FINDING}`, [a.id])).map((r) => r.id),
     // Prescriptions signed in this visit (the pop-up), unless the doctor took one out of the report.
     prescriptionIds: (await query<{ id: string }>(`SELECT id FROM hair_prescriptions WHERE assessment_id = $1 AND share AND status = 'approved' ORDER BY approved_at`, [a.id])).map((r) => r.id),
     summary: a.patient_summary,

@@ -537,14 +537,16 @@ export async function buildSnapshot(reportId: string) {
 
   const findings: PatientSnapshot['findings'] = [];
   if (sel.findingIds.length) {
-    const rows = await query<{ id: string; assessment_id: string; image_id: string | null; key: string; name: { en: string; ar: string }; value: { display?: string; displayAr?: string } | null; review: string; region: string | null; note: string | null; patient_id: string; a_status: string }>(
-      `SELECT f.id, f.assessment_id, f.image_id, f.key, f.name, f.value, f.review, f.region, f.note, a.patient_id, a.status AS a_status
-         FROM hair_findings f JOIN hair_assessments a ON a.id = f.assessment_id WHERE f.id = ANY($1)`,
+    const rows = await query<{ id: string; assessment_id: string; image_id: string | null; key: string; name: { en: string; ar: string }; value: { display?: string; displayAr?: string } | null; review: string; region: string | null; note: string | null; patient_id: string; a_status: string; photo_gone: boolean }>(
+      `SELECT f.id, f.assessment_id, f.image_id, f.key, f.name, f.value, f.review, f.region, f.note, a.patient_id, a.status AS a_status,
+              (i.deleted_at IS NOT NULL OR i.replaced_by IS NOT NULL) AS photo_gone
+         FROM hair_findings f JOIN hair_assessments a ON a.id = f.assessment_id LEFT JOIN hair_images i ON i.id = f.image_id WHERE f.id = ANY($1)`,
       [sel.findingIds],
     );
     for (const fid of sel.findingIds) {
       const f = rows.find((x) => x.id === fid);
       if (!f || f.patient_id !== r.patient_id) excluded.push({ kind: 'finding', id: fid, reason: 'not this patient’s finding' });
+      else if (f.photo_gone) excluded.push({ kind: 'finding', id: fid, reason: 'its photo was removed or replaced' });
       else if (!['accepted', 'edited', 'added'].includes(f.review) || !f.value?.display) excluded.push({ kind: 'finding', id: fid, reason: 'not reviewed by a doctor' });
       else if (!['approved', 'published'].includes(f.a_status)) excluded.push({ kind: 'finding', id: fid, reason: 'assessment not approved yet' });
       else

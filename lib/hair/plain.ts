@@ -325,12 +325,12 @@ export function plainFinding(input: { key?: string | null; name: Bi; value: Bi }
           line:
             n === '1'
               ? bi(
-                  `1 opening where hairs come out of the skin was clear enough to see; about ${avg} hairs come out of it.`,
-                  `ظهرت بوضوح فتحة واحدة يخرج منها الشعر من الجلد؛ يخرج منها نحو ${avg} شعرة.`,
+                  `1 opening where hairs come out of the skin was clear enough to see; about ${avg === '1' ? 'one hair comes' : `${avg} hairs come`} out of it.`,
+                  `ظهرت بوضوح فتحة واحدة يخرج منها الشعر من الجلد؛ يخرج منها نحو ${avg === '1' ? 'شعرة واحدة' : `${avg} شعرة`}.`,
                 )
               : bi(
-                  `${n} openings where hairs come out of the skin were clear enough to see; about ${avg} hairs come out of each.`,
-                  `ظهرت بوضوح ${n} فتحة يخرج منها الشعر من الجلد؛ يخرج من كل منها نحو ${avg} شعرة.`,
+                  `${n} openings where hairs come out of the skin were clear enough to see; about ${avg === '1' ? 'one hair comes' : `${avg} hairs come`} out of each.`,
+                  `ظهرت بوضوح ${Number(n) <= 10 ? `${n} فتحات` : `${n} فتحة`} يخرج منها الشعر من الجلد؛ يخرج من كل منها نحو ${avg === '1' ? 'شعرة واحدة' : `${avg} شعرة`}.`,
                 ),
         };
       }

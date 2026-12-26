@@ -75,6 +75,13 @@ describe('hair flow (database)', { skip }, () => {
         [a.id, a.name, a.phone, a.email],
       );
     }
+    // Only the clinic's prescription accounts may sign, with the signature Dr. Maher drew on Rosheta (lib/hair/rosheta.ts).
+    await query(
+      `INSERT INTO "Patient" (id, name, country_code, phone, email, password_hash, "phoneVerified", "emailVerified", "updatedAt")
+       VALUES ('test-signer-acc','Dr Signer','EG','201000000004','maher@drmahermahmoud.com','x',true,true,now())`,
+    );
+    const drawn = await sharp({ create: { width: 40, height: 20, channels: 4, background: '#123' } }).png().toBuffer();
+    await query(`INSERT INTO rosheta_signatures (id, signer_id, image, width, height) VALUES ('test-signature', 'test-signer-acc', $1, 40, 20)`, [drawn]);
     const scene = standardScene();
     png = await sharp(Buffer.from(scene.image.rgb), { raw: { width: scene.image.width, height: scene.image.height, channels: 3 } }).png().toBuffer();
   });
@@ -84,6 +91,13 @@ describe('hair flow (database)', { skip }, () => {
     await r?.db.closePool();
     rmSync(mediaDir, { recursive: true, force: true });
   });
+
+  const proposed = async (id: string) => (await r.assessments.getAssessmentFull(id)).findings.filter((f) => f.review === 'proposed') as { id: string; key: string; image_id: string }[];
+  /** The doctor says "right" to each result, leaving `except` unchecked. */
+  const acceptEach = async (id: string, except = 0) => {
+    const list = await proposed(id);
+    for (const f of list.slice(0, list.length - except)) await r.assessments.reviewFinding(doctor.email, f.id, { review: 'accepted', value: null, note: undefined, share: null });
+  };
 
   let patientId = '';
   let assessmentId = '';
@@ -119,8 +133,10 @@ describe('hair flow (database)', { skip }, () => {
     assert.ok(full.findings.length > 3, 'findings proposed');
     assert.ok(full.findings.every((f) => f.review === 'proposed'));
     await assert.rejects(r.assessments.approveAssessment(doctor.email, assessmentId), /review/i);
-    const n = await r.assessments.acceptRemaining(doctor.email, assessmentId);
-    assert.equal(n, full.findings.length);
+    // All but one is still not enough.
+    await acceptEach(assessmentId, 1);
+    await assert.rejects(r.assessments.approveAssessment(doctor.email, assessmentId), /1 AI finding still needs your review/);
+    await acceptEach(assessmentId);
     await r.assessments.approveAssessment(doctor.email, assessmentId);
     assert.equal((await r.assessments.getAssessment(assessmentId)).status, 'approved');
     await assert.rejects(
@@ -132,22 +148,24 @@ describe('hair flow (database)', { skip }, () => {
   });
 
   it('approves a prescription into Rosheta, and revoking withdraws it there too', async () => {
+    const signerAccount = { ...doctorAccount, id: 'test-signer-acc', email: 'maher@drmahermahmoud.com' };
     const draft = await r.rx.createPrescription(doctor, {
       patientId, assessmentId, language: 'en', diagnosis: 'Androgenetic alopecia', notes: null,
       items: [{ name: 'Minoxidil 5%', dosage: '1 ml', frequency: 'twice daily', duration: '6 months', instructions: 'on dry scalp' }],
     });
-    const approved = await r.rx.approvePrescription({ email: doctor.email, account: doctorAccount }, draft.id);
+    await assert.rejects(r.rx.approvePrescription({ email: doctor.email, account: doctorAccount }, draft.id), /Only Dr\. Maher/);
+    const approved = await r.rx.approvePrescription({ email: doctor.email, account: signerAccount }, draft.id);
     assert.equal(approved.status, 'approved');
     assert.match(approved.roshetaUrl ?? '', /^https:\/\/rosheta\.drmahermahmoud\.com\/p\/[A-Za-z0-9_-]{32}$/);
     const rosheta = await r.db.queryOne<{ items: { name: string; directions: string }[]; revoked_at: Date | null }>(
-      'SELECT items, revoked_at FROM prescriptions WHERE author_id = $1', [doctorAccount.id],
+      'SELECT items, revoked_at FROM prescriptions WHERE author_id = $1', [signerAccount.id],
     );
     assert.equal(rosheta?.items[0].directions, '1 ml, twice daily, 6 months, on dry scalp');
     await r.rx.updatePrescription(doctor.email, draft.id, { share: true });
     await assert.rejects(r.rx.updatePrescription(doctor.email, draft.id, { notes: 'x' }), /approved/i);
 
     const second = await r.rx.createPrescription(doctor, { patientId, assessmentId: null, language: 'ar', diagnosis: null, notes: 'Shampoo', items: [] });
-    const approved2 = await r.rx.approvePrescription({ email: doctor.email, account: doctorAccount }, second.id);
+    const approved2 = await r.rx.approvePrescription({ email: doctor.email, account: signerAccount }, second.id);
     const revoked = await r.rx.revokePrescription(doctor.email, second.id);
     assert.equal(revoked.status, 'revoked');
     const row = await r.db.queryOne<{ revoked_at: Date | null }>('SELECT revoked_at FROM prescriptions WHERE token = $1', [approved2.roshetaUrl!.split('/').pop()]);
@@ -293,6 +311,7 @@ describe('hair flow (database)', { skip }, () => {
       const a = await r.assessments.createAssessment(doctor, { patientId: p.id, date, treatmentMonth: null, previousAssessmentId: null });
       const img = await r.assessments.addImage(doctor.email, doctor.email, a, png, meta);
       await r.assessments.analyseImage(doctor.email, img.id, null);
+      await acceptEach(a);
       return { a, img, out: await r.quick.quickSend(doctor.email, a, { summary: note, followUpDate: null, origin: 'https://example.test' }) };
     };
     const first = await send('2026-11-01', 'First visit');
@@ -313,6 +332,56 @@ describe('hair flow (database)', { skip }, () => {
     const again = await r.quick.quickSend(doctor.email, second.a, { summary: null, followUpDate: null, origin: 'https://example.test' });
     assert.equal(again.reportId, second.out.reportId);
     assert.equal((await r.sharing.listComparisons(p.id)).length, 1);
+  });
+
+  it('quick report: Send is refused, and nothing is published, until the doctor has checked every result', async () => {
+    const meta = { region: 'vertex', customRegion: null, source: 'upload', capturedAt: null, fieldOfViewMm: null, treatmentMonth: null, label: null, note: null, captureMeta: {}, replaces: null };
+    const p = await r.patients.createPatient(doctor.email, { name: 'Review Test', phone: '201000000010', countryCode: 'EG', birthYear: null, sex: null, notes: null, attachAccount: false });
+    const a = await r.assessments.createAssessment(doctor, { patientId: p.id, date: '2026-12-20', treatmentMonth: null, previousAssessmentId: null });
+    const kept = await r.assessments.addImage(doctor.email, doctor.email, a, png, meta);
+    const removed = await r.assessments.addImage(doctor.email, doctor.email, a, png, { ...meta, region: 'crown' });
+    await r.assessments.analyseImage(doctor.email, kept.id, null);
+    await r.assessments.analyseImage(doctor.email, removed.id, null);
+    const send = () => r.quick.quickSend(doctor.email, a, { summary: 'note', followUpDate: null, origin: 'https://example.test' });
+    const review = (id: string, review: 'accepted' | 'edited' | 'rejected', value: string | null = null) =>
+      r.assessments.reviewFinding(doctor.email, id, { review, value, note: undefined, share: null });
+
+    // One result of the photo that will be removed is already accepted.
+    await review((await proposed(a)).find((f) => f.image_id === removed.id)!.id, 'accepted');
+    await assert.rejects(send(), (e: { code?: string }) => e.code === 'pending_review');
+    assert.ok((await proposed(a)).length > 0, 'Send accepted nothing by itself');
+    assert.deepEqual(await r.sharing.publishedReports([p.id]), []);
+
+    // A removed photo takes its results with it: none to check, none in the report.
+    await r.assessments.deleteImage(doctor.email, removed.id);
+    let list = await proposed(a);
+    assert.ok(list.length > 3 && list.every((f) => f.image_id === kept.id));
+
+    // Measured again with a real scale: accepted results must be checked again, the doctor's own words stay.
+    const own = list.find((f) => f.key === 'hair_coverage')!;
+    const thickness = list.find((f) => f.key === 'shaft_thickness')!;
+    await review(own.id, 'edited', 'Good cover for this area');
+    await review(thickness.id, 'accepted');
+    await r.assessments.updateImage(doctor.email, kept.id, { field_of_view_mm: 8 });
+    await r.assessments.analyseImage(doctor.email, kept.id, null);
+    list = await proposed(a);
+    assert.ok(list.some((f) => f.key === 'shaft_thickness' && f.id !== thickness.id), 'the new thickness needs a check');
+    assert.ok(!list.some((f) => f.key === 'hair_coverage'), 'the doctor’s own words are not asked about again');
+
+    // Left out, then put back, keeps the doctor's words.
+    await review(own.id, 'rejected');
+    await review(own.id, 'accepted');
+    const leftOut = list.find((f) => f.key === 'openings_without_hair')!;
+    await review(leftOut.id, 'rejected');
+    await assert.rejects(send(), /still need/);
+    await acceptEach(a);
+    const out = await send();
+    const snap = (await r.sharing.getReport(out.reportId)).published_snapshot as import('@/lib/hair/repo/sharing').PatientSnapshot;
+    assert.ok(snap.findings.every((f) => f.imageId === kept.id));
+    assert.equal(snap.findings.filter((f) => f.key === 'shaft_thickness').length, 1);
+    assert.match(snap.findings.find((f) => f.key === 'shaft_thickness')!.value.en, /µm/);
+    assert.equal(snap.findings.find((f) => f.key === 'hair_coverage')!.value.en, 'Good cover for this area');
+    assert.equal(snap.findings.find((f) => f.key === 'openings_without_hair'), undefined);
   });
 
   it('audits actions without names or phone numbers', async () => {

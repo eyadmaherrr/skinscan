@@ -322,9 +322,7 @@ export default function ReviewPanel({
         <div className="hair-row between">
           <h2>{tr('Findings to review', 'النتائج للمراجعة')}</h2>
           {!locked && pending > 0 && (
-            <button type="button" className="btn btn-ghost sm" disabled={Boolean(busy)} onClick={() => window.confirm(tr(`Accept the ${pending} remaining AI proposals as they are?`, `قبول ${pending} من مقترحات الذكاء الاصطناعي المتبقية كما هي؟`)) && run('all', () => api(`/assessments/${assessmentId}/accept-remaining`, { body: {} }))}>
-              <Check size={14} aria-hidden /> {tr('Accept all remaining', 'قبول كل المتبقي')} ({pending})
-            </button>
+            <span className="hair-badge">{tr(`${pending} left to check`, `باقي ${pending} للمراجعة`)}</span>
           )}
         </div>
         <p className="dim hair-small">

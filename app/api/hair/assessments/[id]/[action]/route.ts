@@ -1,6 +1,6 @@
 import { json, notFound, readJson, withStaff } from '@/lib/hair/http';
 import { enforceLimit } from '@/lib/hair/limits';
-import { acceptRemaining, addFinding, addImage, approveAssessment, imageDTO, reopenAssessment } from '@/lib/hair/repo/assessments';
+import { addFinding, addImage, approveAssessment, imageDTO, reopenAssessment } from '@/lib/hair/repo/assessments';
 import { createCaptureSession } from '@/lib/hair/repo/capture';
 import { checkSummary, quickSend } from '@/lib/hair/repo/quick';
 import { imageMetaFrom, origin, readUpload, type Params } from '@/lib/hair/routing';
@@ -11,10 +11,10 @@ export const maxDuration = 60;
 
 /**
  * POST /api/hair/assessments/:id/images            multipart: file + region, …
- * POST /api/hair/assessments/:id/approve | reopen | accept-remaining
+ * POST /api/hair/assessments/:id/approve | reopen
  * POST /api/hair/assessments/:id/findings          a doctor's own finding
  * POST /api/hair/assessments/:id/capture           start a phone (QR) capture session
- * POST /api/hair/assessments/:id/send              quick report: approve, compare, publish {summary?, followUpDate?}
+ * POST /api/hair/assessments/:id/send              quick report, once every result is reviewed: approve, compare, publish {summary?, followUpDate?}
  */
 export async function POST(request: Request, ctx: Params<'id' | 'action'>) {
   return withStaff(request, async (staff) => {
@@ -35,8 +35,6 @@ export async function POST(request: Request, ctx: Params<'id' | 'action'>) {
       case 'reopen':
         await reopenAssessment(staff.email, assessmentId);
         return json({ ok: true });
-      case 'accept-remaining':
-        return json({ accepted: await acceptRemaining(staff.email, assessmentId) });
       case 'findings': {
         const b = await readJson(request);
         const region = b.region === undefined || b.region === null || b.region === '' ? null : String(b.region);

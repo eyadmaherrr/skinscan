@@ -434,3 +434,74 @@ describe('microscope frames: exit points need bare scalp (engine 1.2)', () => {
     assert.equal(groupUnits([a, b], [], [], 8).length, 1);
   });
 });
+
+/** Dino-Lite frames (2026-12-27): moderately lit, greyish skin with pale, slightly green flakes. */
+describe('engine 1.3: Dino-Lite frames', () => {
+  const SKIN: [number, number, number] = [134, 117, 119];
+  const FLAKE: [number, number, number] = [138, 156, 148];
+  const hairs = [
+    { x0: 40, y0: 30, x1: 600, y1: 120, width: 7 },
+    { x0: 30, y0: 450, x1: 610, y1: 400, width: 7 },
+    { x0: 60, y0: 250, x1: 200, y1: 170, width: 7 },
+    { x0: 420, y0: 330, x1: 600, y1: 300, width: 7 },
+  ];
+  /** Flakes over the middle of the picture, with small gaps of plain skin between them. */
+  const flaky = (color: [number, number, number]) => {
+    const img = synthImage({ width: 640, height: 480, scalp: SKIN, noise: 3, hairs, seed: 5 });
+    for (let y = 190; y < 290; y++)
+      for (let x = 220; x < 400; x++) {
+        const gx = (x - 220) % 26;
+        const gy = (y - 190) % 26;
+        if (Math.hypot(gx - 13, gy - 13) < 5) continue; // skin showing through
+        const i = (y * 640 + x) * 3;
+        for (let c = 0; c < 3; c++) img.rgb[i + c] = color[c] + ((x * 7 + y * 13) % 5) - 2;
+      }
+    return img;
+  };
+  const run = (img: { rgb: Uint8Array; width: number; height: number }, fov: number | null = null) => hairCvEngine.analyze({ ...img, fieldOfViewMm: fov }, { force: true });
+  const val = (r: Awaited<ReturnType<typeof run>>, key: string) => r.findings.find((f) => f.key === key)?.value;
+
+  it('finds flakes that are only a little lighter than the skin but clearly less red', async () => {
+    const share = Number(val(await run(flaky(FLAKE)), 'scaling')?.value);
+    assert.ok(share >= 3 && share <= 9, `flakes cover about 5.5% of the scalp, got ${share}%`);
+  });
+
+  it('does not call a lighter patch of the same skin colour flakes', async () => {
+    const lit = SKIN.map((c) => Math.round(c * 1.12)) as [number, number, number];
+    assert.ok(Number(val(await run(flaky(lit)), 'scaling')?.value) < 0.5);
+  });
+
+  it('does not count skin showing between flakes as empty openings', async () => {
+    const r = await run(flaky(FLAKE));
+    const inFlakes = r.detections.filter((d) => d.kind === 'follicle' && d.geometry.type === 'point' && d.geometry.x > 215 && d.geometry.x < 405 && d.geometry.y > 185 && d.geometry.y < 295);
+    assert.equal(inFlakes.length, 0);
+  });
+
+  it('keeps two dark hairs side by side apart, also in a darker corner of the picture', async () => {
+    const pair = [
+      { x0: 60, y0: 60, x1: 60 + 200, y1: 60 + 90, width: 6.5 },
+      { x0: 52, y0: 79, x1: 52 + 200, y1: 79 + 90, width: 6.5 },
+    ];
+    const img = synthImage({ width: 640, height: 480, scalp: SKIN, noise: 3, hairs: [...pair, ...hairs.slice(1)], seed: 9 });
+    // The light falls off towards the corner the pair lies in.
+    for (let y = 0; y < 480; y++)
+      for (let x = 0; x < 640; x++) {
+        const k = 0.72 + 0.28 * Math.min(1, Math.hypot(x, y) / 420);
+        for (let c = 0; c < 3; c++) img.rgb[(y * 640 + x) * 3 + c] = Math.round(img.rgb[(y * 640 + x) * 3 + c] * k);
+      }
+    const r = await run(img);
+    const shafts = r.detections.filter((d) => d.kind === 'shaft' && d.geometry.type === 'polyline' && d.geometry.points.every((p) => p.x < 280 && p.y < 200));
+    assert.equal(shafts.length, 2);
+    for (const s of shafts) assert.ok(Number(s.attrs.widthPx) < 9, `one hair's width, got ${s.attrs.widthPx}`);
+  });
+
+  it('does not say "0% thin" in micrometres where 30 µm is under 4 pixels', async () => {
+    const some = [...hairs, { x0: 300, y0: 200, x1: 560, y1: 180, width: 3 }, { x0: 80, y0: 330, x1: 330, y1: 360, width: 3 }];
+    const img = synthImage({ width: 640, height: 480, scalp: SKIN, noise: 3, hairs: some, seed: 3 });
+    const far = val(await run(img, 8), 'thin_shaft_share'); // 50×: 30 µm = 2.4 px
+    assert.match(far!.display.en, /relative to the thickest/);
+    assert.ok(Number(far!.value) > 0);
+    const close = val(await run(img, 2), 'thin_shaft_share'); // 200×: 30 µm = 9.6 px
+    assert.match(close!.display.en, /µm/);
+  });
+});

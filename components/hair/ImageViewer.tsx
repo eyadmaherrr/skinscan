@@ -72,6 +72,8 @@ interface Props {
   rotate?: 0 | 90 | 180 | 270;
   caption?: ReactNode;
   tall?: boolean;
+  /** Inside a page the reader scrolls: the wheel and a one-finger swipe move the page, not the photo (Ctrl + wheel still zooms). */
+  inPage?: boolean;
   /** Draws instead of the plain image (difference view). */
   canvas?: ReactNode;
   opacity?: number;
@@ -129,6 +131,7 @@ export default function ImageViewer(props: Props) {
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (props.inPage && !e.ctrlKey) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
@@ -198,7 +201,7 @@ export default function ImageViewer(props: Props) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={() => (drag.current = null)}
-        style={{ cursor: addMode !== 'none' ? 'crosshair' : 'grab' }}
+        style={{ cursor: addMode !== 'none' ? 'crosshair' : 'grab', touchAction: props.inPage && view.zoom <= 1 ? 'pan-y' : undefined }}
         aria-label={tr('Image viewer: drag to move, scroll to zoom', 'عارض الصورة: اسحب للتحريك، ومرّر للتكبير')}
         role="img"
       >

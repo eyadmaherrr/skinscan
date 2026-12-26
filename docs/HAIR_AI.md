@@ -223,12 +223,59 @@ What changed (`lib/hair-ai/raster.ts` unless named):
 `tests/hair-raster.test.ts` holds each fast function to the plain version it
 replaced, with exact equality.
 
+## Engine 1.3 (2026-12-27, first Dino-Lite frames)
+
+The clinic's new microscope (Dino-Lite Basic, 640 × 480) gives greyer, less
+glaring pictures than the SB-19. Three frames taken with DinoCapture showed
+faults that 1.2 had; there are only three, looked at by eye, without
+annotations.
+
+| | 1.2 | 1.3 |
+|---|---|---|
+| Flakes, share of skin (3 frames) | 0.1 / 0.1 / 0.4% | 5.7 / 14.6 / 15.3% (clear flakes are visible in all three) |
+| Dots with no hair | 22 / 72 / 34 | 10 / 11 / 11 |
+| Hairs | 47 / 30 / 50 | 49 / 31 / 51 |
+
+- **Flakes** (`scalp.ts`): 1.2 only knew flakes much brighter than the skin.
+  At moderate light a flake is a little lighter and clearly less red than
+  the skin around it, so that is now tested against the local skin. Not
+  used where the skin is bright (L* above 68): there it gave false flakes.
+- **Dots with no hair**: skin showing between flakes was counted as an
+  empty opening. An opening must now be at least 10 L* darker than the skin
+  around it.
+- **Two hairs side by side** (`shafts.ts`): in a darker corner, two dark
+  hairs were joined into one wide "grey hair" drawn on the skin between
+  them. Traces of ordinary hair width with a gap as light as the skin
+  outside them now stay two hairs.
+- **"0% thin"**: with the width known, thin meant under 30 µm, which at 50×
+  is 2.4 pixels, too fine to measure. Below 4 pixels the share is now
+  relative to the thickest hairs, and says so.
+
+On 35 frames of the 2026-12-12 session (SB-19) the same 17 were accepted;
+medians: hairs 70 → 71, width 8.7 → 8.2 px, thin 39 → 40%, openings with
+hair 5 → 4, dots with no hair 5 → 2, flakes 0.3 → 0.3%. Results of 1.2 and
+1.3 are therefore not interchangeable for flakes and dots: compare visits
+analysed with the same engine.
+
+Still open: out-of-focus hairs and hairs at the edge of the picture are
+missed; a hair crossed by others can be cut into pieces.
+
+### Next tuning session
+
+`node scripts/capture-hair-session.mjs`, then http://localhost:3210 in
+Chrome: about 1000 photos of one head, by area, at 50× and 200×, with a
+ruler at each zoom and one spot repeated (how much results vary by
+themselves). It keeps only sharp, steady, new views and can be stopped and
+continued. Photos stay in `test-data/hair-scope/` (git-ignored). One head
+without doctor annotations tunes the engine to the microscope; it does not
+show that its numbers are right (see "Before clinical reliance").
+
 ## Limitations (shown with every result)
 
 - Validated on synthetic images (`tests/hair-ai.test.ts`,
   `tests/hair-ai-microscope.test.ts`, `tests/helpers/hair-synthetic.ts`:
   known hair positions, widths, crossings and blur) and inspected, without
-  annotations, on real frames from one microscope and one scalp (above). It
+  annotations, on real frames from two microscopes (above). It
   has **not** been measured against doctor annotations.
 - Light, grey, white and very fine hairs, heavy overlap, hairs entering or
   leaving the frame, and gel or styling residue can be miscounted (grey and

@@ -105,7 +105,7 @@ carry a code and a plain message, never patient data.
   (POST, so the phone is not in a URL), `patients/[id]` (GET, PATCH),
   `patients/[id]/{attach-account,tracking,merge,share-images}`,
   `tracking/[id]` (DELETE), `assessments`, `assessments/[id]`,
-  `assessments/[id]/{images,approve,reopen,accept-remaining,findings,capture,send}`,
+  `assessments/[id]/{images,approve,reopen,findings,capture,send}`,
   `images/[id]`, `images/[id]/{analyse,transform,detections}`,
   `detections/[id]`, `findings/[id]`, `comparisons`, `comparisons/[id]`,
   `prescriptions`, `prescriptions/[id]`, `prescriptions/[id]/{approve,revoke}`,
@@ -195,6 +195,31 @@ are ≤ 2048 px JPEG with metadata stripped; thumbnails ≤ 480 px.
    it; a doctor may attach an account in clinic, which is audited. Duplicate
    records are merged only by an admin.
 
+8. **The doctor checks every result** (since 2026-12-27). There is no
+   "accept all": `approve` and `send` answer 409 `pending_review` while any
+   AI result on a current photo is still `proposed`
+   (`assertAllReviewed`, `lib/hair/repo/assessments.ts`). Analysing a photo
+   again replaces its earlier AI results, accepted ones too, so the new
+   numbers are checked again; text the doctor wrote is kept. Results of a
+   removed or replaced photo are never shown, counted or published.
+
+## New report (`/hair/new-report`)
+
+Made for a doctor who rarely uses a computer: patient, photos, **check
+results**, prescription, note and next visit, then a last look before
+sending. `ResultReview` shows one result at a time next to its photo, with
+only that result's marks drawn, and three buttons: Right, Change, Leave out.
+The note writes itself from the results that were kept until the doctor
+edits it. The Send button leads to the next unchecked result until none is
+left.
+
+**Microscope.** `lib/hair/scope-scale.ts` opens a Dino-Lite by itself when
+one is plugged in and asks for the number on its dial, which gives the
+photo's width in millimetres (needed for µm and hairs/cm²). The widths come
+from the maker's table for the AM3111; the clinic's AM2111 has no published
+table, so check them once with a ruler. DinoCapture must be closed: only one
+program can hold the camera. Its `.bmp` files can also be added as photos.
+
 ## Statuses
 
 `draft → images_uploaded → analysis_pending → analysis_completed →
@@ -223,7 +248,9 @@ works as before.
 - `tests/hair-flow.test.ts`: the whole doctor → patient flow against a real
   Postgres (skipped unless `TEST_DATABASE_URL` points to a local database;
   it truncates the hair tables). Create the database from the website's
-  schema, then apply `db/001_hair_analysis.sql`.
+  schema, then apply `db/001_hair_analysis.sql`. Run it after every change
+  to `lib/hair/repo`: without the database it is skipped quietly, and three
+  tests had been failing unnoticed until 2026-12-27.
 - Browser check (2026-12-07, local `hairdev` database and a stand-in for the
   website's `/api/auth/me`): create record → assessment → upload → analysis
   → accept findings → approve → report → publish; tracking link with phone
