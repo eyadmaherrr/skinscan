@@ -118,7 +118,7 @@ Copy `.env.example` to `.env.local`. All are optional.
 | `SKIN_SCAN_MAX_UPLOAD_MB` | `8` | Upload limit |
 | `SKIN_SCAN_MAX_INPUT_MEGAPIXELS` | `40` | Decompression-bomb guard |
 | `SKIN_SCAN_MAX_ANALYSIS_SIDE` | `2560` | Images are downsized to this before analysis |
-| `SKIN_SCAN_TIMEOUT_MS` | `25000` | Per-scan time budget |
+| `SKIN_SCAN_TIMEOUT_MS` | `35000` | Per-scan time budget |
 | `SKIN_SCAN_MAX_CONCURRENT` | `2` | Scans processed at once per server instance |
 | `SKIN_SCAN_ONNX_THREADS` | `2` | CPU threads per model inference |
 | `SKIN_SCAN_RATE_LIMIT` / `SKIN_SCAN_RATE_LIMIT_WINDOW_SECONDS` | `8` / `600` | Scans per client per window |

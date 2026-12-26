@@ -285,7 +285,7 @@ This is listed under limitations and in the public explanation.
 ### Analysis time (accepted reference photos, this machine)
 
 1.6–9.1 s, median **4.5 s** (server limit `SKIN_SCAN_TIMEOUT_MS`, default
-25 s). v4.0: median ≈ 4.6 s, maximum 6.9 s.
+35 s). v4.0: median ≈ 4.6 s, maximum 6.9 s.
 
 ## 3b. Earlier results: v4.0 compared with v3.5 (28 October 2026)
 
