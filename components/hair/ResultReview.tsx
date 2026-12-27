@@ -3,7 +3,7 @@
 import { Check, Eye, EyeOff, Loader2, Pencil, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import { MAIN_KEYS, plainFinding, type PlainFinding } from '@/lib/hair/plain';
-import { DINO_ZOOMS, zoomForMm } from '@/lib/hair/scope-scale';
+import { mmForZoom, typedNumber, ZOOM_MAX, ZOOM_MIN, zoomForMm } from '@/lib/hair/scope-scale';
 import { api, useTr } from './client';
 import ImageViewer, { type Detection } from './ImageViewer';
 import { InlineError } from './ui';
@@ -258,12 +258,15 @@ function PhotoScale({ photo, reviewed, busy, run }: { photo: ReviewPhoto; review
   const { tr } = useTr();
   const mm = photo.fieldOfViewMm;
   const zoom = zoomForMm(mm);
-  const [other, setOther] = useState(mm !== null && zoom === null);
-  const [text, setText] = useState(mm !== null && zoom === null ? String(mm) : '');
-  const typed = Number(text.replace(',', '.'));
+  const [unit, setUnit] = useState<'dial' | 'mm'>(mm !== null && zoom === null ? 'mm' : 'dial');
+  const [text, setText] = useState(String(zoom ?? mm ?? ''));
+  const typed = typedNumber(text);
+  const next = unit === 'dial' ? mmForZoom(typed) : typed !== null && typed >= 1 && typed <= 200 ? typed : null;
+  const empty = !text.trim();
+  const canSave = !busy && (empty ? mm !== null : next !== null && next !== mm);
 
-  const save = (next: number | null) => {
-    if (next === mm) return;
+  const save = () => {
+    if (!canSave) return;
     if (reviewed && !window.confirm(tr('The photo will be measured again, and you will need to check its results again. Continue?', 'ستُقاس الصورة من جديد وستحتاج إلى مراجعة نتائجها مرة أخرى. هل تكمل؟'))) return;
     void run(async () => {
       await api(`/images/${photo.id}`, { method: 'PATCH', body: { fieldOfViewMm: next } });
@@ -273,37 +276,38 @@ function PhotoScale({ photo, reviewed, busy, run }: { photo: ReviewPhoto; review
 
   return (
     <div className="hair-row hair-small hair-check-scale">
-      <label className="hair-row" style={{ gap: 6 }}>
-        {tr('Microscope zoom', 'تكبير الميكروسكوب')}
-        <select
-          value={other ? 'other' : zoom ?? 'none'}
-          disabled={busy}
-          onChange={(e) => {
-            const v = e.target.value;
-            setOther(v === 'other');
-            if (v !== 'other') save(DINO_ZOOMS.find((z) => String(z.zoom) === v)?.mm ?? null);
-          }}
-        >
-          <option value="none">{tr('Not set', 'غير محدد')}</option>
-          {DINO_ZOOMS.map((z) => (
-            <option key={z.zoom} value={z.zoom}>
-              Dino-Lite {z.zoom}×
-            </option>
-          ))}
-          <option value="other">{tr('Other (width in mm)', 'آخر (العرض بالملليمتر)')}</option>
-        </select>
-      </label>
-      {other && (
-        <span className="hair-row" style={{ gap: 6 }}>
-          <input inputMode="decimal" dir="ltr" value={text} onChange={(e) => setText(e.target.value)} style={{ width: 80 }} aria-label={tr('Width of the photo in mm', 'عرض الصورة بالملليمتر')} />
-          <button type="button" className="btn btn-ghost sm" disabled={busy || !(typed >= 1 && typed <= 200)} onClick={() => save(typed)}>
-            {tr('Use', 'استخدام')}
-          </button>
+      <b>{tr('Microscope zoom', 'تكبير الميكروسكوب')}</b>
+      <input
+        className="hair-dial"
+        inputMode="decimal"
+        dir="ltr"
+        autoComplete="off"
+        maxLength={6}
+        disabled={busy}
+        value={text}
+        placeholder={unit === 'dial' ? '50' : '8'}
+        aria-label={unit === 'dial' ? tr('Number on the Dino-Lite’s dial', 'الرقم على عجلة Dino-Lite') : tr('Width of the photo in mm', 'عرض الصورة بالملليمتر')}
+        aria-invalid={!empty && next === null}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+      />
+      <select value={unit} disabled={busy} aria-label={tr('What the number is', 'ما هو الرقم')} onChange={(e) => setUnit(e.target.value as 'dial' | 'mm')}>
+        <option value="dial">{tr('× on the Dino-Lite dial', '× على عجلة Dino-Lite')}</option>
+        <option value="mm">{tr('mm wide (from a ruler)', 'مم عرض الصورة (بالمسطرة)')}</option>
+      </select>
+      {canSave && (
+        <button type="button" className="btn btn-primary sm" onClick={save}>
+          {tr('Measure again', 'أعد القياس')}
+        </button>
+      )}
+      {!empty && next === null && (
+        <span className="hair-warn">
+          {unit === 'dial' ? tr(`Type a number from ${ZOOM_MIN} to ${ZOOM_MAX}.`, `اكتب رقمًا من ${ZOOM_MIN} إلى ${ZOOM_MAX}.`) : tr('Type a width from 1 to 200 mm.', 'اكتب عرضًا من 1 إلى 200 مم.')}
         </span>
       )}
       <span className="dim">
         {mm
-          ? tr(`This photo is about ${mm} mm wide. If that is wrong, thickness and density are wrong too.`, `عرض هذه الصورة نحو ${mm} مم. إذا كان خطأ فالسُمك والكثافة خطأ أيضًا.`)
+          ? tr(`This photo is about ${Math.round(mm * 10) / 10} mm wide. If that is wrong, thickness and density are wrong too.`, `عرض هذه الصورة نحو ${Math.round(mm * 10) / 10} مم. إذا كان خطأ فالسُمك والكثافة خطأ أيضًا.`)
           : tr('Without it, thickness is in photo pixels and there is no density.', 'بدونه يكون السُمك بالبكسل ولا تُحسب الكثافة.')}
       </span>
     </div>

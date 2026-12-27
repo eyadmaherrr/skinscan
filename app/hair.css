@@ -1270,6 +1270,15 @@
 .hair-check-scale input {
   padding: 6px 8px;
 }
+.hair-dial {
+  width: 84px;
+  padding: 6px 8px;
+  text-align: center;
+  font-weight: 700;
+}
+.hair-dial[aria-invalid='true'] {
+  border-color: var(--warn-ink);
+}
 .hair-final {
   list-style: none;
   padding: 0;

@@ -3,7 +3,7 @@
 import { Camera, Loader2, Microscope, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { focusLevel, hintsFor, glintFreeFocus, grayFromRgba, measureFrame, nextPeak, FRAME_H, FRAME_W, type FrameMeasure } from '@/lib/hair/scope-meter';
-import { chooseScope, DINO_ZOOMS, isDinoLite, mmForZoom } from '@/lib/hair/scope-scale';
+import { chooseScope, isDinoLite, mmForZoom, typedNumber, ZOOM_MAX, ZOOM_MIN } from '@/lib/hair/scope-scale';
 import { upload, useTr } from './client';
 import { InlineError } from './ui';
 
@@ -96,14 +96,14 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
   const [meter, setMeter] = useState<(FrameMeasure & { peak: number }) | null>(null);
   const meterRef = useRef<FrameMeasure | null>(null);
   // The number on the Dino-Lite's dial: gives real sizes. Kept between visits, and always on screen.
-  const [zoom, setZoom] = useState<number | null>(() => {
-    const z = Number(stored(ZOOM_KEY));
-    return mmForZoom(z) ? z : null;
-  });
+  const [zoomText, setZoomText] = useState(() => stored(ZOOM_KEY) ?? '');
+  const zoom = typedNumber(zoomText);
+  const zoomMm = mmForZoom(zoom);
   const dino = isDinoLite(devices.find((d) => d.deviceId === deviceId)?.label);
-  const pickZoom = (z: number | null) => {
-    setZoom(z);
-    store(ZOOM_KEY, z === null ? null : String(z));
+  const typeZoom = (text: string) => {
+    setZoomText(text);
+    const z = typedNumber(text);
+    store(ZOOM_KEY, mmForZoom(z) ? String(z) : null);
   };
 
   const stop = () => {
@@ -248,7 +248,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     form.set('region', region);
     form.set('source', 'camera');
     form.set('capturedAt', new Date().toISOString());
-    const mm = isDinoLite(track?.label) ? mmForZoom(zoom) : null;
+    const mm = isDinoLite(track?.label) ? zoomMm : null;
     if (mm) form.set('fieldOfViewMm', String(mm));
     form.set(
       'captureMeta',
@@ -277,7 +277,7 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
     } finally {
       setBusy(false);
     }
-  }, [assessmentId, region, onAdded, busy, zoom]);
+  }, [assessmentId, region, onAdded, busy, zoom, zoomMm]);
 
   // Space or Enter takes a photo (keyboard or a foot pedal), unless typing somewhere.
   useEffect(() => {
@@ -326,26 +326,35 @@ export default function ScopeCamera({ assessmentId, region, onAdded, onClose }: 
         </p>
       )}
       {dino && (
-        <div className="hair-row hair-small" role="group" aria-label={tr('Number on the microscope’s dial', 'الرقم على عجلة الميكروسكوب')} style={{ gap: 6, marginBottom: 8 }}>
-          <b>{tr('Number on the dial', 'الرقم على العجلة')}</b>
-          {DINO_ZOOMS.map((z) => (
-            <button
-              key={z.zoom}
-              type="button"
-              className="hair-chip"
-              aria-pressed={zoom === z.zoom}
-              onClick={(e) => {
-                pickZoom(zoom === z.zoom ? null : z.zoom);
-                if (e.detail > 0) e.currentTarget.blur();
+        <div className="hair-row hair-small" style={{ gap: 6, marginBottom: 8 }}>
+          <label className="hair-row" style={{ gap: 6 }}>
+            <b>{tr('Number on the dial', 'الرقم على العجلة')}</b>
+            <input
+              className="hair-dial"
+              inputMode="decimal"
+              dir="ltr"
+              autoComplete="off"
+              maxLength={6}
+              placeholder="50"
+              value={zoomText}
+              aria-invalid={Boolean(zoomText.trim()) && !zoomMm}
+              onChange={(e) => typeZoom(e.target.value)}
+              // Enter finishes typing, so the next Space or Enter takes a photo.
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                e.stopPropagation();
+                e.currentTarget.blur();
               }}
-            >
-              {z.zoom}×
-            </button>
-          ))}
-          <span className={zoom ? 'dim' : 'hair-warn'}>
-            {zoom
-              ? tr('Change it whenever you turn the dial.', 'غيّره كلما أدرت العجلة.')
-              : tr('Choose it to measure hairs in real sizes.', 'اختره لقياس الشعر بأحجام حقيقية.')}
+            />
+            <span aria-hidden>×</span>
+          </label>
+          <span className={zoomMm ? 'dim' : 'hair-warn'}>
+            {zoomMm
+              ? tr(`Photo about ${zoomMm.toFixed(1)} mm wide. Change the number whenever you turn the dial.`, `عرض الصورة نحو ${zoomMm.toFixed(1)} مم. غيّر الرقم كلما أدرت العجلة.`)
+              : zoomText.trim()
+                ? tr(`Type a number from ${ZOOM_MIN} to ${ZOOM_MAX}.`, `اكتب رقمًا من ${ZOOM_MIN} إلى ${ZOOM_MAX}.`)
+                : tr('Type the number you see on it, to measure hairs in real sizes.', 'اكتب الرقم الذي تراه عليها لقياس الشعر بأحجام حقيقية.')}
           </span>
         </div>
       )}

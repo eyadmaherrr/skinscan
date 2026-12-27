@@ -214,10 +214,12 @@ edits it. The Send button leads to the next unchecked result until none is
 left.
 
 **Microscope.** `lib/hair/scope-scale.ts` opens a Dino-Lite by itself when
-one is plugged in and asks for the number on its dial, which gives the
-photo's width in millimetres (needed for µm and hairs/cm²). The widths come
-from the maker's table for the AM3111; the clinic's AM2111 has no published
-table, so check them once with a ruler. DinoCapture must be closed: only one
+one is plugged in. The doctor types the number on its dial, any number from
+10 to 300, because in focus it often stops between the printed ones. Photo
+width = 400 ÷ number, in millimetres (needed for µm and hairs/cm²). It can
+be corrected later on the results step, which measures the photo again. The
+rule comes from the maker's table for the AM3111; the clinic's AM2111 has no
+published table, so check it once with a ruler. DinoCapture must be closed: only one
 program can hold the camera. Its `.bmp` files can also be added as photos.
 
 ## Statuses

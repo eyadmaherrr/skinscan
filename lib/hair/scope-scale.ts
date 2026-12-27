@@ -3,32 +3,43 @@
  *
  * Without the width of the photographed area in millimetres, the engine can
  * only give photo pixels. A Dino-Lite shows its magnification on the focus
- * dial, and the maker publishes the area seen at each number, so the doctor
- * only has to pick the number.
+ * dial, and in focus the dial often stops between the printed numbers, so the
+ * doctor types whatever number it shows.
  *
- * Widths are from the maker's table for the AM3111 (640 × 480), the model
- * listed today in place of the AM2111 the clinic has; no table for the AM2111
- * itself was found (checked 2026-12-27). They are rounded to whole
- * millimetres and hold only with the tip touching the skin. A photo of a
- * ruler gives the exact width, entered as "other".
+ * Width = 400 / number. That is the maker's table for the AM3111 (640 × 480),
+ * the model listed today in place of the AM2111 the clinic has: 20× → 20 mm,
+ * 30× → 13, 40× → 10, 50× → 8, 200× → 2. No table for the AM2111 itself was
+ * found (checked 2026-12-27). It holds only with the tip touching the skin. A
+ * photo of a ruler gives the exact width, entered in millimetres.
  * https://www.dino-lite.eu/en/products/microscopes/basic/am3111
  */
-export const DINO_ZOOMS = [
-  { zoom: 20, mm: 20 },
-  { zoom: 30, mm: 13 },
-  { zoom: 40, mm: 10 },
-  { zoom: 50, mm: 8 },
-  { zoom: 200, mm: 2 },
-] as const;
+const MM_AT_1X = 400;
+export const ZOOM_MIN = 10;
+export const ZOOM_MAX = 300;
 
 export const isDinoLite = (label: string | null | undefined): boolean => /dino[\s-]?lite/i.test(label ?? '');
 
+/** Photo width in mm for the number on the dial; null when that is not a number the dial can show. */
 export function mmForZoom(zoom: number | null): number | null {
-  return DINO_ZOOMS.find((z) => z.zoom === zoom)?.mm ?? null;
+  if (zoom === null || !(zoom >= ZOOM_MIN && zoom <= ZOOM_MAX)) return null;
+  return Math.round((MM_AT_1X / zoom) * 1000) / 1000;
 }
 
+/** The whole dial number that gives this width, or null when the width was entered some other way. */
 export function zoomForMm(mm: number | null): number | null {
-  return DINO_ZOOMS.find((z) => z.mm === mm)?.zoom ?? null;
+  if (!mm) return null;
+  const zoom = Math.round(MM_AT_1X / mm);
+  const back = mmForZoom(zoom);
+  return back !== null && Math.abs(back - mm) < 0.0006 ? zoom : null;
+}
+
+/** A typed number: Arabic digits, a decimal comma and a trailing × are fine. Null when it is not a number. */
+export function typedNumber(text: string): number | null {
+  const t = text
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[,٫]/g, '.')
+    .replace(/[×xX\s]/g, '');
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
 }
 
 // Cameras that are not a scope: the laptop's own, IR, phone links, virtual.
